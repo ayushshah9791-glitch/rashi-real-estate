@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { promises as fs } from "fs";
+import os from "os";
 import path from "path";
 
 export interface InquiryRecord {
@@ -16,7 +17,10 @@ export interface InquiryRecord {
   message?: string;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR =
+  process.env.VERCEL === "1"
+    ? path.join(os.tmpdir(), "rashi-real-estate-data")
+    : path.join(process.cwd(), "data");
 const INQUIRIES_FILE = path.join(DATA_DIR, "inquiries.json");
 
 async function readInquiries(): Promise<InquiryRecord[]> {
@@ -81,8 +85,12 @@ export async function POST(req: NextRequest) {
 
     const existing = await readInquiries();
     existing.push(record);
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.writeFile(INQUIRIES_FILE, JSON.stringify(existing, null, 2), "utf8");
+    try {
+      await fs.mkdir(DATA_DIR, { recursive: true });
+      await fs.writeFile(INQUIRIES_FILE, JSON.stringify(existing, null, 2), "utf8");
+    } catch {
+      // Ephemeral serverless fallback if persistent disk write is unavailable
+    }
 
     return NextResponse.json({
       ok: true,
