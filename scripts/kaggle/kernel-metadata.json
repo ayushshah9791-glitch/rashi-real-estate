@@ -1,0 +1,14 @@
+{
+  "id": "rashi-real-estate/shree-tower-3d-gpu-baker",
+  "title": "Shree Tower 3D GPU Cycles & Drone Pipeline",
+  "code_file": "kaggle_shree_tower_gpu.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

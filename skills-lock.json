@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "3d-website-architect": {
+      "commit": "98f4cd4bfdf4cbb87c0f40d59d681158c490e9a5",
+      "computedHash": "3aab8f24713c832a71e88f58c05347093250bcc71c0d999f8d0b1b2e3e23c291",
+      "skillPath": "skills/3d-website-architect/SKILL.md",
+      "source": "deveshpunjabi/3d-website-skill",
+      "sourceType": "github"
+    },
+    "architect": {
+      "commit": "e7ea3e7524bba7ef899929c3ad4002bc02df55cd",
+      "computedHash": "ea5474e415a9a005241c1f534fdfe461a1faacb82a1353029e27076a296235c5",
+      "skillPath": "skills/architect/SKILL.md",
+      "source": "pascalorg/editor",
+      "sourceType": "github"
+    },
+    "pascal-3d": {
+      "commit": "e7ea3e7524bba7ef899929c3ad4002bc02df55cd",
+      "computedHash": "25da42657153a47576eecc02f6820b8c40bcfd94b11420241a4d4fe865f08b43",
+      "skillPath": "skills/pascal-3d/SKILL.md",
+      "source": "pascalorg/editor",
+      "sourceType": "github"
+    },
+    "premium-3d-website": {
+      "commit": "b1f2faafe4493431ea42b85ca1172bef8d63f47f",
+      "computedHash": "c891e18ec164cda121105b8c180e4e0d7e813ad42eab69166be4763d1dbdedc3",
+      "skillPath": "skills/premium-3d-website/SKILL.md",
+      "source": "sickn33/agentic-awesome-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

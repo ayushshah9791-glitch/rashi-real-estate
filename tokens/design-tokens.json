@@ -1,0 +1,38 @@
+{
+  "name": "rashi-monastic-architectural-tokens",
+  "version": "4.1.0",
+  "primitive": {
+    "stone-50": "#FFFFFF",
+    "stone-100": "#F6F3EC",
+    "stone-200": "#EBE6DC",
+    "obsidian-900": "#111214",
+    "obsidian-800": "#181A1E",
+    "obsidian-700": "#22252A",
+    "slate-500": "#5A5D64",
+    "brass-300": "#D4BE98",
+    "brass-500": "#B59461",
+    "brass-700": "#8D7147",
+    "brass-800": "#6E542B"
+  },
+  "semantic": {
+    "bg-page": "{primitive.stone-100}",
+    "bg-surface-elevated": "{primitive.stone-200}",
+    "bg-card": "{primitive.stone-50}",
+    "bg-stage-dark": "{primitive.obsidian-900}",
+    "bg-stage-card": "{primitive.obsidian-800}",
+    "ink-primary": "{primitive.obsidian-900}",
+    "ink-muted": "{primitive.slate-500}",
+    "ink-on-dark": "{primitive.stone-100}",
+    "accent-gold": "{primitive.brass-300}",
+    "accent-brass": "{primitive.brass-500}",
+    "accent-brass-ink": "{primitive.brass-800}"
+  },
+  "component": {
+    "btn-primary-bg": "{semantic.bg-stage-dark}",
+    "btn-primary-fg": "{semantic.ink-on-dark}",
+    "btn-accent-bg": "{semantic.accent-gold}",
+    "btn-accent-fg": "{semantic.ink-primary}",
+    "card-border": "rgba(17, 18, 20, 0.10)",
+    "pill-radius": "9999px"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "project": "Shree Tower by Rashi Real Estate (Odalbakra, Guwahati)",
+  "upstream_skill_pack": "https://github.com/mojomast/open-higgsfield-skills",
+  "source_keyframes": {
+    "aerial_day": "public\\assets\\projects\\aeirial-view.webp",
+    "aerial_lit": "public\\assets\\reel\\shree-tower-aerial-lit.webp",
+    "elevation_lit": "public\\assets\\reel\\shree-tower-front-lit.webp",
+    "roadside": "public\\assets\\extracted\\shree-tower-view.webp"
+  },
+  "missing_sources": [],
+  "output_video": "public\\assets\\reel\\shree-tower-orbit.mp4",
+  "reel_video_ready": false,
+  "shots": [
+    {
+      "id": "s01_aerial_twilight_orbit",
+      "skill": "camera-control (Wan 2.2 Fun Camera) + ltx25-image-to-video",
+      "keyframe": "aerial_lit",
+      "camera_trajectory": "arc-left-45 gentle drone sweep",
+      "prompt": "Photorealistic architectural drone orbit around Shree Tower in Odalbakra Guwahati, exact twin G+6 residential wings preserved, warm cream facade, espresso vertical fins, terracotta red roof pediments, glowing interior apartment windows at 7:45 PM twilight, lush green rooftop terrace garden with bollards, smooth stabilized 24fps cinema lens, zero geometry distortion, zero cartoon textures.",
+      "duration_sec": 5,
+      "resolution": "1280x720"
+    },
+    {
+      "id": "s02_roadside_gate_push_in",
+      "skill": "ltx25-image-to-video",
+      "keyframe": "roadside",
+      "last_frame": "elevation_lit",
+      "prompt": "Smooth steady dolly forward past Shree Tower cantilevered entrance gate and Ganesh temple, palm trees swaying gently in dusk breeze, warm amber interior glow turning on across Block A balconies.",
+      "duration_sec": 5,
+      "resolution": "1280x720"
+    }
+  ]
+}

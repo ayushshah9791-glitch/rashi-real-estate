@@ -1,0 +1,24 @@
+# Dependencies & build
+node_modules/
+.next/
+out/
+dist/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local buyer lead storage & env secrets
+.env
+.env*.local
+data/inquiries.json
+
+# Scratch / Blender previews & raw downloaded HDRI/model caches
+scripts/blender/preview_*.png
+scripts/blender/assets/
+docs/*.pdf
+*.blend
+*.blend1
+*.zip
+tsconfig.tsbuildinfo

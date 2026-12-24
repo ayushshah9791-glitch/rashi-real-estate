@@ -1,0 +1,394 @@
+{
+  "version": 1,
+  "units": "m",
+  "north": 270,
+  "ceiling": 2.95,
+  "wallThickness": {
+    "external": 0.22,
+    "internal": 0.115
+  },
+  "source": "Shree Tower Unit L (3 BHK, 1411 sq ft) - traced from official Rashi Real Estate CAD floor plan",
+  "walls": [
+    {
+      "id": "E1",
+      "a": [
+        11.75,
+        6.7
+      ],
+      "b": [
+        0,
+        6.7
+      ],
+      "type": "external"
+    },
+    {
+      "id": "E2",
+      "a": [
+        0,
+        6.7
+      ],
+      "b": [
+        0,
+        0
+      ],
+      "type": "external"
+    },
+    {
+      "id": "E3",
+      "a": [
+        11.75,
+        0
+      ],
+      "b": [
+        0,
+        0
+      ],
+      "type": "external"
+    },
+    {
+      "id": "E4",
+      "a": [
+        11.75,
+        6.7
+      ],
+      "b": [
+        11.75,
+        0
+      ],
+      "type": "external"
+    },
+    {
+      "id": "I1",
+      "a": [
+        8.45,
+        6.7
+      ],
+      "b": [
+        8.45,
+        0
+      ],
+      "type": "internal"
+    },
+    {
+      "id": "I2",
+      "a": [
+        8.45,
+        3.4
+      ],
+      "b": [
+        5.35,
+        3.4
+      ],
+      "type": "internal"
+    },
+    {
+      "id": "I3",
+      "a": [
+        5.35,
+        6.7
+      ],
+      "b": [
+        5.35,
+        0
+      ],
+      "type": "internal"
+    },
+    {
+      "id": "I4",
+      "a": [
+        5.35,
+        4.55
+      ],
+      "b": [
+        3.8,
+        4.55
+      ],
+      "type": "internal"
+    },
+    {
+      "id": "I5",
+      "a": [
+        5.35,
+        2.15
+      ],
+      "b": [
+        3.8,
+        2.15
+      ],
+      "type": "internal"
+    },
+    {
+      "id": "I6",
+      "a": [
+        3.8,
+        6.7
+      ],
+      "b": [
+        3.8,
+        0
+      ],
+      "type": "internal"
+    },
+    {
+      "id": "I7",
+      "a": [
+        3.8,
+        3.4
+      ],
+      "b": [
+        0,
+        3.4
+      ],
+      "type": "internal"
+    }
+  ],
+  "openings": [
+    {
+      "id": "D_MAIN",
+      "wall": "E3",
+      "from": 10.4,
+      "to": 11.4,
+      "kind": "door",
+      "style": "main"
+    },
+    {
+      "id": "S_HALL",
+      "wall": "E1",
+      "from": 8.9,
+      "to": 11.3,
+      "kind": "slider",
+      "sill": 0,
+      "head": 2.35
+    },
+    {
+      "id": "D_BED3",
+      "wall": "I1",
+      "from": 3.55,
+      "to": 4.35,
+      "kind": "door"
+    },
+    {
+      "id": "O_PASS",
+      "wall": "I1",
+      "from": 2.55,
+      "to": 3.4,
+      "kind": "opening"
+    },
+    {
+      "id": "O_KIT",
+      "wall": "I1",
+      "from": 1.75,
+      "to": 2.5,
+      "kind": "opening"
+    },
+    {
+      "id": "W_BED3",
+      "wall": "E1",
+      "from": 6.15,
+      "to": 7.85,
+      "kind": "window"
+    },
+    {
+      "id": "W_KIT",
+      "wall": "I2",
+      "from": 7.35,
+      "to": 8.25,
+      "kind": "window"
+    },
+    {
+      "id": "O_FP",
+      "wall": "I3",
+      "from": 2.4,
+      "to": 4.05,
+      "kind": "opening"
+    },
+    {
+      "id": "D_B1",
+      "wall": "I3",
+      "from": 5.35,
+      "to": 6.2,
+      "kind": "door"
+    },
+    {
+      "id": "V_B1",
+      "wall": "E1",
+      "from": 4.25,
+      "to": 5,
+      "kind": "ventilator"
+    },
+    {
+      "id": "D_B2",
+      "wall": "I3",
+      "from": 0.8,
+      "to": 1.65,
+      "kind": "door"
+    },
+    {
+      "id": "V_B2",
+      "wall": "E3",
+      "from": 4.25,
+      "to": 5,
+      "kind": "ventilator"
+    },
+    {
+      "id": "D_BED2",
+      "wall": "I6",
+      "from": 3.55,
+      "to": 4.45,
+      "kind": "door"
+    },
+    {
+      "id": "D_MBR",
+      "wall": "I6",
+      "from": 2.3,
+      "to": 3.2,
+      "kind": "door"
+    },
+    {
+      "id": "W_BED2",
+      "wall": "E1",
+      "from": 0.9,
+      "to": 2.9,
+      "kind": "window"
+    },
+    {
+      "id": "S_EAST",
+      "wall": "E2",
+      "from": 2.25,
+      "to": 4.75,
+      "kind": "slider",
+      "sill": 0,
+      "head": 2.35
+    },
+    {
+      "id": "W_MBR",
+      "wall": "E3",
+      "from": 0.9,
+      "to": 2.9,
+      "kind": "window"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "living",
+      "name": "Hall & Dining",
+      "type": "living",
+      "rect": [
+        8.45,
+        0,
+        11.75,
+        6.7
+      ],
+      "label": "HALL/DINING 3300x6900"
+    },
+    {
+      "id": "bed3",
+      "name": "Guest Bedroom 3",
+      "type": "bedroom",
+      "rect": [
+        5.35,
+        3.4,
+        8.45,
+        6.7
+      ],
+      "label": "BEDROOM 3300x3150"
+    },
+    {
+      "id": "kitchen",
+      "name": "Modular Kitchen",
+      "type": "kitchen",
+      "rect": [
+        5.35,
+        0,
+        8.45,
+        3.4
+      ],
+      "label": "KITCHEN 2100x3150"
+    },
+    {
+      "id": "b1",
+      "name": "Common Toilet",
+      "type": "bath",
+      "rect": [
+        3.8,
+        4.55,
+        5.35,
+        6.7
+      ],
+      "label": "TOILET 2100x1500"
+    },
+    {
+      "id": "passage",
+      "name": "Inner Foyer",
+      "type": "passage",
+      "rect": [
+        3.8,
+        2.15,
+        5.35,
+        4.55
+      ],
+      "label": ""
+    },
+    {
+      "id": "b2",
+      "name": "Attached Bath",
+      "type": "bath",
+      "rect": [
+        3.8,
+        0,
+        5.35,
+        2.15
+      ],
+      "label": "TOILET 2100x1500"
+    },
+    {
+      "id": "bed2",
+      "name": "North Bedroom",
+      "type": "bedroom",
+      "rect": [
+        0,
+        3.4,
+        3.8,
+        6.7
+      ],
+      "label": "BEDROOM 3300x3900"
+    },
+    {
+      "id": "master",
+      "name": "Master Bedroom",
+      "type": "bedroom",
+      "rect": [
+        0,
+        0,
+        3.8,
+        3.4
+      ],
+      "label": "BEDROOM 3450x3900",
+      "master": true
+    },
+    {
+      "id": "balc_north",
+      "name": "North Hall Balcony",
+      "type": "balcony",
+      "rect": [
+        8.45,
+        6.7,
+        11.75,
+        7.95
+      ],
+      "label": "BALCONY 3600x1200"
+    },
+    {
+      "id": "balc_east",
+      "name": "East Bedroom Balcony",
+      "type": "balcony",
+      "rect": [
+        -1.5,
+        1.95,
+        0,
+        4.95
+      ],
+      "label": "BALCONY 2700x1500"
+    }
+  ]
+}

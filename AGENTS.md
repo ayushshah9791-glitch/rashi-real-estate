@@ -1,0 +1,22 @@
+# CSS Unit & Styling Standards
+
+When writing CSS, Tailwind utility classes, styled-components, or component styling, strictly enforce the following unit conventions:
+
+1. **Font Sizes (`rem`)**:
+   - Always specify font sizes in `rem` (e.g., `1rem`, `1.25rem`, `2.5rem`, or standard Tailwind rem scale `text-sm`, `text-base`, `text-2xl`, `text-[1.125rem]`).
+   - Never use fixed `px` for body or heading font sizes.
+
+2. **Layouts & Widths (`%`)**:
+   - Use percentages (`%`) for layout containers, column widths, grid columns, and fluid component widths (e.g., `width: 100%`, `max-width: 90%`, `w-full`, `w-1/2`, `w-1/3`).
+   - Keeps containers flexible and responsive across mobile, tablet, and widescreen.
+
+3. **Borders & Shadows (`px`)**:
+   - Always use `px` for border widths, border radii, and box-shadow offsets/blurs (e.g., `border: 1px solid ...`, `box-shadow: 0 4px 20px ...`, `border-[1px]`, `shadow-[0_4px_24px_rgba(...)]`).
+   - Preserves sharp, non-distorted pixel-grid alignment.
+
+4. **Full-Screen Sections (`vw` / `vh`)**:
+   - Use `vw` (and `vh` / `dvh`) for full-screen hero backgrounds, full-bleed overlays, and immersive viewport sections (e.g., `width: 100vw`, `min-h-[100dvh]`, `min-h-[92vh]`).
+
+5. **Button Padding (`em`)**:
+   - Always use `em` for button vertical and horizontal padding (e.g., `padding: 0.6em 1.5em`, `py-[0.5em] px-[1.25em]`).
+   - Ensures button padding automatically and proportionally adapts if the button font size changes.

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naksha · floor plan</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f4eddf; overflow: hidden; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #wrap svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<script type="module">
+import { loadPlan } from './src/plancore.js';
+import { autoLayout } from './src/layout.js';
+import { planSVG, applyDraw } from './src/plansvg.js';
+const P = await loadPlan('./plan.json', './site.json');
+const layout = autoLayout(P);
+const q = new URLSearchParams(location.search);
+const wrap = document.getElementById('wrap');
+wrap.innerHTML = planSVG(P, q.has('bare') ? [] : layout.items);
+const svg = wrap.querySelector('svg');
+svg.removeAttribute('width'); svg.removeAttribute('height');
+window.__setT = t => { applyDraw(svg, t); return true; };
+if (q.has('draw')) window.__setT(+q.get('draw'));
+else if (q.has('animate')) {
+  const t0 = performance.now();
+  const loop = () => { const t = Math.min(1, (performance.now() - t0) / 4000); applyDraw(svg, t); if (t < 1) requestAnimationFrame(loop); };
+  loop();
+} else window.__setT(1);
+window.__sheet = { w: +svg.viewBox.baseVal.width, h: +svg.viewBox.baseVal.height };
+window.__ready = true;
+</script>
+</body>
+</html>

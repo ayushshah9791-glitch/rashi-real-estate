@@ -1,0 +1,1488 @@
+{
+  "metadata": {
+    "source": "https://rashirealestate.com",
+    "extracted_at": "2026-11-24T12:12:42Z",
+    "total_pages_scraped": 22,
+    "total_assets_downloaded": 48
+  },
+  "brand": {
+    "company_name": "Rashi Real Estate",
+    "tagline": "A Visionary Real Estate in North Eastern India",
+    "subtitle": "Emerging Real Estate Company in Guwahati",
+    "rera_registration": "RERAA KM 183 of 2023-2024",
+    "rera_status": "RERA (Real Estate Regulatory Authority) Approved",
+    "contact": {
+      "phone_primary": "7099032601",
+      "phone_secondary": "7099032201",
+      "phone_display": "+91-7099032601 / +91-7099032201",
+      "email": "info@rashirealestate.com",
+      "address": {
+        "building": "Arindam Building, 2nd Floor",
+        "street": "Lokhra Road, Addagodam",
+        "city": "Guwahati",
+        "state": "Assam",
+        "pincode": "781034",
+        "full_address": "Rashi Real Estate, Arindam Building, 2nd Floor, Lokhra Road, Addagodam, Guwahati 781034, Assam"
+      }
+    },
+    "social_links": {
+      "facebook": "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+      "instagram": "https://instagram.com/rashirealestate",
+      "whatsapp": "https://wa.me/917099032601"
+    },
+    "logo": "./public/assets/branding/logo.webp",
+    "favicon": "./public/assets/branding/favicon.png",
+    "brand_pillars": [
+      {
+        "title": "Perseverance",
+        "description": "Equipped to conquer obstacles encountered in constructing ideal homes for families using Bricks & cement."
+      },
+      {
+        "title": "Knowledge",
+        "description": "Pivotal moments of risk and quality determination, relying on researched decisions to shape every foundation."
+      },
+      {
+        "title": "Integrity",
+        "description": "Premier materials and skilled personnel, upholding stringent standards in crafting the homes delivered."
+      }
+    ],
+    "mission": "Committed to pioneering innovative real estate projects, fostering thriving communities in Guwahati.",
+    "vision": "Aspire to lead Guwahati’s real estate sector, surpassing expectations through unparalleled excellence and trustworthiness."
+  },
+  "projects": {
+    "shree_tower": {
+      "name": "Shree Tower",
+      "developer": "Rashi Real Estate",
+      "rera_no": "RERAA KM 183 of 2023-2024",
+      "taglines": [
+        "Located at the ultra-prime location of Guwahati",
+        "Live the Experience of your Dreams",
+        "Ready to occupy Luxury 2/3/4 BHK Flats in Odalbakra, Guwahati"
+      ],
+      "location": {
+        "area": "Chandra Path, Odalbakra Main Road",
+        "landmark": "Near Sabitri Bharali High School, Kahilipara",
+        "city": "Guwahati",
+        "state": "Assam",
+        "pincode": "781034",
+        "plus_code": "4QR3+55R",
+        "coordinates": {
+          "lat": 26.1394,
+          "lng": 91.7528
+        },
+        "distance_from_dispur": "5 km from Dispur (epicenter of the city)",
+        "connectivity": "Well connected by all major transport communications with nearby daily lifestyle facilities.",
+        "full_address": "Chandra Path, Odalbakra Main Road, Near Sabitri Bharali High School, Kahilipara, Guwahati, Assam 781034"
+      },
+      "configurations": [
+        "2 BHK",
+        "3 BHK",
+        "4 BHK"
+      ],
+      "overview": "Shree Tower is a brilliantly planned project crafted keeping in mind modern day luxuries and comforts. These 2/3/4 BHK apartments present a life of your dreams in the epicenter of Guwahati, just 5 km from Dispur. Offering an array of amenities at a remarkable location, Shree Tower promises a luxury abode to keep you joyous.",
+      "floor_plans": [
+        {
+          "title": "Shree Tower Block A Floor Plan",
+          "block": "Block A",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/block-a-floor-plan.png",
+          "local_path": "./public/assets/projects/block-a-floor-plan.webp",
+          "public_url": "/assets/projects/block-a-floor-plan.webp"
+        },
+        {
+          "title": "Shree Tower Block B Floor Plan",
+          "block": "Block B",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/block-b-floor-plan.png",
+          "local_path": "./public/assets/projects/block-b-floor-plan.webp",
+          "public_url": "/assets/projects/block-b-floor-plan.webp"
+        }
+      ],
+      "hero_renders": {
+        "aerial_view": {
+          "title": "Aerial View",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg",
+          "local_path": "./public/assets/projects/aeirial-view.webp"
+        },
+        "terrace_garden": {
+          "title": "Terrace Garden",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg",
+          "local_path": "./public/assets/projects/terrace-garden.webp"
+        },
+        "entrance_gate": {
+          "title": "Entrance Gate",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png",
+          "local_path": "./public/assets/projects/entrance-gate.webp"
+        },
+        "project_logo": {
+          "title": "Shree Tower Logo",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-logo-159x80.png",
+          "local_path": "./public/assets/branding/shree-tower-logo-159x80.png"
+        }
+      },
+      "gallery": [
+        {
+          "id": "shree-tower-1",
+          "title": "Shree Tower Render 1",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg",
+          "local_path": "./public/assets/projects/shree-tower-1.webp"
+        },
+        {
+          "id": "shree-tower-2",
+          "title": "Shree Tower Render 2",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg",
+          "local_path": "./public/assets/projects/shree-tower-2.webp"
+        },
+        {
+          "id": "shree-tower-3",
+          "title": "Shree Tower Render 3",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg",
+          "local_path": "./public/assets/projects/shree-tower-3.webp"
+        },
+        {
+          "id": "shree-tower-4",
+          "title": "Shree Tower Render 4",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg",
+          "local_path": "./public/assets/projects/shree-tower-4.webp"
+        },
+        {
+          "id": "shree-tower-5",
+          "title": "Shree Tower Render 5",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg",
+          "local_path": "./public/assets/projects/shree-tower-5.webp"
+        },
+        {
+          "id": "shree-tower-6",
+          "title": "Shree Tower Render 6",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg",
+          "local_path": "./public/assets/projects/shree-tower-6.webp"
+        },
+        {
+          "id": "shree-tower-7",
+          "title": "Shree Tower Render 7",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg",
+          "local_path": "./public/assets/projects/shree-tower-7.webp"
+        },
+        {
+          "id": "shree-tower-8",
+          "title": "Shree Tower Render 8",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8.jpeg",
+          "local_path": "./public/assets/projects/shree-tower-8.webp"
+        },
+        {
+          "id": "shree-tower-9",
+          "title": "Shree Tower Render 9",
+          "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg",
+          "local_path": "./public/assets/projects/shree-tower-9.webp"
+        }
+      ],
+      "amenities": {
+        "indoor": [
+          "24Hrs Backup Electricity",
+          "Fire Safety & Detection",
+          "Vastu Compliant Architecture",
+          "High Speed Wi-Fi Connection",
+          "Community Hall",
+          "Indoor Games Room",
+          "Library & Reading Lounge",
+          "Dedicated Kids Play Area"
+        ],
+        "society": [
+          "Badminton Court",
+          "Modern Gymnasium",
+          "Landscaped Hanging Garden & Terrace Garden",
+          "Rainwater Harvesting System",
+          "24/7 CCTV Surveillance Cameras",
+          "Covered Basement Parking",
+          "Open Terrace Parking Area",
+          "Jogging Track",
+          "Two High-Speed Passenger Lifts per Building",
+          "Yoga Center"
+        ]
+      },
+      "specifications": {
+        "super_structure": {
+          "title": "Super Structure",
+          "icon": "./public/assets/specifications/1.jpg",
+          "details": [
+            "RCC frame structure designed strictly as per IS code for earthquake resistance.",
+            "Elegant entrance lobby with landscaped green areas."
+          ]
+        },
+        "finishes": {
+          "title": "Finishes",
+          "icon": "./public/assets/specifications/2.jpg",
+          "details": [
+            "Drawing & Dining: 2x2 vitrified tiles.",
+            "Bedrooms & Balconies: 2x2 vitrified tiles.",
+            "Kitchen & Toilets: Anti-skid vitrified tiles, marble with ceramic tile dado above counter.",
+            "Glazed tiles on toilet walls up to lintel height."
+          ]
+        },
+        "door_and_windows": {
+          "title": "Door & Windows",
+          "icon": "./public/assets/specifications/3.jpg",
+          "details": [
+            "Hardwood door frame with timber framed flush shutters across multiple rooms.",
+            "High grade UPVC sliding windows with glass panels."
+          ]
+        },
+        "electrical": {
+          "title": "Electrical",
+          "icon": "./public/assets/specifications/4.jpg",
+          "details": [
+            "Fire resistant electrical copper wires of reputed make with elegant modular switches.",
+            "Dedicated earth leakage circuit breakers (ELCB) for each flat.",
+            "Telephone, TV and internet points in multiple rooms.",
+            "Dedicated 15A power sockets for geyser, washing machine, AC, etc.",
+            "Concealed conduit electrical wiring."
+          ]
+        },
+        "sanitary_ware_plumbing": {
+          "title": "Sanitary Ware & Plumbing",
+          "icon": "./public/assets/specifications/5.jpg",
+          "details": [
+            "Glazed Sanitary Ware of reputed premium brand.",
+            "Hot and cold water piping with single-piece concealed CP fittings."
+          ]
+        },
+        "security_features": {
+          "title": "Security Features",
+          "icon": "./public/assets/specifications/6.jpg",
+          "details": [
+            "Manned security booth at the entrance gate.",
+            "Adequate fire detection/fighting system strictly as per fire safety norms."
+          ]
+        },
+        "common_facilities": {
+          "title": "Common Facilities",
+          "icon": "./public/assets/specifications/7.jpg",
+          "details": [
+            "Two staircases along with two lifts with capacity of six passengers each in the building.",
+            "24 hours water supply through deep tubewell and overhead storage.",
+            "Standby silent generator for common area lighting, pump, and emergency power supply for each unit."
+          ]
+        },
+        "other_amenities": {
+          "title": "Other Amenities",
+          "icon": "./public/assets/specifications/8.jpg",
+          "details": [
+            "Ample residents and visitors car parking space.",
+            "Open space on all sides ensuring free flow of natural air and sunlight.",
+            "Yoga hall, Community hall, and fully equipped Gym facilities.",
+            "Rooftop landscaped terrace garden."
+          ]
+        }
+      }
+    }
+  },
+  "faqs": [
+    {
+      "question": "What types of properties does Rashi Real Estate offer in Guwahati?",
+      "answer": "Rashi Real Estate currently offers residential apartments. But in upcoming years we will provide a diverse range of properties, including residential apartments, villas, and commercial spaces in prime locations across Guwahati."
+    },
+    {
+      "question": "Are the properties constructed by Rashi Real Estate built with high-quality materials?",
+      "answer": "At Rashi Real Estate, quality construction is our foremost priority. We meticulously select top-notch materials and employ skilled workers to ensure that each of our properties is built to the highest standards, guaranteeing durability and long-lasting value for our discerning clientele."
+    },
+    {
+      "question": "Are Rashi Real Estate offerings purchasable with Home Loans and through EMIs?",
+      "answer": "Absolutely! We understand the importance of owning a home in life early. All Rashi Real Estate properties offer rich scope for purchase with  Home Loans assistance provided by banks and through EMIs."
+    },
+    {
+      "question": "Where is it located?",
+      "answer": "Address: Odalbakra Main Road, near Sabitri Bharali School, Guwahati- 781034, Assam"
+    },
+    {
+      "question": "How many units are there?",
+      "answer": "There are total 92 units available."
+    },
+    {
+      "question": "What is the status of Project?",
+      "answer": "Current status is Ongoing."
+    },
+    {
+      "question": "What is RERA?",
+      "answer": "**To protect and safeguard the interests of the home buyers and to ensure that they are not exploited by the developers/builders – the govt introduced the Real Estate Regulatory Authority (RERA) Act in the interests of the property buyers.** Being RERA Approved means a great deal for developers as a symbol of trust and authenticity. A well-informed homebuyer often prioritizes a project with RERA approval as it fulfils all the criteria mentioned by the Government with a promise of swift grievance resolution."
+    },
+    {
+      "question": "Is the Project RERA registered?",
+      "answer": "Our properties at Rashi Real Estate are proudly RERA approved, adhering rigorously to all regulatory criteria set forth by RERA. This commitment underscores our dedication to transparency, compliance, and the assurance of a trustworthy investment for our valued clients."
+    },
+    {
+      "question": "What is the area of 2 BHK?",
+      "answer": "1045 sq.ft"
+    },
+    {
+      "question": "What is the area of 3 BHK?",
+      "answer": "1414 sq.ft"
+    },
+    {
+      "question": "What is the area of 4 BHK?",
+      "answer": "2076 sq.ft"
+    }
+  ],
+  "team": [
+    {
+      "name": "Hajari Shah",
+      "role": "CEO",
+      "photo_original": "https://rashirealestate.com/wp-content/uploads/2024/04/hajari-sah-200x200.jpeg",
+      "photo_local": "./public/assets/team/hajari-sah-200x200.jpeg"
+    },
+    {
+      "name": "Subash Shah",
+      "role": "MD, CFO",
+      "photo_original": "https://rashirealestate.com/wp-content/uploads/2024/04/subhash-shah-200x200.jpeg",
+      "photo_local": "./public/assets/team/subhash-shah-200x200.jpeg"
+    },
+    {
+      "name": "Rajesh Saha",
+      "role": "COO",
+      "photo_original": "https://rashirealestate.com/wp-content/uploads/2024/04/rajesh-saha-200x200.jpeg",
+      "photo_local": "./public/assets/team/rajesh-saha-200x200.jpeg"
+    }
+  ],
+  "testimonials": [
+    {
+      "author": "Prabhat Jha",
+      "project": "Shree Tower",
+      "review": "Delighted with my new home at Shree Tower! The entire process, from initial inquiry to keys in hand, was seamless. The staff’s professionalism and attention to detail were exceptional. Shree Tower offers not just a flat, but a lifestyle of luxury and convenience."
+    },
+    {
+      "author": "Sadhin Chakrabarti",
+      "project": "Shree Tower",
+      "review": "Thrilled with my new flat at Shree Tower! The purchasing experience was smooth and hassle-free. The staff provided excellent guidance and support throughout. The quality of the property is outstanding, Shree Tower for their exceptional service and top-notch facilities!"
+    },
+    {
+      "author": "Susmita Saha",
+      "project": "Shree Tower",
+      "review": "Exceptional service and seamless process! From initial inquiries to finalizing the deal, Shree Tower’s team went above and beyond. The flat exceeded expectations, and the staff ensured every detail was taken care of. Grateful for their professionalism and dedication."
+    },
+    {
+      "author": "Raj Kumar Jha",
+      "project": "Shree Tower",
+      "review": "Shree Tower exceeded all expectations! From the moment I stepped in, I knew it was the perfect place to call home. The staff’s support was exemplary, ensuring a smooth and stress-free purchase process. The flat’s quality and amenities are unmatched. Grateful to be a part of the Shree Tower community."
+    }
+  ],
+  "blog_posts": [
+    {
+      "title": "An Emerging Visionary Real Estate in North Eastern India",
+      "slug": "an-emerging-visionary-real-estate-in-north-eastern-india",
+      "url": "https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india",
+      "date": "April 23, 2024",
+      "category": "Real Estate",
+      "author": "rashiadmin",
+      "featured_image": {
+        "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/blog1-1600x800.jpg",
+        "local_path": "./public/assets/blog/blog1-1600x800.webp"
+      },
+      "secondary_image": {
+        "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/slide1.jpg",
+        "local_path": "./public/assets/blog/slide1.webp"
+      },
+      "summary": "Rashi Real Estate stands as a trailblazer in North Eastern India’s real estate landscape, distinguished by our unwavering commitment to excellence and innovation. Renowned as a trusted brand in Guwahati’s real estate sector, we set ourselves apart through steadfast dedication to quality, superior finishes, prime locations, and customer personalization.",
+      "content_markdown": "[Skip to content](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# An Emerging Visionary Real Estate in North Eastern India\n\nYou are here:\n\n[Apr232024](https://rashirealestate.com/2024/04/23/ \"8:20 am\")\n\n[Real Estate](https://rashirealestate.com/category/real-estate/)![Rashi Real Estate Company in North East India](https://rashirealestate.com/wp-content/uploads/2024/04/blog1-1600x800.jpg)\n\n##### Rashi Real Estate stands as a trailblazer in North Eastern India’s real estate landscape, distinguished by our unwavering commitment to excellence and innovation. Renowned as a trusted brand in Guwahati’s real estate sector, we set ourselves apart through a steadfast dedication to quality and customer satisfaction.\n\n##### Our flats epitomize superiority, meticulously crafted with top-tier materials to ensure enduring quality and reliability. Situated in prime city locations and adorned with distinctive designs, our flats offer residents a secure and aesthetically pleasing living environment. We prioritize essential amenities, ensuring each home is equipped with kitchen essentials and convenient parking facilities to cater to our residents’ diverse needs.\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/slide1.jpg)\n\n##### Furthermore, our commitment to personalization sets us apart. Residents are afforded ample opportunities for customization, allowing them to tailor their living spaces to suit their individual preferences and lifestyles.\n\n##### Choose Rashi Real Estate for an unparalleled blend of quality, style, convenience, and personalized living experiences. Join us in redefining the standard of excellence in real estate across North Eastern India.\n\n## Luxury 2BHK/3BHK/4BHK Apartments in Odalbakra, Guwahati\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-bg.jpg)\n\n[BOOK SITE VISIT](https://rashirealestate.com/schedule-site-visit/ \"Schedule Site Visit\")\n\nCategory: [Real Estate](https://rashirealestate.com/category/real-estate/) [April 23, 2024](https://rashirealestate.com/2024/04/23/ \"8:20 am\") [Leave a comment](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#respond)\n\nShare This Article\n\n[Share on FacebookShare on Facebook](https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fan-emerging-visionary-real-estate-in-north-eastern-india%2F&t=An+Emerging+Visionary+Real+Estate+in+North+Eastern+India \"Facebook\") [Share on XShare on X](https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fan-emerging-visionary-real-estate-in-north-eastern-india%2F&text=An+Emerging+Visionary+Real+Estate+in+North+Eastern+India \"X\") [Pin itShare on Pinterest](https://pinterest.com/pin/create/button/ \"Pinterest\") [Share on LinkedInShare on LinkedIn](https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fan-emerging-visionary-real-estate-in-north-eastern-india%2F&title=An%20Emerging%20Visionary%20Real%20Estate%20in%20North%20Eastern%20India&summary=&source=Rashi%20Real%20Estate \"LinkedIn\")\n\n### Leave a Reply [Cancel reply](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/\\#respond)\n\nYour email address will not be published. Required fields are marked \\*\n\nComment\n\nName \\*Email \\*Website\n\nSave my name, email, and website in this browser for the next time I comment.\n\nPost comment\n\n[Go to Top](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)"
+    }
+  ],
+  "media_assets": [
+    {
+      "filename": "subhash-shah-200x200.jpeg",
+      "category": "team",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/subhash-shah-200x200.jpeg",
+      "local_path": "./public/assets/team/subhash-shah-200x200.jpeg",
+      "public_url": "/assets/team/subhash-shah-200x200.jpeg",
+      "file_size_bytes": 7400
+    },
+    {
+      "filename": "shree-tower-874x437.png",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower-874x437.png",
+      "local_path": "./public/assets/projects/shree-tower-874x437.webp",
+      "public_url": "/assets/projects/shree-tower-874x437.webp",
+      "file_size_bytes": 691526
+    },
+    {
+      "filename": "rajesh-saha-200x200.jpeg",
+      "category": "team",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/rajesh-saha-200x200.jpeg",
+      "local_path": "./public/assets/team/rajesh-saha-200x200.jpeg",
+      "public_url": "/assets/team/rajesh-saha-200x200.jpeg",
+      "file_size_bytes": 7325
+    },
+    {
+      "filename": "logo.png",
+      "category": "branding",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+      "local_path": "./public/assets/branding/logo.webp",
+      "public_url": "/assets/branding/logo.webp",
+      "file_size_bytes": 58436
+    },
+    {
+      "filename": "shree-tower-650x486.png",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower-650x486.png",
+      "local_path": "./public/assets/projects/shree-tower-650x486.webp",
+      "public_url": "/assets/projects/shree-tower-650x486.webp",
+      "file_size_bytes": 502816
+    },
+    {
+      "filename": "blog1-768x512.jpg",
+      "category": "blog",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/blog1-768x512.jpg",
+      "local_path": "./public/assets/blog/blog1-768x512.jpg",
+      "public_url": "/assets/blog/blog1-768x512.jpg",
+      "file_size_bytes": 39942
+    },
+    {
+      "filename": "blog1-1600x800.jpg",
+      "category": "blog",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/blog1-1600x800.jpg",
+      "local_path": "./public/assets/blog/blog1-1600x800.webp",
+      "public_url": "/assets/blog/blog1-1600x800.webp",
+      "file_size_bytes": 93024
+    },
+    {
+      "filename": "favicon.png",
+      "category": "branding",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+      "local_path": "./public/assets/branding/favicon.png",
+      "public_url": "/assets/branding/favicon.png",
+      "file_size_bytes": 14024
+    },
+    {
+      "filename": "entrance-gate-1080x540.png",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate-1080x540.png",
+      "local_path": "./public/assets/projects/entrance-gate-1080x540.webp",
+      "public_url": "/assets/projects/entrance-gate-1080x540.webp",
+      "file_size_bytes": 1041210
+    },
+    {
+      "filename": "aeirial-view-650x426.jpg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view-650x426.jpg",
+      "local_path": "./public/assets/projects/aeirial-view-650x426.webp",
+      "public_url": "/assets/projects/aeirial-view-650x426.webp",
+      "file_size_bytes": 67864
+    },
+    {
+      "filename": "block-a-floor-plan.png",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/block-a-floor-plan.png",
+      "local_path": "./public/assets/projects/block-a-floor-plan.webp",
+      "public_url": "/assets/projects/block-a-floor-plan.webp",
+      "file_size_bytes": 578528
+    },
+    {
+      "filename": "hajari-sah-200x200.jpeg",
+      "category": "team",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/hajari-sah-200x200.jpeg",
+      "local_path": "./public/assets/team/hajari-sah-200x200.jpeg",
+      "public_url": "/assets/team/hajari-sah-200x200.jpeg",
+      "file_size_bytes": 7318
+    },
+    {
+      "filename": "entrance-gate-650x419.png",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate-650x419.png",
+      "local_path": "./public/assets/projects/entrance-gate-650x419.webp",
+      "public_url": "/assets/projects/entrance-gate-650x419.webp",
+      "file_size_bytes": 418162
+    },
+    {
+      "filename": "shree-tower-bg.jpg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-bg.jpg",
+      "local_path": "./public/assets/projects/shree-tower-bg.webp",
+      "public_url": "/assets/projects/shree-tower-bg.webp",
+      "file_size_bytes": 223143
+    },
+    {
+      "filename": "shree-tower-5.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-5.webp",
+      "public_url": "/assets/projects/shree-tower-5.webp",
+      "file_size_bytes": 178077
+    },
+    {
+      "filename": "shree-tower-4.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-4.webp",
+      "public_url": "/assets/projects/shree-tower-4.webp",
+      "file_size_bytes": 225664
+    },
+    {
+      "filename": "1.jpg",
+      "category": "specifications",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/1.jpg",
+      "local_path": "./public/assets/specifications/1.jpg",
+      "public_url": "/assets/specifications/1.jpg",
+      "file_size_bytes": 5018
+    },
+    {
+      "filename": "3.jpg",
+      "category": "specifications",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/3.jpg",
+      "local_path": "./public/assets/specifications/3.jpg",
+      "public_url": "/assets/specifications/3.jpg",
+      "file_size_bytes": 3819
+    },
+    {
+      "filename": "block-b-floor-plan.png",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/block-b-floor-plan.png",
+      "local_path": "./public/assets/projects/block-b-floor-plan.webp",
+      "public_url": "/assets/projects/block-b-floor-plan.webp",
+      "file_size_bytes": 525871
+    },
+    {
+      "filename": "bg-real-estate-e1712686828694.png",
+      "category": "general",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/bg-real-estate-e1712686828694.png",
+      "local_path": "./public/assets/general/bg-real-estate-e1712686828694.webp",
+      "public_url": "/assets/general/bg-real-estate-e1712686828694.webp",
+      "file_size_bytes": 655536
+    },
+    {
+      "filename": "terrace-garden-650x417.jpg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden-650x417.jpg",
+      "local_path": "./public/assets/projects/terrace-garden-650x417.webp",
+      "public_url": "/assets/projects/terrace-garden-650x417.webp",
+      "file_size_bytes": 56672
+    },
+    {
+      "filename": "terrace-garden-866x433.jpg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden-866x433.jpg",
+      "local_path": "./public/assets/projects/terrace-garden-866x433.webp",
+      "public_url": "/assets/projects/terrace-garden-866x433.webp",
+      "file_size_bytes": 79978
+    },
+    {
+      "filename": "shree-tower-8.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-8.webp",
+      "public_url": "/assets/projects/shree-tower-8.webp",
+      "file_size_bytes": 254716
+    },
+    {
+      "filename": "slide1.jpg",
+      "category": "blog",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/slide1.jpg",
+      "local_path": "./public/assets/blog/slide1.webp",
+      "public_url": "/assets/blog/slide1.webp",
+      "file_size_bytes": 871528
+    },
+    {
+      "filename": "shree-tower-3.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-3.webp",
+      "public_url": "/assets/projects/shree-tower-3.webp",
+      "file_size_bytes": 245853
+    },
+    {
+      "filename": "aeirial-view-852x426.jpg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view-852x426.jpg",
+      "local_path": "./public/assets/projects/aeirial-view-852x426.webp",
+      "public_url": "/assets/projects/aeirial-view-852x426.webp",
+      "file_size_bytes": 99023
+    },
+    {
+      "filename": "7.jpg",
+      "category": "specifications",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/7.jpg",
+      "local_path": "./public/assets/specifications/7.jpg",
+      "public_url": "/assets/specifications/7.jpg",
+      "file_size_bytes": 4642
+    },
+    {
+      "filename": "shree-tower-logo-159x80.png",
+      "category": "branding",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-logo-159x80.png",
+      "local_path": "./public/assets/branding/shree-tower-logo-159x80.png",
+      "public_url": "/assets/branding/shree-tower-logo-159x80.png",
+      "file_size_bytes": 8430
+    },
+    {
+      "filename": "terrace-garden.jpg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg",
+      "local_path": "./public/assets/projects/terrace-garden.webp",
+      "public_url": "/assets/projects/terrace-garden.webp",
+      "file_size_bytes": 188239
+    },
+    {
+      "filename": "shree-tower-7.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-7.webp",
+      "public_url": "/assets/projects/shree-tower-7.webp",
+      "file_size_bytes": 254196
+    },
+    {
+      "filename": "entrance-gate.png",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png",
+      "local_path": "./public/assets/projects/entrance-gate.webp",
+      "public_url": "/assets/projects/entrance-gate.webp",
+      "file_size_bytes": 1786169
+    },
+    {
+      "filename": "6.jpg",
+      "category": "specifications",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/6.jpg",
+      "local_path": "./public/assets/specifications/6.jpg",
+      "public_url": "/assets/specifications/6.jpg",
+      "file_size_bytes": 4443
+    },
+    {
+      "filename": "5.jpg",
+      "category": "specifications",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/5.jpg",
+      "local_path": "./public/assets/specifications/5.jpg",
+      "public_url": "/assets/specifications/5.jpg",
+      "file_size_bytes": 3937
+    },
+    {
+      "filename": "shree-tower-2.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-2.webp",
+      "public_url": "/assets/projects/shree-tower-2.webp",
+      "file_size_bytes": 237329
+    },
+    {
+      "filename": "shree-tower-9.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-9.webp",
+      "public_url": "/assets/projects/shree-tower-9.webp",
+      "file_size_bytes": 280310
+    },
+    {
+      "filename": "shree-tower-8-1024x575.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-8-1024x575.webp",
+      "public_url": "/assets/projects/shree-tower-8-1024x575.webp",
+      "file_size_bytes": 87249
+    },
+    {
+      "filename": "facilities.jpg",
+      "category": "general",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/facilities.jpg",
+      "local_path": "./public/assets/general/facilities.webp",
+      "public_url": "/assets/general/facilities.webp",
+      "file_size_bytes": 173349
+    },
+    {
+      "filename": "shree-tower-6.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-6.webp",
+      "public_url": "/assets/projects/shree-tower-6.webp",
+      "file_size_bytes": 222568
+    },
+    {
+      "filename": "aeirial-view.jpg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg",
+      "local_path": "./public/assets/projects/aeirial-view.webp",
+      "public_url": "/assets/projects/aeirial-view.webp",
+      "file_size_bytes": 227067
+    },
+    {
+      "filename": "shree-tower.png",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower.png",
+      "local_path": "./public/assets/projects/shree-tower.webp",
+      "public_url": "/assets/projects/shree-tower.webp",
+      "file_size_bytes": 1384423
+    },
+    {
+      "filename": "location.jpg",
+      "category": "general",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/location.jpg",
+      "local_path": "./public/assets/general/location.webp",
+      "public_url": "/assets/general/location.webp",
+      "file_size_bytes": 208371
+    },
+    {
+      "filename": "shree-tower-6-1024x575.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-6-1024x575.webp",
+      "public_url": "/assets/projects/shree-tower-6-1024x575.webp",
+      "file_size_bytes": 75382
+    },
+    {
+      "filename": "shree-tower-1.jpeg",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg",
+      "local_path": "./public/assets/projects/shree-tower-1.webp",
+      "public_url": "/assets/projects/shree-tower-1.webp",
+      "file_size_bytes": 237177
+    },
+    {
+      "filename": "8.jpg",
+      "category": "specifications",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/8.jpg",
+      "local_path": "./public/assets/specifications/8.jpg",
+      "public_url": "/assets/specifications/8.jpg",
+      "file_size_bytes": 4051
+    },
+    {
+      "filename": "bg-real-estate-e1712686828694-795x557.png",
+      "category": "general",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/bg-real-estate-e1712686828694-795x557.png",
+      "local_path": "./public/assets/general/bg-real-estate-e1712686828694-795x557.webp",
+      "public_url": "/assets/general/bg-real-estate-e1712686828694-795x557.webp",
+      "file_size_bytes": 548563
+    },
+    {
+      "filename": "2.jpg",
+      "category": "specifications",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/2.jpg",
+      "local_path": "./public/assets/specifications/2.jpg",
+      "public_url": "/assets/specifications/2.jpg",
+      "file_size_bytes": 4050
+    },
+    {
+      "filename": "4.jpg",
+      "category": "specifications",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/04/4.jpg",
+      "local_path": "./public/assets/specifications/4.jpg",
+      "public_url": "/assets/specifications/4.jpg",
+      "file_size_bytes": 4157
+    },
+    {
+      "filename": "entrance-gate-994x696.png",
+      "category": "projects",
+      "original_url": "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate-994x696.png",
+      "local_path": "./public/assets/projects/entrance-gate-994x696.webp",
+      "public_url": "/assets/projects/entrance-gate-994x696.webp",
+      "file_size_bytes": 1133150
+    }
+  ],
+  "pages_archive": {
+    "home": {
+      "url": "https://rashirealestate.com",
+      "title": "home",
+      "markdown": "[Skip to content](https://rashirealestate.com/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n## Rashi Real Estate\n\nEmerging Real Estate Company in Guwahati\n\n##### Rashi Real Estate is a RERA (Real Estate Regulatory Authority) approved Real Estate Company that stands as a trailblazer in North Eastern India’s real estate landscape, distinguished by our unwavering commitment to excellence and innovation. Renowned as a trusted brand in Guwahati’s Real Estate sector, we set ourselves apart through a steadfast dedication to quality and customer satisfaction.\n\n##### Our flats epitomize superiority, meticulously crafted with top-tier materials to ensure enduring quality and reliability. Situated in prime city locations and adorned with distinctive designs, our flats offer residents a secure and aesthetically pleasing living environment.\n\n[About Rashi](https://rashirealestate.com/about/ \"About Us\") [Contact Us](https://rashirealestate.com/contact/ \"Contact\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/bg-real-estate-e1712686828694-795x557.png)](https://rashirealestate.com/wp-content/uploads/2024/04/bg-real-estate-e1712686828694.png \"real-estate-vision\")\n\n## About Shree Tower\n\nLuxury 2BHK/3BHK/4BHK Apartments in Guwahati\n\n##### Shree Tower is a brilliantly planned project that is crafted, keeping in mind the modern day luxuries and Comforts that one seeks. These two and three bedroom apartments present you a life of your dreams.\n\n##### Shree Tower is located in odalbakra near Savitri Bharali High School which is in the epicenter of the city and is just 5 km from dispur. It is well connected by all the major transport communications and have all the facilities nearby needed for the day to day life style. Offering an array of amenities at a remarkable location Shree Tower promises a luxury abode to keep you joyous.\n\n[View Shree Tower Project](https://rashirealestate.com/shree-tower/ \"Ongoing Project\")\n\n![Terrace Garden](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg)\n\n![Shree Tower](https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower.png)\n\n![Aerial View](https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg)\n\n![Terrace Garden](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg)\n\n![Shree Tower](https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower.png)\n\n![Aerial View](https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg)\n\n![Terrace Garden](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg)\n\n## A Look Inside Shree Tower\n\nDiscover Smart Living with the ultimate blend of luxury and nature.\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg \"shree-tower-3\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg \"shree-tower-2\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg \"shree-tower-1\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg \"shree-tower-9\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg \"shree-tower-7\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg \"shree-tower-6\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg \"shree-tower-5\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg \"shree-tower-4\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg \"shree-tower-3\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg \"shree-tower-2\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg \"shree-tower-1\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg \"shree-tower-9\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg \"shree-tower-7\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg \"shree-tower-6\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg \"shree-tower-5\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg \"shree-tower-4\")\n\n[Book a Site Visit](https://rashirealestate.com/schedule-site-visit/ \"Schedule Site Visit\")\n\n## Luxury 2/3/4 BHK Apartments for Sale\n\nChoose Rashi for unparalleled blend of quality, style, convenience, and personalized living experiences\n\n[CONTACT US](https://rashirealestate.com/contact/ \"Contact\")\n\n[Go to Top](https://rashirealestate.com/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/bg-real-estate-e1712686828694.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/bg-real-estate-e1712686828694.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/bg-real-estate-e1712686828694-795x557.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg"
+      ]
+    },
+    "about": {
+      "url": "https://rashirealestate.com/about",
+      "title": "about",
+      "markdown": "[Skip to content](https://rashirealestate.com/about/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/about/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n## Rashi Real Estate\n\nA Visionary Real Estate in North Eastern India\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/bg-real-estate-e1712686828694.png)\n\n## Committed to Excellence and Innovation\n\n##### Rashi Real Estate is a RERA (Real Estate Regulatory Authority) approved Real Estate Company that stands as a trailblazer in North Eastern India’s real estate landscape, distinguished by our unwavering commitment to excellence and innovation. Renowned as a trusted brand in Guwahati’s Real Estate sector, we set ourselves apart through a steadfast dedication to quality and customer satisfaction.\n\n##### Our flats epitomize superiority, meticulously crafted with top-tier materials to ensure enduring quality and reliability. Situated in prime city locations and adorned with distinctive designs, our flats offer residents a secure and aesthetically pleasing living environment. We prioritize essential amenities, ensuring each home is equipped with kitchen essentials and convenient parking facilities to cater to our residents’ diverse needs.\n\n## Upgrade to a Superior Way of Life\n\n##### Embrace the perfect harmony of nature’s existence and modern comforts.\n\n##### Experience a lifestyle of unparalleled luxury and convenience with Rashi Real Estate properties. Nestled amidst the serene beauty of nature yet offering the most modern amenities and infrastructure, our residences provide unparalleled access to top-notch facilities.\n\n##### From advanced safety measures to proximity to esteemed educational institutions and healthcare facilities, residing in a Rashi Real Estate property ensures a seamless blend of natural tranquility and contemporary living.\n\n![](https://rashirealestate.com/wp-content/uploads/2024/03/facilities.jpg)\n\n## OUR MISSION\n\nCommitted to pioneering innovative real estate projects, fostering thriving communities in Guwahati\n\n## Our Foundation\n\nAll our creations are founded on three pillar stones.\n\n## Perseverance\n\nWe are equipped to conquer obstacles encountered in constructing ideal homes for families using Bricks & cement.\n\n## Knowledge\n\nPivotal moments of risk and quality determination, we rely on researched decisions to shape every foundation.\n\n## Integrity\n\nPremier materials and skilled personnel, we uphold stringent standards in crafting the homes we deliver.\n\n## OUR VISION\n\nWe aspire to lead Guwahati’s real estate sector, surpassing expectations through unparalleled excellence and trustworthiness.\n\n## Client Testimonials\n\nCheckout What People say about Rashi Real Estate.\n\nPrabhat Jha\n\nDelighted with my new home at Shree Tower! The entire process, from initial inquiry to keys in hand, was seamless. The staff’s professionalism and attention to detail were exceptional. Shree Tower offers not just a flat, but a lifestyle of luxury and convenience.\n\nSadhin Chakrabarti\n\nThrilled with my new flat at Shree Tower! The purchasing experience was smooth and hassle-free. The staff provided excellent guidance and support throughout. The quality of the property is outstanding, Shree Tower for their exceptional service and top-notch facilities!\n\nSusmita Saha\n\nExceptional service and seamless process! From initial inquiries to finalizing the deal, Shree Tower’s team went above and beyond. The flat exceeded expectations, and the staff ensured every detail was taken care of. Grateful for their professionalism and dedication.\n\nRaj kumar Jha\n\nShree Tower exceeded all expectations! From the moment I stepped in, I knew it was the perfect place to call home. The staff’s support was exemplary, ensuring a smooth and stress-free purchase process. The flat’s quality and amenities are unmatched. Grateful to be a part of the Shree Tower community.\n\nPrabhat Jha\n\nDelighted with my new home at Shree Tower! The entire process, from initial inquiry to keys in hand, was seamless. The staff’s professionalism and attention to detail were exceptional. Shree Tower offers not just a flat, but a lifestyle of luxury and convenience.\n\nSadhin Chakrabarti\n\nThrilled with my new flat at Shree Tower! The purchasing experience was smooth and hassle-free. The staff provided excellent guidance and support throughout. The quality of the property is outstanding, Shree Tower for their exceptional service and top-notch facilities!\n\nSusmita Saha\n\nExceptional service and seamless process! From initial inquiries to finalizing the deal, Shree Tower’s team went above and beyond. The flat exceeded expectations, and the staff ensured every detail was taken care of. Grateful for their professionalism and dedication.\n\nRaj kumar Jha\n\nShree Tower exceeded all expectations! From the moment I stepped in, I knew it was the perfect place to call home. The staff’s support was exemplary, ensuring a smooth and stress-free purchase process. The flat’s quality and amenities are unmatched. Grateful to be a part of the Shree Tower community.\n\nPrabhat Jha\n\nDelighted with my new home at Shree Tower! The entire process, from initial inquiry to keys in hand, was seamless. The staff’s professionalism and attention to detail were exceptional. Shree Tower offers not just a flat, but a lifestyle of luxury and convenience.\n\nSadhin Chakrabarti\n\nThrilled with my new flat at Shree Tower! The purchasing experience was smooth and hassle-free. The staff provided excellent guidance and support throughout. The quality of the property is outstanding, Shree Tower for their exceptional service and top-notch facilities!\n\n## Experience a Lifestyle of Unparalleled Luxury & Convenience\n\nUpgrade to a superior way of life with Rashi Real Estate.\n\n[Contact Us](https://rashirealestate.com/contact/ \"Contact\")\n\n## Meet our Team\n\nDedicated team behind the success of Rashi Real Estate.\n\n![Hajari Shah](https://rashirealestate.com/wp-content/uploads/2024/04/hajari-sah-200x200.jpeg)\n\n## Hajari Shah\n\nCEO\n\n![Subash Shah](https://rashirealestate.com/wp-content/uploads/2024/04/subhash-shah-200x200.jpeg)\n\n## Subash Shah\n\nMD, CFO\n\n![Rajesh Saha](https://rashirealestate.com/wp-content/uploads/2024/04/rajesh-saha-200x200.jpeg)\n\n## Rajesh Saha\n\nCOO\n\n[Go to Top](https://rashirealestate.com/about/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/about/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/facilities.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/hajari-sah-200x200.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/subhash-shah-200x200.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/rajesh-saha-200x200.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/bg-real-estate-e1712686828694.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg"
+      ]
+    },
+    "projects": {
+      "url": "https://rashirealestate.com/projects",
+      "title": "projects",
+      "markdown": "[Skip to content](https://rashirealestate.com/projects/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/projects/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n## Our Projects\n\nRERA Approved Projects from Rashi Real Estate\n\n### Shree Tower\n\nOdalbakra Main Road, near Sabitri Bharali School, Guwahati\n\n##### Shree Tower is a brilliantly planned project that is crafted, keeping in mind the modern day luxuries and Comforts that one seeks. These 2/3/4 BHK apartments present you a life of your dreams.\n\n##### Shree Tower is located in Odalbakra near Savitri Bharali High School which is in the epicenter of the city and is just 5 km from Dispur. It is well connected by all the major transport communications and have all the facilities nearby needed for the day to day life style. Offering an array of amenities at a remarkable location Shree Tower promises a luxury abode to keep you joyous.\n\n[View Project](https://rashirealestate.com/shree-tower/ \"Shree Tower\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate-994x696.png)](https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png \"entrance-gate\")\n\n## Upgrade to a superior way of life with Rashi Real Estate\n\nEmbrace the perfect harmony of nature’s existence and modern comforts.\n\n[Contact Us](https://rashirealestate.com/contact/ \"Contact\")\n\n[Go to Top](https://rashirealestate.com/projects/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/projects/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate-994x696.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg"
+      ]
+    },
+    "shree-tower": {
+      "url": "https://rashirealestate.com/shree-tower",
+      "title": "shree-tower",
+      "markdown": "[Skip to content](https://rashirealestate.com/shree-tower/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/shree-tower/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Terrace Garden](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg)](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg \"terrace-garden\")\n\n[![Aerial View](https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg)](https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg \"aeirial-view\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png)](https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png \"entrance-gate\")\n\n[![Terrace Garden](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg)](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg \"terrace-garden\")\n\n[![Aerial View](https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg)](https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg \"aeirial-view\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png)](https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png \"entrance-gate\")\n\n[![Terrace Garden](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg)](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg \"terrace-garden\")\n\n## Shree Tower\n\nLocated at the ultra-prime location of Guwahati\n\n##### Shree Tower is a brilliantly planned project that is crafted, keeping in mind the modern day luxuries and Comforts that one seeks. These  2/3/4 BHK Apartments present you a life of your dreams.\n\n##### Shree Tower is located in odalbakra near Savitri Bharali High School which is in the epicenter of the city and is just 5 km from Dispur. It is well connected by all the major transport communications and have all the facilities nearby needed for the day to day lifestyle. Offering an array of amenities at a remarkable location Shree Tower promises a luxury abode to keep you joyous.\n\n![Shree Tower Logo](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-logo-159x80.png)\n\n## Project Overview\n\nLive the Experience of your Dreams\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg \"shree-tower-5\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg \"shree-tower-6\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg \"shree-tower-7\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8.jpeg \"shree-tower-8\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg \"shree-tower-9\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg \"shree-tower-1\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg \"shree-tower-2\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg \"shree-tower-3\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg \"shree-tower-4\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg \"shree-tower-5\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg \"shree-tower-6\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg \"shree-tower-7\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8.jpeg \"shree-tower-8\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg \"shree-tower-9\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg \"shree-tower-1\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg \"shree-tower-2\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg \"shree-tower-3\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg \"shree-tower-4\")\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg)](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg \"shree-tower-5\")\n\n## Floor Plan\n\n![Shree Tower Block A Floor Plan](https://rashirealestate.com/wp-content/uploads/2024/03/block-a-floor-plan.png)\n\nShree Tower Block A Floor Plan\n\n![Shree Tower Block B Floor Plan](https://rashirealestate.com/wp-content/uploads/2024/03/block-b-floor-plan.png)\n\nShree Tower Block B Floor Plan\n\n## Ready to occupy Luxury 2/3/4 BHK Flats in Odalbakra, Guwahati\n\nPlanning a site visit? Feel free to contact us.\n\nVisit Us: Odalbakra Main Road, near Sabitri Bharali School, Guwahati- 781034, Assam\n\n[Book Your Site Visit](https://rashirealestate.com/schedule-site-visit/ \"Contact\")\n\n## Choose your new neighborhood\n\nStep into a Rashi Real Estate designed living\n\n#### Indoor\n\n#### Society\n\n- 24Hrs Backup Electricity\n- Fire Safety\n- Vastu Compliant\n- Wi-fi Connection\n\n- Badminton court\n- Gym\n- Hanging Garden\n- Rainwater Harvesting\n- Community Hall\n- Indoor Games\n\n- Library\n- Open Terrace Parking Area\n- CCTV Cameras\n- Basement Parking\n- Jogging Track\n- Lifts & Play Area\n\n## Specifications & Amenities\n\n![null](https://rashirealestate.com/wp-content/uploads/2024/04/1.jpg)\n\n#### Super structure\n\n- RCC frame structure designed as per IS code.\n- Elegant entrance, lobby with landscaped areas.\n\n![null](https://rashirealestate.com/wp-content/uploads/2024/04/5.jpg)\n\n#### Sanitary ware and plumbing\n\n- Glazed Sanitary Ware of reputed brand.\n- Hot and cold water piping single piece.\n\n![null](https://rashirealestate.com/wp-content/uploads/2024/04/2.jpg)\n\n#### Finishes\n\n- Drawing, Dining 2\\*2 vitrified tiles.\n- Bedrooms, balconies 2\\*2 virtified tiles.\n- Kitchen, Toilets Antiskid virtified tiles, marble with dado in ceramic above the counter.\n- Glazed tiles on toilet.\n\n![null](https://rashirealestate.com/wp-content/uploads/2024/04/6.jpg)\n\n#### Security features\n\n- Security booth in the entrance.\n- Adequate fire detection/fighting system strictly as per fire safety norms.\n\n![null](https://rashirealestate.com/wp-content/uploads/2024/04/4.jpg)\n\n#### Electrical\n\n- Fire resistant electrical wires of reputed make and matching elegant modular Electrical switches.\n- Dedicated earth breakers for each flat.\n- Telephone, TV and internet points for multiple rooms in flats.\n- Dedicated geyser, washing machine, AC etc. power sockets.\n- Electrical wiring by concealed conduits.\n\n![null](https://rashirealestate.com/wp-content/uploads/2024/04/7.jpg)\n\n#### Common Facilities\n\n- Two staircases along with two lifts with capacity of six passengers each in the building.\n- 24 hours water supply through deep tubewell.\n- Standby generator for common area lighting, pump and emergency power supply for each unit.\n\n![null](https://rashirealestate.com/wp-content/uploads/2024/04/3.jpg)\n\n#### Door & Windows\n\n- Multiple rooms in flatsHardwood door frame with timber framed flush shutters.\n- UPVC Windows.\n\n![null](https://rashirealestate.com/wp-content/uploads/2024/04/8.jpg)\n\n#### Other amenities\n\n- Ample residents and visitors car parking space.\n- Open space on all side of the building and architectural superiority ensures free flow of air and sunlight.\n- Yoga, Community hall and Gym facilities.\n- Terrace garden.\n\nExperience a lifestyle of unparalleled luxury and convenience with Rashi Real Estate properties.\n\nRERA No. RERAA KM 183 of 2023-2024\n\n[Call Us: +91-7099032601](tel:+917099032601)\n\n[Go to Top](https://rashirealestate.com/shree-tower/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/shree-tower/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg",
+        "tel:+917099032601"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-3.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/7.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/2.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-logo-159x80.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-1.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/1.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/8.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/block-a-floor-plan.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-2.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-4.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/block-b-floor-plan.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-9.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-5.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/4.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/6.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/5.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/3.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-7.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg"
+      ]
+    },
+    "project/shree-tower": {
+      "url": "https://rashirealestate.com/project/shree-tower",
+      "title": "project/shree-tower",
+      "markdown": "[Skip to content](https://rashirealestate.com/project/shree-tower/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/project/shree-tower/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Shree Tower\n\nYou are here:\n\n![Shree Tower](https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower-874x437.png)\n\nApril 9, 2024\n\nShare This Project\n\n[Share on FacebookShare on Facebook](https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fproject%2Fshree-tower%2F&t=Shree+Tower \"Facebook\") [Share on XShare on X](https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fshree-tower%2F&text=Shree+Tower \"X\") [Pin itShare on Pinterest](https://pinterest.com/pin/create/button/ \"Pinterest\") [Share on LinkedInShare on LinkedIn](https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fshree-tower%2F&title=Shree%20Tower&summary=&source=Rashi%20Real%20Estate \"LinkedIn\")\n\n### Leave a Reply [Cancel reply](https://rashirealestate.com/project/shree-tower/\\#respond)\n\nYour email address will not be published. Required fields are marked \\*\n\nComment\n\nName \\*Email \\*Website\n\nSave my name, email, and website in this browser for the next time I comment.\n\nPost comment\n\n[Go to Top](https://rashirealestate.com/project/shree-tower/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/project/shree-tower/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/project/shree-tower/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fproject%2Fshree-tower%2F&t=Shree+Tower",
+        "https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fshree-tower%2F&text=Shree+Tower",
+        "https://pinterest.com/pin/create/button/",
+        "https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fshree-tower%2F&title=Shree%20Tower&summary=&source=Rashi%20Real%20Estate",
+        "https://rashirealestate.com/project/shree-tower/#respond"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower-874x437.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg"
+      ]
+    },
+    "project/entrance-gate": {
+      "url": "https://rashirealestate.com/project/entrance-gate",
+      "title": "project/entrance-gate",
+      "markdown": "[Skip to content](https://rashirealestate.com/project/entrance-gate/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/project/entrance-gate/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Entrance Gate\n\nYou are here:\n\n![](https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate-1080x540.png)\n\nApril 9, 2024\n\nShare This Project\n\n[Share on FacebookShare on Facebook](https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fproject%2Fentrance-gate%2F&t=Entrance+Gate \"Facebook\") [Share on XShare on X](https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fentrance-gate%2F&text=Entrance+Gate \"X\") [Pin itShare on Pinterest](https://pinterest.com/pin/create/button/ \"Pinterest\") [Share on LinkedInShare on LinkedIn](https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fentrance-gate%2F&title=Entrance%20Gate&summary=&source=Rashi%20Real%20Estate \"LinkedIn\")\n\n### Leave a Reply [Cancel reply](https://rashirealestate.com/project/entrance-gate/\\#respond)\n\nYour email address will not be published. Required fields are marked \\*\n\nComment\n\nName \\*Email \\*Website\n\nSave my name, email, and website in this browser for the next time I comment.\n\nPost comment\n\n[Go to Top](https://rashirealestate.com/project/entrance-gate/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/project/entrance-gate/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/project/entrance-gate/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fproject%2Fentrance-gate%2F&t=Entrance+Gate",
+        "https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fentrance-gate%2F&text=Entrance+Gate",
+        "https://pinterest.com/pin/create/button/",
+        "https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fentrance-gate%2F&title=Entrance%20Gate&summary=&source=Rashi%20Real%20Estate",
+        "https://rashirealestate.com/project/entrance-gate/#respond"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate-1080x540.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg"
+      ]
+    },
+    "project/terrace-garden": {
+      "url": "https://rashirealestate.com/project/terrace-garden",
+      "title": "project/terrace-garden",
+      "markdown": "[Skip to content](https://rashirealestate.com/project/terrace-garden/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/project/terrace-garden/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Terrace Garden\n\nYou are here:\n\n[![Terrace Garden](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden-866x433.jpg)](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg)\n\nApril 9, 2024\n\nShare This Project\n\n[Share on FacebookShare on Facebook](https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fproject%2Fterrace-garden%2F&t=Terrace+Garden \"Facebook\") [Share on XShare on X](https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fterrace-garden%2F&text=Terrace+Garden \"X\") [Pin itShare on Pinterest](https://pinterest.com/pin/create/button/ \"Pinterest\") [Share on LinkedInShare on LinkedIn](https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fterrace-garden%2F&title=Terrace%20Garden&summary=&source=Rashi%20Real%20Estate \"LinkedIn\")\n\n### Leave a Reply [Cancel reply](https://rashirealestate.com/project/terrace-garden/\\#respond)\n\nYour email address will not be published. Required fields are marked \\*\n\nComment\n\nName \\*Email \\*Website\n\nSave my name, email, and website in this browser for the next time I comment.\n\nPost comment\n\n[Go to Top](https://rashirealestate.com/project/terrace-garden/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/project/terrace-garden/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/project/terrace-garden/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg",
+        "https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fproject%2Fterrace-garden%2F&t=Terrace+Garden",
+        "https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fterrace-garden%2F&text=Terrace+Garden",
+        "https://pinterest.com/pin/create/button/",
+        "https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fproject%2Fterrace-garden%2F&title=Terrace%20Garden&summary=&source=Rashi%20Real%20Estate",
+        "https://rashirealestate.com/project/terrace-garden/#respond"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden-866x433.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg"
+      ]
+    },
+    "project/aerial-view": {
+      "url": "https://rashirealestate.com/project/aerial-view",
+      "title": "project/aerial-view",
+      "markdown": "[Skip to content](https://rashirealestate.com/project/aerial-view/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/project/aerial-view/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Aerial View\n\nYou are here:\n\n![Aerial View](https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view-852x426.jpg)\n\nApril 9, 2024\n\nShare This Project\n\n[Share on FacebookShare on Facebook](https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fproject%2Faerial-view%2F&t=Aerial+View \"Facebook\") [Share on XShare on X](https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fproject%2Faerial-view%2F&text=Aerial+View \"X\") [Pin itShare on Pinterest](https://pinterest.com/pin/create/button/ \"Pinterest\") [Share on LinkedInShare on LinkedIn](https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fproject%2Faerial-view%2F&title=Aerial%20View&summary=&source=Rashi%20Real%20Estate \"LinkedIn\")\n\n### Leave a Reply [Cancel reply](https://rashirealestate.com/project/aerial-view/\\#respond)\n\nYour email address will not be published. Required fields are marked \\*\n\nComment\n\nName \\*Email \\*Website\n\nSave my name, email, and website in this browser for the next time I comment.\n\nPost comment\n\n[Go to Top](https://rashirealestate.com/project/aerial-view/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/project/aerial-view/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/project/aerial-view/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fproject%2Faerial-view%2F&t=Aerial+View",
+        "https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fproject%2Faerial-view%2F&text=Aerial+View",
+        "https://pinterest.com/pin/create/button/",
+        "https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fproject%2Faerial-view%2F&title=Aerial%20View&summary=&source=Rashi%20Real%20Estate",
+        "https://rashirealestate.com/project/aerial-view/#respond"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view-852x426.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg"
+      ]
+    },
+    "project": {
+      "url": "https://rashirealestate.com/project",
+      "title": "project",
+      "markdown": "[Skip to content](https://rashirealestate.com/project/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/project/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Portfolio Archive:\n\nYou are here:\n\n[![Shree Tower](https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower-650x486.png)](https://rashirealestate.com/project/shree-tower/ \"shree-tower\")\n\n[Zoom](https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower.png \"shree-tower\") [Details](https://rashirealestate.com/project/shree-tower/)\n\n### [Shree Tower](https://rashirealestate.com/project/shree-tower/ \"Shree Tower\")\n\n[By rashiadmin](https://rashirealestate.com/author/rashiadmin/ \"View all posts by rashiadmin\")April 9, 2024 [Leave a comment](https://rashirealestate.com/project/shree-tower/#respond)\n\n[![Aerial View](https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view-650x426.jpg)](https://rashirealestate.com/project/aerial-view/ \"aeirial-view\")\n\n[Zoom](https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg \"aeirial-view\") [Details](https://rashirealestate.com/project/aerial-view/)\n\n### [Aerial View](https://rashirealestate.com/project/aerial-view/ \"Aerial View\")\n\n[By rashiadmin](https://rashirealestate.com/author/rashiadmin/ \"View all posts by rashiadmin\")April 9, 2024 [Leave a comment](https://rashirealestate.com/project/aerial-view/#respond)\n\n[![Terrace Garden](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden-650x417.jpg)](https://rashirealestate.com/project/terrace-garden/ \"terrace-garden\")\n\n[Zoom](https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg \"terrace-garden\") [Details](https://rashirealestate.com/project/terrace-garden/)\n\n### [Terrace Garden](https://rashirealestate.com/project/terrace-garden/ \"Terrace Garden\")\n\n[By rashiadmin](https://rashirealestate.com/author/rashiadmin/ \"View all posts by rashiadmin\")April 9, 2024 [Leave a comment](https://rashirealestate.com/project/terrace-garden/#respond)\n\n[![](https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate-650x419.png)](https://rashirealestate.com/project/entrance-gate/ \"entrance-gate\")\n\n[Zoom](https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png \"entrance-gate\") [Details](https://rashirealestate.com/project/entrance-gate/)\n\n### [Entrance Gate](https://rashirealestate.com/project/entrance-gate/ \"Entrance Gate\")\n\n[By rashiadmin](https://rashirealestate.com/author/rashiadmin/ \"View all posts by rashiadmin\")April 9, 2024 [Leave a comment](https://rashirealestate.com/project/entrance-gate/#respond)\n\n[Go to Top](https://rashirealestate.com/project/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/project/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/project/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/project/shree-tower/",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower.png",
+        "https://rashirealestate.com/author/rashiadmin/",
+        "https://rashirealestate.com/project/shree-tower/#respond",
+        "https://rashirealestate.com/project/aerial-view/",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg",
+        "https://rashirealestate.com/project/aerial-view/#respond",
+        "https://rashirealestate.com/project/terrace-garden/",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg",
+        "https://rashirealestate.com/project/terrace-garden/#respond",
+        "https://rashirealestate.com/project/entrance-gate/",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png",
+        "https://rashirealestate.com/project/entrance-gate/#respond"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden-650x417.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/aeirial-view-650x426.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate-650x419.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/entrance-gate.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/shree-tower-650x486.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/terrace-garden.jpg"
+      ]
+    },
+    "contact": {
+      "url": "https://rashirealestate.com/contact",
+      "title": "contact",
+      "markdown": "[Skip to content](https://rashirealestate.com/contact/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/contact/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n## Contact Us\n\n## CALL US\n\n#### +91-7099032601\n\n#### +91-7099032201\n\n## VISIT US\n\nRashi Real Estate, Arindam Building,\n\n2nd Floor, Lokhra Road, Addagodam,\n\nGuwahati – 781034\n\n## E-MAIL US\n\ninfo@rashirealestate.com\n\n## Have a question?\n\nFeel free to contact us for any general enquiry, taking a site visit or booking your home.\n\n![](https://rashirealestate.com/wp-content/uploads/2024/03/location.jpg)\n\nContact Form Demo\n\nFirst Name\n\nLast Name\n\nEmail\n\nMobile Number\n\nChoose your requirement\n\nTake a Site Visit\n\nBook your Home\n\nGeneral Enquiry\n\nSubmit\n\n## Facebook\n\n## Instagram\n\n## WhatsApp\n\n[Go to Top](https://rashirealestate.com/contact/#)",
+      "links": [
+        "https://rashirealestate.com/contact/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711/",
+        "https://www.instagram.com/rashirealestate/"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/location.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png"
+      ]
+    },
+    "faqs": {
+      "url": "https://rashirealestate.com/faqs",
+      "title": "faqs",
+      "markdown": "[Skip to content](https://rashirealestate.com/faqs/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/faqs/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Frequently Asked Questions\n\nYou are here:\n\n## We Are Usually Asked About\n\n### [What types of properties does Rashi Real Estate offer in Guwahati?](https://rashirealestate.com/faqs/\\#what-types-of-properties-does-rashi-real-estate-offer-in-guwahati)\n\nRashi Real Estate currently offers residential apartments. But in upcoming years we will provide a diverse range of properties, including residential apartments, villas, and commercial spaces in prime locations across Guwahati.\n\n### [Are the properties constructed by Rashi Real Estate built with high-quality materials?](https://rashirealestate.com/faqs/\\#are-the-properties-constructed-by-rashi-real-estate-built-with-high-quality-materials)\n\nAt Rashi Real Estate, quality construction is our foremost priority. We meticulously select top-notch materials and employ skilled workers to ensure that each of our properties is built to the highest standards, guaranteeing durability and long-lasting value for our discerning clientele.\n\n### [Are Rashi Real Estate offerings purchasable with Home Loans and through EMIs?](https://rashirealestate.com/faqs/\\#are-rashi-real-estate-offerings-purchasable-with-home-loans-and-through-emis)\n\nAbsolutely! We understand the importance of owning a home in life early. All Rashi Real Estate properties offer rich scope for purchase with  Home Loans assistance provided by banks and through EMIs.\n\n### [Where is it located?](https://rashirealestate.com/faqs/\\#where-is-it-located)\n\nAddress: Odalbakra Main Road, near Sabitri Bharali School,\n\nGuwahati- 781034, Assam\n\n### [How many units are there?](https://rashirealestate.com/faqs/\\#how-many-units-are-there)\n\nThere are total 92 units available.\n\n### [What is the status of Project?](https://rashirealestate.com/faqs/\\#what-is-the-status-of-project)\n\nCurrent status is Ongoing.\n\n### [What is RERA?](https://rashirealestate.com/faqs/\\#what-is-rera)\n\n**To protect and safeguard the interests of the home buyers and to ensure that they are not exploited by the developers/builders – the govt introduced the Real Estate Regulatory Authority (RERA) Act in the interests of the property buyers.**\n\nBeing RERA Approved means a great deal for developers as a symbol of trust and authenticity. A well-informed homebuyer often prioritizes a project with RERA approval as it fulfils all the criteria mentioned by the Government with a promise of swift grievance resolution.\n\n### [Is the Project RERA registered?](https://rashirealestate.com/faqs/\\#is-the-project-rera-registered)\n\nOur properties at Rashi Real Estate are proudly RERA approved, adhering rigorously to all regulatory criteria set forth by RERA. This commitment underscores our dedication to transparency, compliance, and the assurance of a trustworthy investment for our valued clients.\n\n### [What is the area of 2 BHK?](https://rashirealestate.com/faqs/\\#what-is-the-area-of-2-bhk)\n\n1045 sq.ft\n\n### [What is the area of 3 BHK?](https://rashirealestate.com/faqs/\\#what-is-the-area-of-3-bhk)\n\n1414 sq.ft\n\n### [What is the area of 4 BHK?](https://rashirealestate.com/faqs/\\#what-is-the-area-of-4-bhk)\n\n2076 sq.ft\n\n[Go to Top](https://rashirealestate.com/faqs/#)",
+      "links": [
+        "https://rashirealestate.com/faqs/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/faqs/#what-types-of-properties-does-rashi-real-estate-offer-in-guwahati",
+        "https://rashirealestate.com/faqs/#are-the-properties-constructed-by-rashi-real-estate-built-with-high-quality-materials",
+        "https://rashirealestate.com/faqs/#are-rashi-real-estate-offerings-purchasable-with-home-loans-and-through-emis",
+        "https://rashirealestate.com/faqs/#where-is-it-located",
+        "https://rashirealestate.com/faqs/#how-many-units-are-there",
+        "https://rashirealestate.com/faqs/#what-is-the-status-of-project",
+        "https://rashirealestate.com/faqs/#what-is-rera",
+        "https://rashirealestate.com/faqs/#is-the-project-rera-registered",
+        "https://rashirealestate.com/faqs/#what-is-the-area-of-2-bhk",
+        "https://rashirealestate.com/faqs/#what-is-the-area-of-3-bhk",
+        "https://rashirealestate.com/faqs/#what-is-the-area-of-4-bhk"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    },
+    "blog": {
+      "url": "https://rashirealestate.com/blog",
+      "title": "blog",
+      "markdown": "[Skip to content](https://rashirealestate.com/blog/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/blog/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Blog\n\nYou are here:\n\n[Apr232024](https://rashirealestate.com/2024/04/23/ \"8:20 am\")\n\n[![Rashi Real Estate Company in North East India](https://rashirealestate.com/wp-content/uploads/2024/04/blog1-768x512.jpg)](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/)\n\n### [An Emerging Visionary Real Estate in North Eastern India](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/ \"An Emerging Visionary Real Estate in North Eastern India\")\n\n[Real Estate](https://rashirealestate.com/category/real-estate/) [April 23, 2024](https://rashirealestate.com/2024/04/23/ \"8:20 am\") [Leave a comment](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#respond)\n\nRashi Real Estate stands as a trailblazer in North Eastern India’s real estate landscape, distinguished by our unwavering commitment to excellence and innovation. Renowned as a trusted brand in Guwahati’s real estate sector, we set ourselves apart through a steadfast dedication to quality and customer satisfaction.\n\n[Read article](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/)\n\nLoad more\n\n[Go to Top](https://rashirealestate.com/blog/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/blog/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/2024/04/23/",
+        "https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/",
+        "https://rashirealestate.com/category/real-estate/",
+        "https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#respond"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/blog1-768x512.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg"
+      ]
+    },
+    "an-emerging-visionary-real-estate-in-north-eastern-india": {
+      "url": "https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india",
+      "title": "an-emerging-visionary-real-estate-in-north-eastern-india",
+      "markdown": "[Skip to content](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# An Emerging Visionary Real Estate in North Eastern India\n\nYou are here:\n\n[Apr232024](https://rashirealestate.com/2024/04/23/ \"8:20 am\")\n\n[Real Estate](https://rashirealestate.com/category/real-estate/)![Rashi Real Estate Company in North East India](https://rashirealestate.com/wp-content/uploads/2024/04/blog1-1600x800.jpg)\n\n##### Rashi Real Estate stands as a trailblazer in North Eastern India’s real estate landscape, distinguished by our unwavering commitment to excellence and innovation. Renowned as a trusted brand in Guwahati’s real estate sector, we set ourselves apart through a steadfast dedication to quality and customer satisfaction.\n\n##### Our flats epitomize superiority, meticulously crafted with top-tier materials to ensure enduring quality and reliability. Situated in prime city locations and adorned with distinctive designs, our flats offer residents a secure and aesthetically pleasing living environment. We prioritize essential amenities, ensuring each home is equipped with kitchen essentials and convenient parking facilities to cater to our residents’ diverse needs.\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/slide1.jpg)\n\n##### Furthermore, our commitment to personalization sets us apart. Residents are afforded ample opportunities for customization, allowing them to tailor their living spaces to suit their individual preferences and lifestyles.\n\n##### Choose Rashi Real Estate for an unparalleled blend of quality, style, convenience, and personalized living experiences. Join us in redefining the standard of excellence in real estate across North Eastern India.\n\n## Luxury 2BHK/3BHK/4BHK Apartments in Odalbakra, Guwahati\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-bg.jpg)\n\n[BOOK SITE VISIT](https://rashirealestate.com/schedule-site-visit/ \"Schedule Site Visit\")\n\nCategory: [Real Estate](https://rashirealestate.com/category/real-estate/) [April 23, 2024](https://rashirealestate.com/2024/04/23/ \"8:20 am\") [Leave a comment](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#respond)\n\nShare This Article\n\n[Share on FacebookShare on Facebook](https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fan-emerging-visionary-real-estate-in-north-eastern-india%2F&t=An+Emerging+Visionary+Real+Estate+in+North+Eastern+India \"Facebook\") [Share on XShare on X](https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fan-emerging-visionary-real-estate-in-north-eastern-india%2F&text=An+Emerging+Visionary+Real+Estate+in+North+Eastern+India \"X\") [Pin itShare on Pinterest](https://pinterest.com/pin/create/button/ \"Pinterest\") [Share on LinkedInShare on LinkedIn](https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fan-emerging-visionary-real-estate-in-north-eastern-india%2F&title=An%20Emerging%20Visionary%20Real%20Estate%20in%20North%20Eastern%20India&summary=&source=Rashi%20Real%20Estate \"LinkedIn\")\n\n### Leave a Reply [Cancel reply](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/\\#respond)\n\nYour email address will not be published. Required fields are marked \\*\n\nComment\n\nName \\*Email \\*Website\n\nSave my name, email, and website in this browser for the next time I comment.\n\nPost comment\n\n[Go to Top](https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/2024/04/23/",
+        "https://rashirealestate.com/category/real-estate/",
+        "https://rashirealestate.com/an-emerging-visionary-real-estate-in-north-eastern-india/#respond",
+        "https://www.facebook.com/sharer.php?u=https%3A%2F%2Frashirealestate.com%2Fan-emerging-visionary-real-estate-in-north-eastern-india%2F&t=An+Emerging+Visionary+Real+Estate+in+North+Eastern+India",
+        "https://twitter.com/share?url=https%3A%2F%2Frashirealestate.com%2Fan-emerging-visionary-real-estate-in-north-eastern-india%2F&text=An+Emerging+Visionary+Real+Estate+in+North+Eastern+India",
+        "https://pinterest.com/pin/create/button/",
+        "https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Frashirealestate.com%2Fan-emerging-visionary-real-estate-in-north-eastern-india%2F&title=An%20Emerging%20Visionary%20Real%20Estate%20in%20North%20Eastern%20India&summary=&source=Rashi%20Real%20Estate"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/04/blog1-1600x800.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-bg.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/slide1.jpg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg"
+      ]
+    },
+    "schedule-site-visit": {
+      "url": "https://rashirealestate.com/schedule-site-visit",
+      "title": "Select a date",
+      "markdown": "[Skip to content](https://rashirealestate.com/schedule-site-visit/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/schedule-site-visit/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\nSelect a date\n\n# Site Visit\n\n## 30 minutes\n\n**You are booking an appointment in timezone:** Asia/Calcutta\n\n**Current local time is:** November 24, 2026 5:41 pm\n\n### Loading Available Appointments…\n\n# Select a date\n\n_keyboard\\_arrow\\_left_ Go back November 17, 2026\n\n_keyboard\\_arrow\\_right_ Go forward December 1, 2026\n\nTue\n\nNovember 24, 2026\n\nWed\n\nNovember 25, 2026\n\nThu\n\nNovember 26, 2026\n\nFri\n\nNovember 27, 2026\n\nSat\n\nNovember 28, 2026\n\nSun\n\nNovember 29, 2026\n\nMon\n\nNovember 30, 2026\n\n# Unsupported Browser\n\nTo book an appointment, please update your browser to something more modern. We recommend Firefox or Chrome.\n\n[Go to Top](https://rashirealestate.com/schedule-site-visit/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/schedule-site-visit/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    },
+    "privacy-policy": {
+      "url": "https://rashirealestate.com/privacy-policy",
+      "title": "privacy-policy",
+      "markdown": "[Skip to content](https://rashirealestate.com/privacy-policy/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/privacy-policy/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Privacy Policy\n\nYou are here:\n\n### Privacy Policy for Rashi Real Estate\n\nAt Rashi Real Estate, accessible from rashirealestate.com, one of our main priorities is the privacy of our visitors. This Privacy Policy document contains types of information that is collected and recorded by Rashi Real Estate and how we use it.\n\nIf you have additional questions or require more information about our Privacy Policy, do not hesitate to contact us.\n\n#### Log Files\n\nRashi Real Estate follows a standard procedure of using log files. These files log visitors when they visit websites. All hosting companies do this and a part of hosting services’ analytics. The information collected by log files include internet protocol (IP) addresses, browser type, Internet Service Provider (ISP), date and time stamp, referring/exit pages, and possibly the number of clicks. These are not linked to any information that is personally identifiable. The purpose of the information is for analyzing trends, administering the site, tracking users’ movement on the website, and gathering demographic information. Our Privacy Policy was created with the help of the [Privacy Policy Generator](https://www.privacypolicyonline.com/privacy-policy-generator/).\n\n#### Cookies and Web Beacons\n\nLike any other website, Rashi Real Estate uses “cookies”. These cookies are used to store information including visitors’ preferences, and the pages on the website that the visitor accessed or visited. The information is used to optimize the users’ experience by customizing our web page content based on visitors’ browser type and/or other information.\n\nFor more general information on cookies, please read [the “Cookies” article from the Privacy Policy Generator](https://www.privacypolicyonline.com/what-are-cookies/).\n\n>>>>>>\\> parent of e1b9ab7 (\\[brands\\] Updated credits link)\n\n#### Privacy Policies\n\nYou may consult this list to find the Privacy Policy for each of the advertising partners of Rashi Real Estate.\n\nThird-party ad servers or ad networks uses technologies like cookies, JavaScript, or Web Beacons that are used in their respective advertisements and links that appear on Rashi Real Estate, which are sent directly to users’ browser. They automatically receive your IP address when this occurs. These technologies are used to measure the effectiveness of their advertising campaigns and/or to personalize the advertising content that you see on websites that you visit.\n\nNote that Rashi Real Estate has no access to or control over these cookies that are used by third-party advertisers.\n\n#### Third Party Privacy Policies\n\nRashi Real Estate’s Privacy Policy does not apply to other advertisers or websites. Thus, we are advising you to consult the respective Privacy Policies of these third-party ad servers for more detailed information. It may include their practices and instructions about how to opt-out of certain options.\n\nYou can choose to disable cookies through your individual browser options. To know more detailed information about cookie management with specific web browsers, it can be found at the browsers’ respective websites. What Are Cookies?\n\n#### Children’s Information\n\nAnother part of our priority is adding protection for children while using the internet. We encourage parents and guardians to observe, participate in, and/or monitor and guide their online activity.\n\nRashi Real Estate does not knowingly collect any Personal Identifiable Information from children under the age of 13. If you think that your child provided this kind of information on our website, we strongly encourage you to contact us immediately and we will do our best efforts to promptly remove such information from our records.\n\n#### Online Privacy Policy Only\n\nThis Privacy Policy applies only to our online activities and is valid for visitors to our website with regards to the information that they shared and/or collect in Rashi Real Estate. This policy is not applicable to any information collected offline or via channels other than this website.\n\n#### Consent\n\nBy using our website, you hereby consent to our Privacy Policy and agree to its Terms and Conditions.\n\n[Go to Top](https://rashirealestate.com/privacy-policy/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/privacy-policy/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/privacy-policy/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://www.privacypolicyonline.com/privacy-policy-generator/",
+        "https://www.privacypolicyonline.com/what-are-cookies/"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    },
+    "our-team/hajari-shah": {
+      "url": "https://rashirealestate.com/our-team/hajari-shah",
+      "title": "our-team/hajari-shah",
+      "markdown": "[Skip to content](https://rashirealestate.com/our-team/hajari-shah/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/our-team/hajari-shah/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Hajari Shah\n\nYou are here:\n\n### Leave a Reply [Cancel reply](https://rashirealestate.com/our-team/hajari-shah/\\#respond)\n\nYour email address will not be published. Required fields are marked \\*\n\nComment\n\nName \\*Email \\*Website\n\nSave my name, email, and website in this browser for the next time I comment.\n\nPost comment\n\n[Go to Top](https://rashirealestate.com/our-team/hajari-shah/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/our-team/hajari-shah/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/our-team/hajari-shah/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/our-team/hajari-shah/#respond"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    },
+    "our-team/subash-shah": {
+      "url": "https://rashirealestate.com/our-team/subash-shah",
+      "title": "our-team/subash-shah",
+      "markdown": "[Skip to content](https://rashirealestate.com/our-team/subash-shah/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/our-team/subash-shah/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Subash Shah\n\nYou are here:\n\n### Leave a Reply [Cancel reply](https://rashirealestate.com/our-team/subash-shah/\\#respond)\n\nYour email address will not be published. Required fields are marked \\*\n\nComment\n\nName \\*Email \\*Website\n\nSave my name, email, and website in this browser for the next time I comment.\n\nPost comment\n\n[Go to Top](https://rashirealestate.com/our-team/subash-shah/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/our-team/subash-shah/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/our-team/subash-shah/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/our-team/subash-shah/#respond"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    },
+    "our-team/rajesh-saha": {
+      "url": "https://rashirealestate.com/our-team/rajesh-saha",
+      "title": "our-team/rajesh-saha",
+      "markdown": "[Skip to content](https://rashirealestate.com/our-team/rajesh-saha/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/our-team/rajesh-saha/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Rajesh Saha\n\nYou are here:\n\n### Leave a Reply [Cancel reply](https://rashirealestate.com/our-team/rajesh-saha/\\#respond)\n\nYour email address will not be published. Required fields are marked \\*\n\nComment\n\nName \\*Email \\*Website\n\nSave my name, email, and website in this browser for the next time I comment.\n\nPost comment\n\n[Go to Top](https://rashirealestate.com/our-team/rajesh-saha/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/our-team/rajesh-saha/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/our-team/rajesh-saha/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/",
+        "https://rashirealestate.com/our-team/rajesh-saha/#respond"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    },
+    "dt_testimonials/susmita-saha": {
+      "url": "https://rashirealestate.com/dt_testimonials/susmita-saha",
+      "title": "dt_testimonials/susmita-saha",
+      "markdown": "[Skip to content](https://rashirealestate.com/dt_testimonials/susmita-saha/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/dt_testimonials/susmita-saha/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Susmita Saha\n\nYou are here:\n\nExceptional service and seamless process! From initial inquiries to finalizing the deal, Shree Tower’s team went above and beyond. The flat exceeded expectations, and the staff ensured every detail was taken care of. Grateful for their professionalism and dedication.\n\n[Go to Top](https://rashirealestate.com/dt_testimonials/susmita-saha/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/dt_testimonials/susmita-saha/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/dt_testimonials/susmita-saha/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    },
+    "dt_testimonials/sadhin-chakrabarti": {
+      "url": "https://rashirealestate.com/dt_testimonials/sadhin-chakrabarti",
+      "title": "dt_testimonials/sadhin-chakrabarti",
+      "markdown": "[Skip to content](https://rashirealestate.com/dt_testimonials/sadhin-chakrabarti/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/dt_testimonials/sadhin-chakrabarti/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Sadhin Chakrabarti\n\nYou are here:\n\nThrilled with my new flat at Shree Tower! The purchasing experience was smooth and hassle-free. The staff provided excellent guidance and support throughout. The quality of the property is outstanding, Shree Tower for their exceptional service and top-notch facilities!\n\n[Go to Top](https://rashirealestate.com/dt_testimonials/sadhin-chakrabarti/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/dt_testimonials/sadhin-chakrabarti/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/dt_testimonials/sadhin-chakrabarti/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    },
+    "dt_testimonials/prabhat-jha": {
+      "url": "https://rashirealestate.com/dt_testimonials/prabhat-jha",
+      "title": "dt_testimonials/prabhat-jha",
+      "markdown": "[Skip to content](https://rashirealestate.com/dt_testimonials/prabhat-jha/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/dt_testimonials/prabhat-jha/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Prabhat Jha\n\nYou are here:\n\nDelighted with my new home at Shree Tower! The entire process, from initial inquiry to keys in hand, was seamless. The staff’s professionalism and attention to detail were exceptional. Shree Tower offers not just a flat, but a lifestyle of luxury and convenience.\n\n[Go to Top](https://rashirealestate.com/dt_testimonials/prabhat-jha/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/dt_testimonials/prabhat-jha/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/dt_testimonials/prabhat-jha/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    },
+    "dt_testimonials/raj-kumar-jha": {
+      "url": "https://rashirealestate.com/dt_testimonials/raj-kumar-jha",
+      "title": "dt_testimonials/raj-kumar-jha",
+      "markdown": "[Skip to content](https://rashirealestate.com/dt_testimonials/raj-kumar-jha/#content)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati7099032601\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Mobile menu icon](https://rashirealestate.com/dt_testimonials/raj-kumar-jha/#)\n\ninfo@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati [Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)[![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/logo.png)![Rashi Real Estate](https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png)](https://rashirealestate.com/)\n\n- [Home](https://rashirealestate.com/)\n- [Our Projects](https://rashirealestate.com/projects/)\n  - [Shree Tower](https://rashirealestate.com/shree-tower/)\n- [Blog](https://rashirealestate.com/blog/)\n- [FAQs](https://rashirealestate.com/faqs/)\n- [About Us](https://rashirealestate.com/about/)\n- [Contact Us](https://rashirealestate.com/contact/)\n\n7099032601info@rashirealestate.comArindam Building, Lokhra Road, Addagodam, Guwahati\n\n[Facebook page opens in new window](https://www.facebook.com/people/Rashi-Real-Estate/61552523273711 \"Facebook page opens in new window\") [Instagram page opens in new window](https://instagram.com/rashirealestate \"Instagram page opens in new window\") [Whatsapp page opens in new window](https://wa.me/917099032601 \"Whatsapp page opens in new window\")\n\n[Schedule Site Visit](https://rashirealestate.com/schedule-site-visit/)\n\n# Raj kumar Jha\n\nYou are here:\n\nShree Tower exceeded all expectations! From the moment I stepped in, I knew it was the perfect place to call home. The staff’s support was exemplary, ensuring a smooth and stress-free purchase process. The flat’s quality and amenities are unmatched. Grateful to be a part of the Shree Tower community.\n\n[Go to Top](https://rashirealestate.com/dt_testimonials/raj-kumar-jha/#)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)\n\n![](https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg)\n\n![](<Base64-Image-Removed>)",
+      "links": [
+        "https://rashirealestate.com/dt_testimonials/raj-kumar-jha/#content",
+        "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+        "https://instagram.com/rashirealestate",
+        "https://wa.me/917099032601",
+        "https://rashirealestate.com/dt_testimonials/raj-kumar-jha/",
+        "https://rashirealestate.com/schedule-site-visit/",
+        "https://rashirealestate.com/",
+        "https://rashirealestate.com/projects/",
+        "https://rashirealestate.com/shree-tower/",
+        "https://rashirealestate.com/blog/",
+        "https://rashirealestate.com/faqs/",
+        "https://rashirealestate.com/about/",
+        "https://rashirealestate.com/contact/"
+      ],
+      "images_referenced": [
+        "https://rashirealestate.com/wp-content/uploads/2024/03/favicon.png",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-8-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/04/shree-tower-6-1024x575.jpeg",
+        "https://rashirealestate.com/wp-content/uploads/2024/03/logo.png"
+      ]
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "project": "Shree Tower · Rashi Real Estate",
+  "flat": "Unit G (2 BHK)",
+  "builder": "Rashi Real Estate, Odalbakra, Guwahati",
+  "whatsapp": "+91 7099032601",
+  "whatsappMessage": "Namaste Rashi Real Estate, I just walked through Unit G (2 BHK · 1039 Sq. Ft.) in the 3D Ghar3D viewer on Floor 03. Please share booking availability and site visit slots.",
+  "bookLabel": "Book site visit",
+  "accent": "#D4B483",
+  "planAccent": "#9C6B3A",
+  "floorNumber": 3,
+  "sun": {
+    "from": "auto",
+    "elevationDeg": 27
+  },
+  "palette": {
+    "floor": "marble",
+    "floorColor": "#dcd4c6",
+    "bedroomFloor": "wood",
+    "bedroomFloorColor": "#b88f64",
+    "kitchenFloor": "#d2c8b8",
+    "wall": "#f1ebe1",
+    "bedroomWall": "#ede5d9",
+    "accentWall": "#483f38",
+    "bathTile": "#e4e0d8",
+    "sofa": "#c7beae",
+    "cushions": [
+      "#7c6452",
+      "#4a5c52",
+      "#b89056",
+      "#e4dcd0"
+    ],
+    "bedding": [
+      "#dfd8cc",
+      "#4a5c52"
+    ],
+    "headboard": [
+      "#786c63",
+      "#40454a"
+    ],
+    "curtains": "#5a493e",
+    "woodFurniture": "#5e3d28",
+    "kitchenCabinet": "#eae6df",
+    "counter": "#827769",
+    "exterior": "#ece4d6"
+  },
+  "subtitle": "Block A · 2 BHK · 1039 Sq. Ft."
+}

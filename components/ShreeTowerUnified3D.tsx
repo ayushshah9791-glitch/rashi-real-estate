@@ -1,0 +1,1614 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { Footprints, Compass, RotateCcw } from "lucide-react";
+import {
+  BLOCK_CONFIG,
+  SHREE_TOWER_UNITS,
+  type BlockId,
+  type RoomSpec3D,
+  type UnitSpec3D,
+} from "@/lib/shreeTower3DData";
+import {
+  buildRealWingModel,
+  type BuiltWingScene,
+  type HouseData,
+  type HouseRoom,
+} from "@/lib/shreeUnifiedFloorBuilder";
+import ArchitecturalSkeleton from "@/components/ui/ArchitecturalSkeleton";
+
+export type UnifiedStageMode = "exterior" | "floorplan" | "walk";
+export type OrbitColorMode = "model" | "status";
+export type OrbitCameraFocus = "tower" | "arrival";
+
+export interface UnifiedHoveredRoom {
+  unit: UnitSpec3D;
+  room: RoomSpec3D;
+  screenX: number;
+  screenY: number;
+}
+
+interface ShreeTowerUnified3DProps {
+  mode: UnifiedStageMode;
+  selectedBlock: BlockId;
+  selectedFloor: 1 | 2 | 3 | 4 | 5 | 6;
+  selectedUnitId: string;
+  selectedRoomId: string;
+  colorMode: OrbitColorMode;
+  cameraFocus: OrbitCameraFocus;
+  sunRatio: number;
+  zoomLevel: number;
+  autoOrbit: boolean;
+  tourActive: boolean;
+  buildSignal: number;
+  resetSignal: number;
+  onStopTour?: () => void;
+  onHoverFloor?: (block: BlockId | null, floor: number | null) => void;
+  onSelectFloorCutaway?: (block: BlockId, floor: 1 | 2 | 3 | 4 | 5 | 6) => void;
+  onHoverRoom?: (payload: UnifiedHoveredRoom | null) => void;
+  onSelectRoom?: (unit: UnitSpec3D, room: RoomSpec3D, enterWalk?: boolean) => void;
+  onWalkLocationChange?: (unitId: string, roomId: string, title: string, dims: string) => void;
+  onModeChange?: (mode: UnifiedStageMode) => void;
+}
+
+interface ExteriorFloorNode {
+  block: BlockId;
+  floor: 1 | 2 | 3 | 4 | 5 | 6;
+  obj: THREE.Object3D;
+  baseY: number;
+  currentY: number;
+  hitMesh: THREE.Mesh;
+  warmMats: THREE.MeshStandardMaterial[];
+  glassMats: THREE.MeshStandardMaterial[];
+  litFactor: number;
+}
+
+const FLOOR_PITCH = 2.65;
+const STILT_H = 2.55;
+const EYE_HEIGHT = 1.60;
+
+export default function ShreeTowerUnified3D({
+  mode,
+  selectedBlock,
+  selectedFloor,
+  selectedUnitId,
+  selectedRoomId,
+  colorMode,
+  cameraFocus,
+  sunRatio,
+  zoomLevel,
+  autoOrbit,
+  tourActive,
+  buildSignal,
+  resetSignal,
+  onStopTour,
+  onHoverFloor,
+  onSelectFloorCutaway,
+  onHoverRoom,
+  onSelectRoom,
+  onWalkLocationChange,
+  onModeChange,
+}: ShreeTowerUnified3DProps) {
+  const mountRef = useRef<HTMLDivElement>(null);
+  const joystickBaseRef = useRef<HTMLDivElement>(null);
+  const joystickKnobRef = useRef<HTMLDivElement>(null);
+
+  const [sceneReady, setSceneReady] = useState(false);
+  const [sceneError, setSceneError] = useState(false);
+  const [wallToast, setWallToast] = useState(false);
+  const [walkRoomTitle, setWalkRoomTitle] = useState("Living Hall");
+  const [walkRoomDims, setWalkRoomDims] = useState("3.30 × 5.10 m");
+  const [minimapPaths, setMinimapPaths] = useState<{ viewBox: string; d: string }>({
+    viewBox: "-24 -12 42 24",
+    d: "",
+  });
+  const [playerMini, setPlayerMini] = useState({ x: 0, z: 0, yaw: 0 });
+  const [isTouchViewport, setIsTouchViewport] = useState(false);
+
+  const callbacksRef = useRef({
+    onStopTour,
+    onHoverFloor,
+    onSelectFloorCutaway,
+    onHoverRoom,
+    onSelectRoom,
+    onWalkLocationChange,
+    onModeChange,
+  });
+  callbacksRef.current = {
+    onStopTour,
+    onHoverFloor,
+    onSelectFloorCutaway,
+    onHoverRoom,
+    onSelectRoom,
+    onWalkLocationChange,
+    onModeChange,
+  };
+
+  const stateRef = useRef({
+    mode,
+    selectedBlock,
+    selectedFloor,
+    selectedUnitId,
+    selectedRoomId,
+    colorMode,
+    cameraFocus,
+    targetClock: sunRatio,
+    smoothedClock: sunRatio,
+    zoomLevel,
+    autoOrbit,
+    tourActive,
+    buildSignal,
+    resetSignal,
+    hoveredFloorKey: "",
+    hoveredRoomKey: "",
+    prevMode: mode,
+    prevBlock: selectedBlock,
+    prevFloor: selectedFloor,
+    prevUnitId: selectedUnitId,
+    prevRoomId: selectedRoomId,
+    prevZoom: zoomLevel,
+    prevReset: resetSignal,
+    prevBuild: buildSignal,
+    buildStartMs: 0,
+    buildPlaying: true,
+    planAnimT: 0,
+    camFlyT: 0,
+    needsRender: true,
+  });
+
+  const walkInputRef = useRef({
+    x: 0,
+    z: 0,
+    yaw: 0,
+    pitch: -0.04,
+    joyX: 0,
+    joyY: 0,
+    keys: new Set<string>(),
+    draggingLook: false,
+    lookPointerId: null as number | null,
+    lastLookX: 0,
+    lastLookY: 0,
+    flyFromPos: new THREE.Vector3(),
+    flyFromYaw: 0,
+    flyFromPitch: -0.35,
+  });
+
+  const wakeRef = useRef<() => void>(() => {});
+  const houseDataRef = useRef<HouseData | null>(null);
+  const builtWingRef = useRef<BuiltWingScene | null>(null);
+  const builtWingBlockRef = useRef<BlockId | null>(null);
+  const teleportWalkRef = useRef<(unitId: string, roomId: string, flySmooth?: boolean) => void>(
+    () => {}
+  );
+
+  // Track responsive touch/phone viewport for virtual joystick visibility
+  useEffect(() => {
+    const check = () => {
+      const coarse = window.matchMedia?.("(pointer: coarse)").matches;
+      setIsTouchViewport(window.innerWidth < 1024 || coarse);
+    };
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
+  // Sync React props to imperative WebGL state
+  useEffect(() => {
+    const st = stateRef.current;
+    const modeChanged = st.prevMode !== mode;
+    const blockChanged = st.prevBlock !== selectedBlock;
+    const resetTriggered = st.prevReset !== resetSignal;
+    const buildTriggered = st.prevBuild !== buildSignal;
+    const zoomChanged = Math.abs(st.prevZoom - zoomLevel) > 0.001;
+    const roomChanged = st.prevRoomId !== selectedRoomId || st.prevUnitId !== selectedUnitId;
+
+    st.mode = mode;
+    st.selectedBlock = selectedBlock;
+    st.selectedFloor = selectedFloor;
+    st.selectedUnitId = selectedUnitId;
+    st.selectedRoomId = selectedRoomId;
+    st.colorMode = colorMode;
+    st.cameraFocus = cameraFocus;
+    st.targetClock = sunRatio;
+    st.zoomLevel = zoomLevel;
+    st.autoOrbit = autoOrbit;
+    st.tourActive = tourActive;
+
+    if (buildTriggered) {
+      st.prevBuild = buildSignal;
+      st.buildStartMs = performance.now();
+      st.buildPlaying = true;
+    }
+
+    if (modeChanged || blockChanged || resetTriggered || zoomChanged) {
+      st.prevMode = mode;
+      st.prevBlock = selectedBlock;
+      st.prevFloor = selectedFloor;
+      st.prevZoom = zoomLevel;
+      st.prevReset = resetSignal;
+      st.camFlyT = 1.0;
+      if (mode === "floorplan") {
+        st.planAnimT = 0.0;
+      }
+    }
+
+    if (mode === "walk" && (modeChanged || blockChanged || roomChanged)) {
+      st.prevUnitId = selectedUnitId;
+      st.prevRoomId = selectedRoomId;
+      teleportWalkRef.current(selectedUnitId, selectedRoomId, modeChanged);
+    } else if (roomChanged) {
+      st.prevUnitId = selectedUnitId;
+      st.prevRoomId = selectedRoomId;
+    }
+
+    st.needsRender = true;
+    wakeRef.current();
+  }, [
+    mode,
+    selectedBlock,
+    selectedFloor,
+    selectedUnitId,
+    selectedRoomId,
+    colorMode,
+    cameraFocus,
+    sunRatio,
+    zoomLevel,
+    autoOrbit,
+    tourActive,
+    buildSignal,
+    resetSignal,
+  ]);
+
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const width = container.clientWidth || 1280;
+    const height = container.clientHeight || 720;
+    const isMobile = window.innerWidth < 1024;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isMobile,
+        powerPreference: "high-performance",
+        preserveDrawingBuffer: false,
+      });
+    } catch {
+      setSceneError(true);
+      setSceneReady(true);
+      return;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(width, height);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = false; // Soft contact-shadow decals + Cycles contrast give zero-lag 60 FPS!
+    renderer.domElement.id = "shree-tower-unified-3d";
+    renderer.domElement.style.touchAction = "none";
+    renderer.domElement.setAttribute(
+      "aria-label",
+      "Unified 3D Shree Tower exterior, real Block A and Block B floor cutaway, and interactive walkthrough."
+    );
+    container.innerHTML = "";
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+
+    // Fast 8ms procedural sky-warm PMREM environment map (zero 1K HDR download delay!)
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    const envSky = new THREE.Mesh(
+      new THREE.SphereGeometry(20, 16, 12),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        vertexShader: `varying vec3 vP; void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+        fragmentShader: `varying vec3 vP; void main(){
+          float h = normalize(vP).y;
+          vec3 sky = mix(vec3(0.96,0.90,0.80), vec3(0.56,0.74,0.90), smoothstep(0.0,0.85,h));
+          vec3 gnd = vec3(0.54,0.49,0.42);
+          gl_FragColor = vec4(mix(gnd, sky, smoothstep(-0.15,0.15,h)), 1.0);
+        }`,
+      })
+    );
+    envScene.add(envSky);
+    const envRT = pmrem.fromScene(envScene, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.56;
+    pmrem.dispose();
+    (envSky.geometry as THREE.BufferGeometry).dispose();
+    (envSky.material as THREE.Material).dispose();
+
+    // Sky Dome (Active cleanly in Exterior & Walk courtyard backdrop; studio background in Floorplan)
+    const skyUniforms = {
+      uClock: { value: stateRef.current.smoothedClock },
+      uSunDir: { value: new THREE.Vector3(0.5, 0.4, 0.6).normalize() },
+    };
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `varying vec3 vDir; void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader: `
+        uniform float uClock;
+        uniform vec3 uSunDir;
+        varying vec3 vDir;
+        vec3 zen(float t){
+          vec3 a=vec3(0.32,0.56,0.80), b=vec3(0.24,0.36,0.56), c=vec3(0.11,0.14,0.24), d=vec3(0.04,0.05,0.09);
+          if(t<0.33) return mix(a,b,t/0.33);
+          if(t<0.66) return mix(b,c,(t-0.33)/0.33);
+          return mix(c,d,(t-0.66)/0.34);
+        }
+        vec3 hor(float t){
+          vec3 a=vec3(0.78,0.86,0.92), b=vec3(0.88,0.58,0.36), c=vec3(0.28,0.22,0.27), d=vec3(0.08,0.09,0.13);
+          if(t<0.33) return mix(a,b,t/0.33);
+          if(t<0.66) return mix(b,c,(t-0.33)/0.33);
+          return mix(c,d,(t-0.66)/0.34);
+        }
+        void main(){
+          float h = clamp(vDir.y, 0.0, 1.0);
+          vec3 col = mix(hor(uClock), zen(uClock), pow(h, 0.52));
+          float sg = max(0.0, dot(normalize(vDir), normalize(uSunDir)));
+          vec3 halo = mix(vec3(1.0,0.70,0.34), vec3(0.42,0.52,0.76), smoothstep(0.65,1.0,uClock));
+          col += halo * pow(sg, 8.0) * (1.0 - uClock * 0.65) * 0.50;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(220, 28, 18), skyMat);
+    scene.add(skyDome);
+
+    // Three-Point Architectural Daylight / Golden Hour Lighting
+    const hemiLight = new THREE.HemisphereLight(0xfff5e4, 0x3b352c, 0.92);
+    const sunLight = new THREE.DirectionalLight(0xffeed2, 1.55);
+    sunLight.position.set(34, 38, 28);
+    const fillLight = new THREE.DirectionalLight(0xd9e8f5, 0.52);
+    fillLight.position.set(-28, 22, -26);
+    const walkBounceLight = new THREE.PointLight(0xffe1b5, 0, 10.5, 1.3);
+    scene.add(hemiLight, sunLight, fillLight, walkBounceLight);
+
+    const dayStudioBg = new THREE.Color("#EAE6DE");
+    const nightStudioBg = new THREE.Color("#14171F");
+    const curStudioBg = dayStudioBg.clone();
+
+    // =========================================================================
+    // 1. EXTERIOR GROUP (SCULPTED BLENDER GLB + LOTUS FOUNTAIN + FLOOR RINGS)
+    // =========================================================================
+    const exteriorRoot = new THREE.Group();
+    scene.add(exteriorRoot);
+
+    const lawnGeo = new THREE.CircleGeometry(140, 36);
+    lawnGeo.rotateX(-Math.PI / 2);
+    const lawnMat = new THREE.MeshStandardMaterial({ color: 0x334632, roughness: 0.95 });
+    const lawnMesh = new THREE.Mesh(lawnGeo, lawnMat);
+    lawnMesh.position.y = -0.02;
+    exteriorRoot.add(lawnMesh);
+
+    // Animated Courtyard Fountain Jets & Ripple Disc
+    const fountainGroup = new THREE.Group();
+    fountainGroup.position.set(0, 0.52, 2.2);
+    exteriorRoot.add(fountainGroup);
+
+    const fountainUniforms = {
+      uTime: { value: 0 },
+      uClock: { value: stateRef.current.smoothedClock },
+    };
+    const poolDiscMat = new THREE.ShaderMaterial({
+      uniforms: fountainUniforms,
+      transparent: true,
+      vertexShader: `varying vec2 vUv; void main(){vUv=uv*2.0-1.0; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader: `
+        uniform float uTime; uniform float uClock; varying vec2 vUv;
+        void main(){
+          float r = length(vUv);
+          float rp = sin(r * 22.0 - uTime * 3.6) * 0.5 + 0.5;
+          vec3 base = mix(vec3(0.14,0.38,0.44), vec3(0.06,0.14,0.20), uClock);
+          vec3 glow = vec3(0.95,0.74,0.36) * smoothstep(0.85,0.0,r) * smoothstep(0.25,0.9,uClock);
+          gl_FragColor = vec4(base + vec3(0.16,0.24,0.28)*rp*0.35 + glow*0.6, 0.9);
+        }
+      `,
+    });
+    const poolDisc = new THREE.Mesh(new THREE.CircleGeometry(3.0, 24), poolDiscMat);
+    poolDisc.rotation.x = -Math.PI / 2;
+    poolDisc.position.y = 0.42;
+    fountainGroup.add(poolDisc);
+
+    const jetGeos: THREE.BufferGeometry[] = [];
+    for (let j = 0; j < 14; j++) {
+      const a = (j / 14) * Math.PI * 2;
+      const pts: THREE.Vector3[] = [];
+      for (let s = 0; s <= 9; s++) {
+        const t = s / 9;
+        const rad = THREE.MathUtils.lerp(2.6, 0.42, t);
+        pts.push(new THREE.Vector3(Math.cos(a) * rad, 0.35 + Math.sin(t * Math.PI) * 1.95, Math.sin(a) * rad));
+      }
+      jetGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.042, 5, false));
+    }
+    const waterJetMat = new THREE.ShaderMaterial({
+      uniforms: fountainUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader: `
+        uniform float uTime; uniform float uClock; varying vec2 vUv;
+        void main(){
+          float st = sin(vUv.x*20.0 - uTime*7.0)*0.5+0.5;
+          float a = mix(0.28,0.86,st)*(1.0-smoothstep(0.86,1.0,vUv.x));
+          vec3 col = mix(vec3(0.92,0.96,1.0), vec3(1.0,0.82,0.48), smoothstep(0.3,0.95,uClock));
+          gl_FragColor = vec4(col, a);
+        }
+      `,
+    });
+    const fountainJets = new THREE.Mesh(mergeGeometries(jetGeos, false)!, waterJetMat);
+    jetGeos.forEach((g) => g.dispose());
+    fountainGroup.add(fountainJets);
+
+    // Gate Sign Sprite ("SHREE TOWER")
+    const signCanvas = document.createElement("canvas");
+    signCanvas.width = 512;
+    signCanvas.height = 128;
+    const sctx = signCanvas.getContext("2d");
+    if (sctx) {
+      sctx.fillStyle = "#16181e";
+      sctx.fillRect(0, 0, 512, 128);
+      sctx.strokeStyle = "#d6b77a";
+      sctx.lineWidth = 4;
+      sctx.strokeRect(10, 10, 492, 108);
+      sctx.fillStyle = "#f2d699";
+      sctx.font = "bold 46px Georgia, serif";
+      sctx.textAlign = "center";
+      sctx.textBaseline = "middle";
+      sctx.fillText("SHREE TOWER", 256, 66);
+    }
+    const signTex = new THREE.CanvasTexture(signCanvas);
+    signTex.colorSpace = THREE.SRGBColorSpace;
+    const signMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 1.35),
+      new THREE.MeshBasicMaterial({ map: signTex })
+    );
+    signMesh.position.set(0, 4.28, 16.12);
+    exteriorRoot.add(signMesh);
+
+    const floorNodes: ExteriorFloorNode[] = [];
+    const roofNodes: Record<BlockId, { obj: THREE.Object3D | null; baseY: number; curY: number }> = {
+      "Block A": { obj: null, baseY: STILT_H + 0.35 + 6 * FLOOR_PITCH, curY: STILT_H + 0.35 + 6 * FLOOR_PITCH },
+      "Block B": { obj: null, baseY: STILT_H + 0.35 + 6 * FLOOR_PITCH, curY: STILT_H + 0.35 + 6 * FLOOR_PITCH },
+    };
+    const exteriorWarmMats: THREE.MeshStandardMaterial[] = [];
+
+    // Load real sculpted Blender v3 exterior GLB (NO pasted room photos!)
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath("/draco/");
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    gltfLoader.load(
+      "/models/shree-tower-exterior-v3.glb",
+      (gltf) => {
+        const root = gltf.scene;
+        exteriorRoot.add(root);
+
+        root.traverse((obj) => {
+          const m = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          if (m) {
+            // Preserve glTF PBR normal/roughness & COLOR_0 AO while matching official cream/espresso warmth
+            if (m.name.includes("StuccoCream")) m.color.setHex(0xf3e4ca);
+            else if (m.name.includes("ClassicalWhite")) m.color.setHex(0xfaf7f0);
+            else if (m.name.includes("EspressoPier")) m.color.setHex(0x6c4c38);
+            else if (m.name.includes("TerracottaTile")) m.color.setHex(0xc84534);
+            else if (m.name.includes("CourtyardTurf")) m.color.setHex(0x3f753a);
+            else if (m.name.includes("SlateDriveway")) m.color.setHex(0x282b33);
+
+            if (m.name.includes("ArchGlass") || m.name.includes("Brushed")) {
+              m.envMapIntensity = 1.25;
+            } else {
+              m.envMapIntensity = 0.65;
+            }
+            if (m.normalScale) m.normalScale.set(0.36, 0.36);
+            // Keep campus-level warm lights (mandir, gate soffit, bollards) responsive to Day/Night
+            const inWingFloor = obj.parent?.name?.includes("_F") || obj.name?.includes("_F");
+            if (!inWingFloor && m.emissive && (m.name.includes("Warm") || m.name.includes("Lamp"))) {
+              if (!exteriorWarmMats.includes(m)) exteriorWarmMats.push(m);
+            }
+          }
+        });
+
+        (["Block A", "Block B"] as BlockId[]).forEach((blk) => {
+          const shortB = blk === "Block A" ? "BlockA" : "BlockB";
+          const cfg = BLOCK_CONFIG[blk];
+          const roofObj = root.getObjectByName(`${shortB}_Roof`);
+          if (roofObj) {
+            roofNodes[blk] = { obj: roofObj, baseY: roofObj.position.y, curY: roofObj.position.y };
+          }
+
+          for (let f = 1; f <= 6; f++) {
+            const flrNum = f as 1 | 2 | 3 | 4 | 5 | 6;
+            const flrObj = root.getObjectByName(`${shortB}_F${f}`);
+            if (!flrObj) continue;
+
+            // Invisible tight hit collider per floor
+            const hitMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(cfg.widthM + 0.9, FLOOR_PITCH, cfg.depthM + 1.5),
+              new THREE.MeshBasicMaterial({ visible: false })
+            );
+            hitMesh.position.y = FLOOR_PITCH * 0.5;
+            flrObj.add(hitMesh);
+
+            // Clone warm interior & balcony glass materials per-floor so hovering/selecting
+            // switches ON the actual lights inside that exact floor (zero wireframe box!)
+            const floorWarmMats: THREE.MeshStandardMaterial[] = [];
+            const floorGlassMats: THREE.MeshStandardMaterial[] = [];
+            const cloneCache = new Map<THREE.Material, THREE.MeshStandardMaterial>();
+
+            flrObj.traverse((child) => {
+              const mesh = child as THREE.Mesh;
+              if (!mesh.isMesh || !mesh.material) return;
+              const swapMat = (orig: THREE.Material): THREE.Material => {
+                const sm = orig as THREE.MeshStandardMaterial;
+                if (
+                  !sm.name?.includes("Warm") &&
+                  !sm.name?.includes("Lamp") &&
+                  !sm.name?.includes("ArchGlass")
+                ) {
+                  return orig;
+                }
+                if (cloneCache.has(orig)) return cloneCache.get(orig)!;
+                const cloned = sm.clone();
+                cloneCache.set(orig, cloned);
+                if (sm.name?.includes("ArchGlass")) {
+                  cloned.emissive = new THREE.Color(0xffcf7a);
+                  cloned.emissiveIntensity = 0.08;
+                  floorGlassMats.push(cloned);
+                } else {
+                  floorWarmMats.push(cloned);
+                }
+                return cloned;
+              };
+              if (Array.isArray(mesh.material)) {
+                mesh.material = mesh.material.map(swapMat);
+              } else {
+                mesh.material = swapMat(mesh.material);
+              }
+            });
+
+            floorNodes.push({
+              block: blk,
+              floor: flrNum,
+              obj: flrObj,
+              baseY: flrObj.position.y,
+              currentY: flrObj.position.y,
+              hitMesh,
+              warmMats: floorWarmMats,
+              glassMats: floorGlassMats,
+              litFactor: 0,
+            });
+          }
+        });
+
+        stateRef.current.buildStartMs = performance.now();
+        stateRef.current.buildPlaying = !reducedMotion;
+        stateRef.current.needsRender = true;
+        setSceneReady(true);
+        scheduleLoop();
+      },
+      undefined,
+      () => {
+        setSceneError(true);
+        setSceneReady(true);
+      }
+    );
+
+    // =========================================================================
+    // 2. ACTIVE REAL HOUSE.JSON WING ROOT (FOR FLOORPLAN + WALK IN ONE CANVAS!)
+    // =========================================================================
+    const wingContainer = new THREE.Group();
+    wingContainer.visible = false;
+    scene.add(wingContainer);
+
+    const ensureWingBuilt = (blkKey: BlockId) => {
+      const hd = houseDataRef.current;
+      if (!hd || builtWingBlockRef.current === blkKey) return;
+      if (builtWingRef.current) {
+        wingContainer.remove(builtWingRef.current.root);
+        builtWingRef.current.dispose();
+        builtWingRef.current = null;
+      }
+      const blkData = hd.blocks[blkKey];
+      const built = buildRealWingModel(blkData, stateRef.current.selectedUnitId);
+      builtWingRef.current = built;
+      builtWingBlockRef.current = blkKey;
+      wingContainer.add(built.root);
+
+      // Generate exact SVG CAD Minimap paths directly from house.json walls!
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      let dStr = "";
+      for (const w of blkData.walls) {
+        minX = Math.min(minX, w.x1, w.x2);
+        maxX = Math.max(maxX, w.x1, w.x2);
+        minZ = Math.min(minZ, w.z1, w.z2);
+        maxZ = Math.max(maxZ, w.z1, w.z2);
+        dStr += `M${w.x1.toFixed(2)},${w.z1.toFixed(2)} L${w.x2.toFixed(2)},${w.z2.toFixed(2)} `;
+      }
+      const pad = 1.6;
+      setMinimapPaths({
+        viewBox: `${(minX - pad).toFixed(1)} ${(minZ - pad).toFixed(1)} ${(maxX - minX + pad * 2).toFixed(1)} ${(maxZ - minZ + pad * 2).toFixed(1)}`,
+        d: dStr,
+      });
+
+      if (stateRef.current.mode === "walk") {
+        teleportWalkRef.current(stateRef.current.selectedUnitId, stateRef.current.selectedRoomId, false);
+      }
+      stateRef.current.needsRender = true;
+    };
+
+    fetch("/walkthrough/house.json")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: HouseData | null) => {
+        if (!data) return;
+        houseDataRef.current = data;
+        if (stateRef.current.mode !== "exterior") {
+          ensureWingBuilt(stateRef.current.selectedBlock);
+        }
+        stateRef.current.needsRender = true;
+        scheduleLoop();
+      })
+      .catch(() => {});
+
+    // =========================================================================
+    // 3. CAMERA, ORBIT CONTROLS & FIRST-PERSON WALK ENGINE + COLLIDERS
+    // =========================================================================
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 320);
+    camera.position.set(0, 21.5, 58);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.1;
+    controls.maxPolarAngle = Math.PI * 0.47;
+    controls.minPolarAngle = 0.16;
+    controls.minDistance = 8;
+    controls.maxDistance = 115;
+    controls.target.set(0, 9.5, 0);
+    controls.update();
+
+    const checkBlocked = (nx: number, nz: number) => {
+      const built = builtWingRef.current;
+      if (!built) return false;
+      for (let i = 0; i < built.colliders.length; i++) {
+        const c = built.colliders[i];
+        if (nx > c.minX && nx < c.maxX && nz > c.minZ && nz < c.maxZ) return true;
+      }
+      return false;
+    };
+
+    let toastTimer: number | null = null;
+    const triggerWallToast = () => {
+      setWallToast(true);
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => setWallToast(false), 850);
+    };
+
+    const updateWalkRoomIndicator = (px: number, pz: number) => {
+      const hd = houseDataRef.current;
+      const blk = hd?.blocks[stateRef.current.selectedBlock];
+      if (!blk) return;
+      const c = blk.corridor;
+      if (px >= c.x0 && px <= c.x1 && pz >= c.z0 && pz <= c.z1) {
+        const title = `${blk.name} · Central Corridor`;
+        const dims = `${c.widthM.toFixed(2)} m wide`;
+        setWalkRoomTitle(title);
+        setWalkRoomDims(dims);
+        return;
+      }
+      if (pz > 11.8) {
+        setWalkRoomTitle("Courtyard Reflecting Pool");
+        setWalkRoomDims("Podium Garden Deck");
+        return;
+      }
+      for (const r of blk.rooms) {
+        if (px >= r.x0 && px <= r.x1 && pz >= r.z0 && pz <= r.z1) {
+          const title = `${r.unitId} · ${r.name}`;
+          setWalkRoomTitle(title);
+          setWalkRoomDims(r.dimensionsM);
+          return;
+        }
+      }
+    };
+
+    teleportWalkRef.current = (unitId: string, roomId: string, flySmooth = false) => {
+      const hd = houseDataRef.current;
+      const blk = hd?.blocks[stateRef.current.selectedBlock];
+      if (!blk) return;
+      let match: HouseRoom | undefined;
+      if (roomId === "__corridor") {
+        const cx = (blk.corridor.x0 + blk.corridor.x1) * 0.5;
+        const cz = (blk.corridor.z0 + blk.corridor.z1) * 0.5;
+        walkInputRef.current.x = cx;
+        walkInputRef.current.z = cz;
+        walkInputRef.current.yaw = 0;
+        walkInputRef.current.pitch = -0.03;
+        if (flySmooth) {
+          walkInputRef.current.flyFromPos.copy(camera.position);
+          stateRef.current.camFlyT = 1.0;
+        } else {
+          camera.position.set(cx, EYE_HEIGHT, cz);
+        }
+        setWalkRoomTitle(`${blk.name} · Central Corridor`);
+        setWalkRoomDims(`${blk.corridor.widthM.toFixed(2)} m wide`);
+        setPlayerMini({ x: cx, z: cz, yaw: 0 });
+        callbacksRef.current.onWalkLocationChange?.(
+          unitId,
+          "__corridor",
+          `${blk.name} · Central Corridor`,
+          `${blk.corridor.widthM.toFixed(2)} m wide`
+        );
+        stateRef.current.needsRender = true;
+        scheduleLoop();
+        return;
+      }
+      match =
+        blk.rooms.find((r) => r.unitId === unitId && r.id === roomId) ||
+        blk.rooms.find((r) => r.unitId === unitId) ||
+        blk.rooms[0];
+      if (!match) return;
+
+      let sx = match.cx;
+      let sz = match.cz;
+      if (match.kind === "living") sx -= Math.min(0.28, match.widthM * 0.08);
+      if (match.kind === "bedroom") sx += Math.min(0.22, match.widthM * 0.07);
+      if (match.kind === "kitchen" || match.kind === "bath") sz += Math.min(0.26, match.depthM * 0.12);
+      if (checkBlocked(sx, sz)) {
+        for (const [ox, oz] of [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22], [0.35, 0.35]]) {
+          if (!checkBlocked(match.cx + ox, match.cz + oz)) {
+            sx = match.cx + ox;
+            sz = match.cz + oz;
+            break;
+          }
+        }
+      }
+      if (flySmooth) {
+        walkInputRef.current.flyFromPos.copy(camera.position);
+      } else {
+        camera.position.set(sx, EYE_HEIGHT, sz);
+      }
+      walkInputRef.current.x = sx;
+      walkInputRef.current.z = sz;
+      walkInputRef.current.yaw = match.entryYawRad ?? 0;
+      walkInputRef.current.pitch = -0.04;
+      setWalkRoomTitle(`${match.unitId} · ${match.name}`);
+      setWalkRoomDims(match.dimensionsM);
+      setPlayerMini({ x: sx, z: sz, yaw: walkInputRef.current.yaw });
+      callbacksRef.current.onWalkLocationChange?.(match.unitId, match.id, match.name, match.dimensionsM);
+      stateRef.current.needsRender = true;
+      scheduleLoop();
+    };
+
+    // =========================================================================
+    // 4. RAYCASTING (EXTERIOR FLOOR HOVER + FLOORPLAN ROOM HOVER/CLICK) + WALK INPUT
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let downX = 0;
+    let downY = 0;
+    let hoverRaf = false;
+    let lastClientX = 0;
+    let lastClientY = 0;
+
+    const mapHouseRoomToUnitSpec = (r: HouseRoom): { unit: UnitSpec3D; room: RoomSpec3D } | null => {
+      const unit = SHREE_TOWER_UNITS.find((u) => u.id === r.unitId);
+      if (!unit) return null;
+      const room = unit.rooms.find((rm) => rm.id === r.id) || unit.rooms[0];
+      return { unit, room };
+    };
+
+    const pick = (clientX: number, clientY: number) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+
+      const st = stateRef.current;
+      if (st.mode === "exterior") {
+        const hits = raycaster.intersectObjects(
+          floorNodes.map((f) => f.hitMesh),
+          false
+        );
+        if (hits.length > 0) {
+          const found = floorNodes.find((f) => f.hitMesh === hits[0].object);
+          if (found) return { kind: "floor" as const, node: found };
+        }
+      } else if (st.mode === "floorplan" && builtWingRef.current) {
+        const hits = raycaster.intersectObjects(
+          builtWingRef.current.roomZones.map((rz) => rz.hitPlane),
+          false
+        );
+        if (hits.length > 0) {
+          const rz = builtWingRef.current.roomZones.find((x) => x.hitPlane === hits[0].object);
+          if (rz) return { kind: "room" as const, rz };
+        }
+      }
+      return null;
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      if (stateRef.current.mode === "walk" && walkInputRef.current.lookPointerId === null) {
+        walkInputRef.current.draggingLook = true;
+        walkInputRef.current.lookPointerId = e.pointerId;
+        walkInputRef.current.lastLookX = e.clientX;
+        walkInputRef.current.lastLookY = e.clientY;
+        renderer.domElement.style.cursor = "grabbing";
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const st = stateRef.current;
+      if (st.mode === "walk") {
+        if (walkInputRef.current.draggingLook) {
+          if (e.pointerType === "mouse" && e.buttons === 0) {
+            walkInputRef.current.draggingLook = false;
+            walkInputRef.current.lookPointerId = null;
+            renderer.domElement.style.cursor = "grab";
+            return;
+          }
+          if (walkInputRef.current.lookPointerId === null || walkInputRef.current.lookPointerId === e.pointerId) {
+            const dx = e.clientX - walkInputRef.current.lastLookX;
+            const dy = e.clientY - walkInputRef.current.lastLookY;
+            walkInputRef.current.lastLookX = e.clientX;
+            walkInputRef.current.lastLookY = e.clientY;
+            // Full 2D Screen-Grab Pan on both mouse & touch:
+            // dragging right (+dx) pulls view right (+yaw),
+            // dragging down (+dy) pulls ceiling down (+pitch -> look up), matching horizontal grab!
+            walkInputRef.current.yaw += dx * 0.0046;
+            walkInputRef.current.pitch = Math.max(
+              -0.65,
+              Math.min(0.65, walkInputRef.current.pitch + dy * 0.0038)
+            );
+            st.needsRender = true;
+            scheduleLoop();
+          }
+        }
+        return;
+      }
+
+      if (e.pointerType === "touch") return;
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      if (hoverRaf) return;
+      hoverRaf = true;
+      requestAnimationFrame(() => {
+        hoverRaf = false;
+        const p = pick(lastClientX, lastClientY);
+        if (!p) {
+          if (st.hoveredFloorKey) {
+            st.hoveredFloorKey = "";
+            callbacksRef.current.onHoverFloor?.(null, null);
+          }
+          if (st.hoveredRoomKey) {
+            st.hoveredRoomKey = "";
+            callbacksRef.current.onHoverRoom?.(null);
+          }
+          renderer.domElement.style.cursor = "grab";
+          st.needsRender = true;
+          scheduleLoop();
+          return;
+        }
+        renderer.domElement.style.cursor = "pointer";
+        if (p.kind === "floor") {
+          const k = `${p.node.block}::${p.node.floor}`;
+          if (st.hoveredFloorKey !== k) {
+            st.hoveredFloorKey = k;
+            callbacksRef.current.onHoverFloor?.(p.node.block, p.node.floor);
+            st.needsRender = true;
+            scheduleLoop();
+          }
+        } else {
+          const r = p.rz.room;
+          const rk = `${r.unitId}::${r.id}`;
+          if (st.hoveredRoomKey !== rk) {
+            st.hoveredRoomKey = rk;
+            const mapped = mapHouseRoomToUnitSpec(r);
+            if (mapped) {
+              callbacksRef.current.onHoverRoom?.({
+                ...mapped,
+                screenX: lastClientX,
+                screenY: lastClientY,
+              });
+            }
+            st.needsRender = true;
+            scheduleLoop();
+          }
+        }
+      });
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (walkInputRef.current.draggingLook && walkInputRef.current.lookPointerId === e.pointerId) {
+        walkInputRef.current.draggingLook = false;
+        walkInputRef.current.lookPointerId = null;
+        renderer.domElement.style.cursor = "grab";
+      }
+    };
+
+    const onClick = (e: MouseEvent) => {
+      if (stateRef.current.mode === "walk") return;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 7) return;
+      const p = pick(e.clientX, e.clientY);
+      if (!p) return;
+      if (p.kind === "floor") {
+        callbacksRef.current.onSelectFloorCutaway?.(p.node.block, p.node.floor);
+      } else {
+        const mapped = mapHouseRoomToUnitSpec(p.rz.room);
+        if (mapped) {
+          callbacksRef.current.onSelectRoom?.(mapped.unit, mapped.room, true);
+        }
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (stateRef.current.mode !== "walk") return;
+      const k = e.key.toLowerCase();
+      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+        walkInputRef.current.keys.add(k);
+        stateRef.current.needsRender = true;
+        scheduleLoop();
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      walkInputRef.current.keys.delete(e.key.toLowerCase());
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (stateRef.current.mode !== "walk") return;
+      e.preventDefault();
+      // Scroll up (deltaY < 0) steps forward along look direction; scroll down steps backward
+      const step = THREE.MathUtils.clamp(-e.deltaY * 0.0042, -0.45, 0.45);
+      const wi = walkInputRef.current;
+      const dx = -Math.sin(wi.yaw) * step;
+      const dz = -Math.cos(wi.yaw) * step;
+      let hit = false;
+      if (!checkBlocked(wi.x + dx, wi.z)) wi.x += dx;
+      else hit = true;
+      if (!checkBlocked(wi.x, wi.z + dz)) wi.z += dz;
+      else hit = true;
+      if (hit) triggerWallToast();
+      stateRef.current.needsRender = true;
+      scheduleLoop();
+    };
+
+    renderer.domElement.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
+    renderer.domElement.addEventListener("click", onClick);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    controls.addEventListener("start", () => {
+      if (stateRef.current.tourActive) callbacksRef.current.onStopTour?.();
+      stateRef.current.needsRender = true;
+      scheduleLoop();
+    });
+
+    // =========================================================================
+    // 5. UNIFIED RENDER LOOP (EXCLUSIVELY ACTIVE WHEN ANIMATING OR INTERACTING)
+    // =========================================================================
+    let rafId = 0;
+    let running = false;
+    let prevNow = performance.now();
+    let minimapTick = 0;
+    const camGoal = new THREE.Vector3();
+    const targetGoal = new THREE.Vector3();
+    const sunColorDay = new THREE.Color(0xfff1d6);
+    const sunColorGold = new THREE.Color(0xffb46e);
+    const sunColorMoon = new THREE.Color(0x9fb8db);
+    const dayLawn = new THREE.Color(0x334632);
+    const duskLawn = new THREE.Color(0x181c17);
+
+    const tick = (nowMs: number) => {
+      rafId = 0;
+      running = false;
+      if (document.hidden) return;
+      const dt = Math.min(0.05, Math.max(0.001, (nowMs - prevNow) * 0.001));
+      prevNow = nowMs;
+
+      const st = stateRef.current;
+      let keepAlive = false;
+
+      // Clock / Lighting smooth interpolation
+      const clockDiff = st.targetClock - st.smoothedClock;
+      if (Math.abs(clockDiff) > 0.002) {
+        st.smoothedClock += clockDiff * 0.14;
+        keepAlive = true;
+        st.needsRender = true;
+      } else {
+        st.smoothedClock = st.targetClock;
+      }
+      const sr = st.smoothedClock;
+      skyUniforms.uClock.value = sr;
+      fountainUniforms.uClock.value = sr;
+      fountainUniforms.uTime.value = nowMs * 0.001;
+
+      const az = -0.95 + sr * 2.1;
+      const el = Math.max(0.20, Math.sin((1 - sr * 0.72) * Math.PI * 0.45));
+      skyUniforms.uSunDir.value.set(Math.cos(az), el, Math.sin(az)).normalize();
+      sunLight.position.copy(skyUniforms.uSunDir.value).multiplyScalar(55);
+      if (sr < 0.45) {
+        sunLight.color.copy(sunColorDay).lerp(sunColorGold, sr / 0.45);
+        sunLight.intensity = 1.6;
+      } else {
+        sunLight.color.copy(sunColorGold).lerp(sunColorMoon, (sr - 0.45) / 0.55);
+        sunLight.intensity = THREE.MathUtils.lerp(1.45, 0.72, (sr - 0.45) / 0.55);
+      }
+      hemiLight.intensity = THREE.MathUtils.lerp(0.95, 0.44, sr);
+      lawnMat.color.copy(dayLawn).lerp(duskLawn, sr);
+      exteriorWarmMats.forEach((m) => {
+        m.emissiveIntensity = 0.25 + THREE.MathUtils.smoothstep(sr, 0.18, 0.85) * 1.45;
+      });
+
+      // Mode visibility & smooth architectural staging
+      if (st.mode === "exterior") {
+        exteriorRoot.visible = true;
+        wingContainer.visible = false;
+        scene.background = null;
+        skyDome.visible = true;
+        controls.enabled = true;
+        controls.maxPolarAngle = Math.PI * 0.47;
+        walkBounceLight.intensity = 0;
+
+        if (st.tourActive) {
+          keepAlive = true;
+          st.needsRender = true;
+        }
+
+        // Exterior Build animation + Real Floor Window Lights Illumination (Zero Box Wireframe)
+        const elapsed = nowMs - st.buildStartMs;
+        let building = false;
+        const baseNightFactor = THREE.MathUtils.smoothstep(sr, 0.2, 0.9);
+        floorNodes.forEach((fn) => {
+          let sy = 1;
+          if (st.buildPlaying) {
+            const delay = (fn.floor - 1) * 95 + (fn.block === "Block B" ? 55 : 0);
+            const lt = Math.max(0, Math.min(1, (elapsed - delay) / 300));
+            sy = Math.max(0.001, 1 - Math.pow(1 - lt, 3));
+            if (lt < 1) building = true;
+          }
+          fn.obj.scale.y = sy;
+
+          const hovered = st.hoveredFloorKey === `${fn.block}::${fn.floor}`;
+          const activeSel = fn.block === st.selectedBlock && fn.floor === st.selectedFloor;
+          const targetLit = hovered ? 1.0 : activeSel ? 0.78 : st.colorMode === "status" ? 0.42 : 0.0;
+
+          if (Math.abs(fn.litFactor - targetLit) > 0.01) {
+            fn.litFactor += (targetLit - fn.litFactor) * 0.22;
+            keepAlive = true;
+            st.needsRender = true;
+          } else {
+            fn.litFactor = targetLit;
+          }
+
+          // Turn ON actual interior apartment & balcony soffit lights ONLY on active/hovered floor!
+          const isAvail = fn.floor <= 4;
+          const statusTint = st.colorMode === "status" ? (isAvail ? 0x34d399 : 0xf59e0b) : 0xffcb74;
+          const warmStrength =
+            (0.10 + baseNightFactor * 0.35) + fn.litFactor * (hovered ? 2.65 : activeSel ? 1.95 : 1.05);
+          const glassStrength =
+            (0.04 + baseNightFactor * 0.16) + fn.litFactor * (hovered ? 0.72 : activeSel ? 0.46 : 0.24);
+
+          fn.warmMats.forEach((wm) => {
+            wm.emissive.setHex(statusTint);
+            wm.emissiveIntensity = warmStrength;
+          });
+          fn.glassMats.forEach((gm) => {
+            gm.emissive.setHex(statusTint);
+            gm.emissiveIntensity = glassStrength;
+          });
+        });
+        (["Block A", "Block B"] as BlockId[]).forEach((blk) => {
+          const rn = roofNodes[blk];
+          if (!rn.obj) return;
+          if (st.buildPlaying) {
+            const dly = 6 * 95 + (blk === "Block B" ? 55 : 0);
+            const lt = Math.max(0, Math.min(1, (elapsed - dly) / 300));
+            rn.obj.scale.y = Math.max(0.001, 1 - Math.pow(1 - lt, 3));
+            if (lt < 1) building = true;
+          } else {
+            rn.obj.scale.y = 1;
+          }
+        });
+        if (building) {
+          keepAlive = true;
+          st.needsRender = true;
+        } else {
+          st.buildPlaying = false;
+        }
+
+        // Exterior Camera Goals
+        if (st.tourActive) {
+          const t = nowMs * 0.00022;
+          camGoal.set(Math.sin(t) * 58, 22 + Math.sin(t * 2) * 3.5, Math.cos(t) * 58);
+          targetGoal.set(0, 9.2, 0);
+          camera.position.lerp(camGoal, 0.06);
+          controls.target.lerp(targetGoal, 0.08);
+        } else if (st.camFlyT > 0.01) {
+          if (st.cameraFocus === "arrival") {
+            camGoal.set(0, 6.2, 26);
+            targetGoal.set(0, 2.2, 2.5);
+          } else {
+            camGoal.set(0, 21.5, 58);
+            targetGoal.set(0, 9.5, 0);
+          }
+          camera.position.lerp(camGoal, 0.14);
+          controls.target.lerp(targetGoal, 0.14);
+          st.camFlyT *= 0.88;
+          if (st.camFlyT <= 0.012) st.camFlyT = 0;
+          keepAlive = true;
+          st.needsRender = true;
+        }
+        camera.fov = THREE.MathUtils.lerp(camera.fov, 42, 0.15);
+        camera.updateProjectionMatrix();
+        controls.update();
+      } else {
+        // UNIFIED REAL HOUSE.JSON FLOORPLAN + WALK STAGE
+        ensureWingBuilt(st.selectedBlock);
+        exteriorRoot.visible = false;
+        wingContainer.visible = true;
+        const built = builtWingRef.current;
+
+        if (built) {
+          built.waterUniforms.uTime.value = nowMs * 0.001;
+          built.waterUniforms.uClock.value = sr;
+          built.emissiveMaterials.forEach((m) => {
+            m.emissiveIntensity = 0.85 + sr * 1.15;
+          });
+        }
+
+        if (st.mode === "floorplan") {
+          skyDome.visible = false;
+          curStudioBg.copy(dayStudioBg).lerp(nightStudioBg, THREE.MathUtils.smoothstep(sr, 0.45, 0.92));
+          scene.background = curStudioBg;
+          controls.enabled = true;
+          controls.autoRotate = st.autoOrbit;
+          controls.autoRotateSpeed = 0.65;
+          controls.maxPolarAngle = Math.PI * 0.45;
+          walkBounceLight.intensity = 0;
+
+          if (built) {
+            built.ceilingGroup.visible = false;
+            // Plan -> 3D Smooth Architectural Wall Rise Animation!
+            if (st.planAnimT < 1.0) {
+              st.planAnimT = Math.min(1.0, st.planAnimT + dt * (reducedMotion ? 5 : 1.75));
+              const ease = 1 - Math.pow(1 - st.planAnimT, 3);
+              built.wallsRiseGroup.scale.y = 0.03 + ease * 0.67; // rises neatly to 1.89m Dollhouse cutaway
+              built.furnitureRiseGroup.scale.y = 0.08 + ease * 0.92;
+              keepAlive = true;
+              st.needsRender = true;
+            } else {
+              built.wallsRiseGroup.scale.y = 0.70;
+              built.furnitureRiseGroup.scale.y = 1.0;
+            }
+
+            // Highlight Active Unit & Hovered Room cleanly
+            built.roomZones.forEach((rz) => {
+              const rk = `${rz.room.unitId}::${rz.room.id}`;
+              const isHover = st.hoveredRoomKey === rk;
+              const isSelRoom = rz.room.unitId === st.selectedUnitId && rz.room.id === st.selectedRoomId;
+              const isUnit = rz.room.unitId === st.selectedUnitId;
+              rz.fillMat.opacity = isHover ? 0.24 : isSelRoom ? 0.16 : isUnit ? 0.06 : 0;
+              rz.outlineMat.opacity = isHover ? 0.98 : isSelRoom ? 0.85 : isUnit ? 0.35 : 0;
+            });
+          }
+
+          if (st.camFlyT > 0.01) {
+            const distZ = 28 * st.zoomLevel;
+            const elevY = 23 * st.zoomLevel;
+            camGoal.set(0, elevY, distZ);
+            targetGoal.set(0, 0.5, 0);
+            camera.position.lerp(camGoal, 0.14);
+            controls.target.lerp(targetGoal, 0.16);
+            st.camFlyT *= 0.86;
+            if (st.camFlyT <= 0.012) st.camFlyT = 0;
+            keepAlive = true;
+            st.needsRender = true;
+          }
+          if (st.autoOrbit) {
+            keepAlive = true;
+            st.needsRender = true;
+          }
+          camera.fov = THREE.MathUtils.lerp(camera.fov, 38, 0.15);
+          camera.updateProjectionMatrix();
+          controls.update();
+        } else {
+          // MODE === "walk": SMOOTH CAMERA SWOOP TO EYE LEVEL INSIDE REAL WING!
+          skyDome.visible = true;
+          scene.background = null;
+          controls.enabled = false;
+          controls.autoRotate = false;
+
+          if (built) {
+            built.ceilingGroup.visible = true;
+            // Extend cutaway walls smoothly up to full 2.70m room height!
+            if (Math.abs(built.wallsRiseGroup.scale.y - 1.0) > 0.005) {
+              built.wallsRiseGroup.scale.y += (1.0 - built.wallsRiseGroup.scale.y) * 0.22;
+              keepAlive = true;
+              st.needsRender = true;
+            } else {
+              built.wallsRiseGroup.scale.y = 1.0;
+            }
+            built.furnitureRiseGroup.scale.y = 1.0;
+            built.roomZones.forEach((rz) => {
+              rz.fillMat.opacity = 0;
+              rz.outlineMat.opacity = 0;
+            });
+
+            // Animate Hinged Interior Doors cleanly open as player approaches!
+            const px = walkInputRef.current.x;
+            const pz = walkInputRef.current.z;
+            for (const d of built.doors) {
+              const dist = Math.hypot(px - d.cx, pz - d.cz);
+              const wantAngle = dist < 2.25 ? 1.12 : 0.36;
+              if (Math.abs(d.currentAngle - wantAngle) > 0.01) {
+                d.currentAngle += (wantAngle - d.currentAngle) * 0.16;
+                d.pivot.rotation.y = d.closedYaw - 0.38 + d.currentAngle * d.openDir;
+                keepAlive = true;
+                st.needsRender = true;
+              }
+            }
+          }
+
+          // Process WASD + Joystick walk input with smooth sliding AABB collisions (zero idle GPU burn)
+          const wi = walkInputRef.current;
+          let fwd = (wi.keys.has("w") || wi.keys.has("arrowup") ? 1 : 0) - (wi.keys.has("s") || wi.keys.has("arrowdown") ? 1 : 0);
+          let strafe = (wi.keys.has("d") || wi.keys.has("arrowright") ? 1 : 0) - (wi.keys.has("a") || wi.keys.has("arrowleft") ? 1 : 0);
+          fwd -= wi.joyY;
+          strafe += wi.joyX;
+
+          const mag = Math.hypot(fwd, strafe);
+          if (mag > 0.05) {
+            keepAlive = true;
+            const clampedMag = Math.min(1, mag);
+            const nf = (fwd / mag) * clampedMag;
+            const ns = (strafe / mag) * clampedMag;
+            const speed = 3.25 * dt;
+            const sinY = Math.sin(wi.yaw);
+            const cosY = Math.cos(wi.yaw);
+            const dx = (-sinY * nf + cosY * ns) * speed;
+            const dz = (-cosY * nf - sinY * ns) * speed;
+
+            let hit = false;
+            if (!checkBlocked(wi.x + dx, wi.z)) wi.x += dx;
+            else hit = true;
+            if (!checkBlocked(wi.x, wi.z + dz)) wi.z += dz;
+            else hit = true;
+            if (hit) triggerWallToast();
+            st.needsRender = true;
+          }
+
+          if (st.camFlyT > 0.01) {
+            camGoal.set(wi.x, EYE_HEIGHT, wi.z);
+            camera.position.lerp(camGoal, 0.20);
+            st.camFlyT *= 0.84;
+            if (st.camFlyT <= 0.015) st.camFlyT = 0;
+            keepAlive = true;
+            st.needsRender = true;
+          } else {
+            camera.position.set(wi.x, EYE_HEIGHT, wi.z);
+          }
+
+          camera.rotation.order = "YXZ";
+          camera.rotation.y = wi.yaw;
+          camera.rotation.x = wi.pitch;
+          if (Math.abs(camera.fov - 68) > 0.08) {
+            camera.fov = THREE.MathUtils.lerp(camera.fov, 68, 0.20);
+            keepAlive = true;
+            st.needsRender = true;
+          } else {
+            camera.fov = 68;
+          }
+          camera.updateProjectionMatrix();
+
+          walkBounceLight.position.set(wi.x, 2.28, wi.z);
+          walkBounceLight.intensity = 0.85 + sr * 0.45;
+
+          minimapTick++;
+          if (minimapTick % 6 === 0) {
+            setPlayerMini({ x: wi.x, z: wi.z, yaw: wi.yaw });
+            updateWalkRoomIndicator(wi.x, wi.z);
+          }
+        }
+      }
+
+      if (st.needsRender || keepAlive) {
+        renderer.render(scene, camera);
+        st.needsRender = false;
+      }
+
+      if (keepAlive) {
+        scheduleLoop();
+      }
+    };
+
+    const scheduleLoop = () => {
+      if (running || document.hidden) return;
+      running = true;
+      rafId = requestAnimationFrame(tick);
+    };
+    wakeRef.current = scheduleLoop;
+
+    const onResize = () => {
+      const w = container.clientWidth || 1280;
+      const h = container.clientHeight || 720;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      stateRef.current.needsRender = true;
+      scheduleLoop();
+    };
+    window.addEventListener("resize", onResize);
+
+    // Expose debug hook for automated QA & zero-lag telemetry
+    (window as unknown as Record<string, unknown>).__shreeUnifiedDebug = {
+      getMode: () => stateRef.current.mode,
+      getPos: () => ({ x: walkInputRef.current.x, z: walkInputRef.current.z, yaw: walkInputRef.current.yaw, pitch: walkInputRef.current.pitch }),
+      stepWalk: (dx: number, dz: number) => {
+        const wi = walkInputRef.current;
+        const bx = wi.x, bz = wi.z;
+        let hit = false;
+        if (!checkBlocked(wi.x + dx, wi.z)) wi.x += dx;
+        else hit = true;
+        if (!checkBlocked(wi.x, wi.z + dz)) wi.z += dz;
+        else hit = true;
+        return {
+          before: { x: bx, z: bz },
+          after: { x: wi.x, z: wi.z },
+          stoppedByCollision: hit,
+          collidersCount: builtWingRef.current?.colliders.length || 0,
+        };
+      },
+      teleportRoom: (unitId: string, roomId: string) => teleportWalkRef.current(unitId, roomId, false),
+      getStats: () => ({
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        wingBuilt: builtWingBlockRef.current,
+        collidersCount: builtWingRef.current?.colliders.length || 0,
+      }),
+    };
+
+    scheduleLoop();
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (toastTimer) window.clearTimeout(toastTimer);
+      window.removeEventListener("resize", onResize);
+      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      renderer.domElement.removeEventListener("wheel", onWheel);
+      renderer.domElement.removeEventListener("click", onClick);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      controls.dispose();
+      dracoLoader.dispose();
+      envRT.dispose();
+      signTex.dispose();
+      if (builtWingRef.current) {
+        builtWingRef.current.dispose();
+        builtWingRef.current = null;
+      }
+      skyDome.geometry.dispose();
+      skyMat.dispose();
+      const disposeMatTex = (mat: THREE.Material) => {
+        const sm = mat as THREE.MeshStandardMaterial;
+        sm.map?.dispose();
+        sm.normalMap?.dispose();
+        sm.roughnessMap?.dispose();
+        sm.emissiveMap?.dispose();
+        sm.aoMap?.dispose();
+        mat.dispose();
+      };
+      exteriorRoot.traverse((obj) => {
+        if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
+        const m = (obj as THREE.Mesh).material;
+        if (Array.isArray(m)) m.forEach(disposeMatTex);
+        else if (m) disposeMatTex(m);
+      });
+      renderer.dispose();
+    };
+  }, []);
+
+  // =========================================================================
+  // VIRTUAL ANALOG JOYSTICK HANDLERS (MOBILE + PC TOUCH WALK)
+  // =========================================================================
+  const handleJoystickPointer = (type: "down" | "move" | "up", e: React.PointerEvent) => {
+    const base = joystickBaseRef.current;
+    const knob = joystickKnobRef.current;
+    if (!base || !knob) return;
+
+    if (type === "down") {
+      base.setPointerCapture(e.pointerId);
+    }
+    if (type === "up") {
+      walkInputRef.current.joyX = 0;
+      walkInputRef.current.joyY = 0;
+      knob.style.transform = "translate(0px, 0px)";
+      return;
+    }
+    const rect = base.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) {
+      dx = (dx / d) * maxR;
+      dy = (dy / d) * maxR;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    walkInputRef.current.joyX = dx / maxR;
+    walkInputRef.current.joyY = dy / maxR;
+    stateRef.current.needsRender = true;
+    wakeRef.current();
+  };
+
+  // Current Block Units for Quick Unit Bar in Walk Mode
+  const activeBlockUnits = useMemo(
+    () => SHREE_TOWER_UNITS.filter((u) => u.block === selectedBlock),
+    [selectedBlock]
+  );
+
+  return (
+    <div className="relative w-[100%] h-[100%] overflow-hidden bg-[#111214]">
+      <div ref={mountRef} className="w-[100%] h-[100%]" />
+
+      <ArchitecturalSkeleton
+        busy={!sceneReady}
+        statusMessage="Loading Unified Shree Tower 3D"
+      />
+
+      {sceneError && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#111214]/90 p-6 text-center">
+          <div className="max-w-md space-y-2 rounded-[18px] border-[1px] border-[#D4BE98]/35 bg-[#181A1E] p-6 text-[#F6F3EC]">
+            <p className="text-[0.875rem] font-semibold">3D Graphics Context Unavailable</p>
+            <p className="text-[0.75rem] text-[#F6F3EC]/70">
+              Switch to Editorial Elevation or 2D CAD view in the top bar, or reload the page with WebGL enabled.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* FLOORPLAN FLOATING WALK CALLOUT */}
+      {mode === "floorplan" && sceneReady && (
+        <div className="pointer-events-none hidden xl:flex items-center gap-2 absolute bottom-4 left-[48%] -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-[#111214]/90 border-[1px] border-white/20 backdrop-blur-xl shadow-xl whitespace-nowrap">
+          <span className="text-[0.6875rem] font-mono text-white/85">
+            Hover room to inspect · Click any room to walk inside
+          </span>
+        </div>
+      )}
+
+      {/* WALK MODE IN-ENGINE HUD OVERLAYS (TOP ROOM BADGE + CAD MINIMAP + JOYSTICK) */}
+      {mode === "walk" && (
+        <>
+          {/* Live Room Status Pill (top-left inside canvas on mobile, top-center on desktop) */}
+          <div className="pointer-events-none absolute top-3 left-3 lg:top-[146px] lg:left-1/2 lg:-translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111214]/90 border-[1px] border-white/20 backdrop-blur-xl shadow-xl max-w-[60%] lg:max-w-none">
+            <span className="w-2 h-2 rounded-full bg-[#D4B483] shrink-0" />
+            <span className="text-[0.6875rem] sm:text-xs font-semibold text-white truncate">{walkRoomTitle}</span>
+            <span className="text-[0.625rem] sm:text-[0.6875rem] font-mono text-[#D4B483] shrink-0">{walkRoomDims}</span>
+          </div>
+
+          {/* Wall Collision Toast */}
+          {wallToast && (
+            <div className="pointer-events-none absolute top-14 lg:top-[188px] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-[#111214]/92 border-[1px] border-[#D4B483]/60 text-[0.6875rem] font-mono text-[#E8D5B3] shadow-lg whitespace-nowrap">
+              SOLID PARTITION · USE DOORWAY
+            </div>
+          )}
+
+          {/* Top-Right Live CAD Minimap (clears desktop Floor L1..L6 rail at lg:right-24) */}
+          <div className="pointer-events-none absolute top-3 right-3 lg:top-[152px] lg:right-24 z-20 w-[5.75rem] sm:w-[7.25rem] lg:w-[8.25rem] rounded-[12px] border-[1px] border-white/20 bg-[#111214]/88 backdrop-blur-xl p-1.5 sm:p-2 shadow-2xl">
+            <svg viewBox={minimapPaths.viewBox} className="w-[100%] h-auto block">
+              <path
+                d={minimapPaths.d}
+                fill="none"
+                stroke="rgba(246,243,236,0.55)"
+                strokeWidth="0.32"
+              />
+              <g
+                transform={`translate(${playerMini.x.toFixed(2)}, ${playerMini.z.toFixed(2)}) rotate(${(-playerMini.yaw * 180 / Math.PI).toFixed(1)})`}
+              >
+                <path d="M0,0 L-1.8,-3.8 A4.2,4.2 0 0,1 1.8,-3.8 Z" fill="rgba(212,180,131,0.38)" />
+                <circle r="0.65" fill="#D4B483" stroke="#111214" strokeWidth="0.22" />
+              </g>
+            </svg>
+          </div>
+
+          {/* Quick Teleport Bar + Return to 3D Floorplan */}
+          <div className="pointer-events-auto hidden md:flex items-center gap-1.5 absolute top-[146px] left-8 z-20">
+            <button
+              type="button"
+              onClick={() => onModeChange?.("floorplan")}
+              className="py-[0.42em] px-[0.95em] rounded-full bg-[#111214]/92 border-[1px] border-white/25 hover:border-[#D4B483] text-[0.6875rem] font-mono text-white inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#D4B483]" />
+              <span>Lift to 3D Floorplan</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => teleportWalkRef.current(activeBlockUnits[0]?.id || "Unit A", "__corridor", true)}
+              className="py-[0.42em] px-[0.85em] rounded-full bg-[#111214]/92 border-[1px] border-white/25 hover:border-[#D4B483] text-[0.6875rem] font-mono text-[#D4BE98] inline-flex items-center gap-1 cursor-pointer shadow-lg"
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>Walk Corridor</span>
+            </button>
+          </div>
+
+          {/* Mobile Quick Actions (Lift to Plan / Walk Corridor) */}
+          <div className="pointer-events-auto flex md:hidden items-center gap-1.5 absolute bottom-3 right-3 z-20">
+            <button
+              type="button"
+              onClick={() => teleportWalkRef.current(activeBlockUnits[0]?.id || "Unit A", "__corridor", true)}
+              className="py-[0.45em] px-[0.85em] rounded-full bg-[#111214]/92 border-[1px] border-white/25 text-[0.6875rem] font-mono text-[#D4BE98] inline-flex items-center gap-1 cursor-pointer shadow-lg"
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>Corridor</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onModeChange?.("floorplan")}
+              className="py-[0.45em] px-[0.85em] rounded-full bg-[#111214]/92 border-[1px] border-white/25 text-[0.6875rem] font-mono text-white inline-flex items-center gap-1 cursor-pointer shadow-lg"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#D4B483]" />
+              <span>Plan</span>
+            </button>
+          </div>
+
+          {/* Touch & Phone Virtual Analog Joystick (Pinned cleanly bottom-left inside Walk canvas) */}
+          <div
+            id="unified-walk-joy"
+            className={`${isTouchViewport ? "flex" : "flex md:hidden"} absolute left-3 bottom-3 lg:left-8 lg:bottom-8 z-30 flex-col items-center touch-none select-none`}
+          >
+            <div
+              ref={joystickBaseRef}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                handleJoystickPointer("down", e);
+              }}
+              onPointerMove={(e) => {
+                if (e.buttons > 0) {
+                  e.stopPropagation();
+                  handleJoystickPointer("move", e);
+                }
+              }}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+                handleJoystickPointer("up", e);
+              }}
+              onPointerCancel={(e) => {
+                e.stopPropagation();
+                handleJoystickPointer("up", e);
+              }}
+              className="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-full border-[1px] border-white/30 bg-[#111214]/78 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center relative touch-none"
+            >
+              <div
+                ref={joystickKnobRef}
+                className="w-[36px] h-[36px] sm:w-[40px] sm:h-[40px] rounded-full bg-gradient-to-br from-[#E8CFA5] to-[#B59461] border-[1px] border-white/60 shadow-lg pointer-events-none"
+              />
+            </div>
+            <span className="mt-1 text-[0.5625rem] font-mono tracking-wider text-white/85 drop-shadow">
+              WALK · {isTouchViewport ? "DRAG" : "WASD"}
+            </span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

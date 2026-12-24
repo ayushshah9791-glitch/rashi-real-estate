@@ -1,0 +1,12 @@
+{
+  "Block A": {
+    "lightmap": "lm-block-a.webp",
+    "lmax": 1.8199,
+    "meshName": "bake_BlockA"
+  },
+  "Block B": {
+    "lightmap": "lm-block-b.webp",
+    "lmax": 1.8247,
+    "meshName": "bake_BlockB"
+  }
+}

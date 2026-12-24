@@ -1,0 +1,600 @@
+﻿BUILD ONE COMPLETE WEBSITE — FIVEFOLD — CREATIVE PROCESS STUDIO — WEBGL SHADER + GSAP + REACT SPRING
+
+
+THE PICTURE: you will receive the picture together with this prompt. It is the visual target: match its layout, proportions, palette, type weight and mood closely. It is a still image and cannot show motion, so every animation comes from this prompt, never from guessing. Never copy its printed brand name, numbers or claims. If the designer's round portrait photo, the Telegram handle or the small corner credits are still visible, ignore them completely.
+
+
+Attach PIC 5 — the red slides with the five glowing rings (the cleaned copy or the original both work). It shows two presentation slides, not a website. Turn them into a full responsive website. What to carry over:
+- black melting into deep and hot red, with orange-glowing light;
+- a "Process" diagram of five vertical rings, with glowing orange arcs on a dotted axis;
+- a big white "Creative Flow" title over tilted red-glass cards with eye icons.
+
+
+Build FIVEFOLD, an original creative studio. It runs workshops that guide teams through the five classic stages of the creative process:
+1. Preparation (research, inspiration)
+2. Incubation (letting ideas simmer)
+3. Illumination (the aha moment)
+4. Evaluation (reflect & choose)
+5. Elaboration (refine & execute)
+Use exactly this pairing of names and subtitles everywhere; the reference shuffles them on its second slide. Never use the reference's designer credits, handles or corner labels.
+
+
+Build these on one page with working anchor navigation:
+- Hero
+- Process
+- The five stages (one chapter each)
+- Workshops
+- Contact and footer
+
+
+The UI is never dead. Every movement below is written exactly as it happens. Follow the numbers.
+
+
+HOW TO BUILD IT
+- This is one large build. Build the whole site in one go, in this order, without stopping to ask whether to continue and without skipping or simplifying anything:
+  1. the project setup, the MOTION SYSTEM and the flow field;
+  2. the header and the hero;
+  3. Process, the five stages, Workshops, Contact and the footer, each with its climax;
+  4. RESPONSIVE and REDUCED MOTION;
+  5. VERIFY BEFORE YOU FINISH.
+- With file and terminal access (Claude Code): set the project up as written under Stack, run it with the Vite dev server, and look at it in a browser as you build.
+- Without a terminal (a chat artifact): build the same site as one self-contained HTML file. Load GSAP 3.13 with its plugins, Lenis and three.js from a CDN your environment allows, and replace each react-spring spring with a small spring helper on gsap.ticker that uses the same tension, friction and mass values. If a reply runs out of room, stop at the end of a section and carry on from there in the next reply.
+
+
+NON-NEGOTIABLES
+1. The UI is never dead.
+   - At every moment, every visible screen has at least one slow, purposeful thing alive.
+   - Every control has idle, hover, press, focus and disabled states.
+   - Loops are slow (2.4–9 s) and small. They never move text being read, and they pause offscreen and in hidden tabs.
+2. Natural scrolling only. No pinned sections, no scroll-jacking, no loading screen. The first frame is already composed.
+3. Headings are readable within 700 ms of appearing. No blur on headings.
+4. All text is live HTML/SVG.
+5. No generated images at all. The glowing field is a WebGL shader; the rings, cards, icons and every visual are code.
+6. Honest content: no prices, client logos or testimonials. Workshop formats describe scope only.
+
+
+7. The hero is not the only peak. Seven more climaxes hit as hard as the hero. They are listed in the CLIMAX MAP below and use the CLIMAXES system defined after the MOTION SYSTEM. The rings, the spark and the glass cards may return in them.
+
+
+CLIMAX MAP
+1. Hero.
+2. Process — RINGS IGNITE.
+3. Preparation — GRID FLIP.
+4. Incubation — CREASE UNFOLD (the quiet one).
+5. Illumination — SHATTER SLAM.
+6. Evaluation — SELECTION LOCK-ON.
+7. Elaboration — CROSSING CAPSULES.
+8. Workshops — BAND STACK.
+
+
+TYPE, COLOUR, LAYOUT
+Fonts (Google Fonts):
+- Outfit 500/600 for display and stage names:
+  - "Creative Flow": 15vw/0.92, tracking −0.03em.
+  - Section titles: 64px.
+- Inter 400/500 for body (17px/1.6).
+Colours:
+- --black #070203, --ember #3A0605, --red-deep #7A0A08, --red #C4140E, --red-hot #FF2A12
+- --orange #FF7A00, --amber #FFB300, --white #FFFFFF
+- --line rgba(255,255,255,.14)
+- The primitives' accent is --amber.
+Glass surface (the stage cards and panels):
+- background rgba(40,6,6,.42), backdrop-filter blur(22px) saturate(140%);
+- 1px border rgba(255,255,255,.14), with an inner top highlight: inset 0 1px 0 rgba(255,255,255,.18);
+- radius 24px;
+- shadow 0 30px 80px −30px rgba(0,0,0,.7).
+Grain at 7% everywhere.
+Scale: design at 1440 × 900. html font-size is clamp(14px, 1.1111vw, 20px) at ≥ 1024 px and 16px below; use rem.
+
+
+THE FLOW FIELD (ONE FIXED WEBGL BACKGROUND FOR THE WHOLE SITE)
+- One fixed full-viewport canvas sits behind all content, pointer-events none, DPR 0.7.
+- It draws a single full-screen-triangle fragment shader, the "flow field": a domain-warped fbm colour field.
+  - Warp: q = fbm(uv * 1.4 + t * 0.04); r = fbm(uv * 1.4 + q * 1.6 - t * 0.03).
+  - Palette: map f = fbm(uv * 1.4 + r * 1.2) through black → ember → red-deep → red → red-hot → orange.
+  - Add 3 soft light pools: Gaussian blobs of orange and red-hot that drift on slow Lissajous paths (periods 23–41 s).
+  - Finish with a vignette (0.5) and triangular dither at 1.2/255.
+- Chapters: seven chapter looks (0–6). Each look sets palette weights and light-pool intensity.
+  - Pass the shader a weight per chapter (uniform float uW[7]). The active chapter's target weight is 1 and all others are 0.
+  - Spring every weight toward its target on the ground spring, and normalise the weights before mixing.
+  - The field therefore blends directly from one chapter to the next. It never passes through the chapters in between, which springing a chapter index would do.
+  - The active chapter is whichever section owns the viewport midline (the Ground logic).
+  - Per-chapter looks are given in each section below.
+- Pointer:
+  - The nearest light pool bends toward the pointer by up to 0.08 UV.
+  - The pointer is followed by a fast lead (lerp 0.105 per 60 Hz frame) and a slow body (0.043).
+  - The gap between lead and body shears the field into a wake.
+- The clock accumulates frame deltas clamped to 4.2–50 ms, so returning to the tab never jumps.
+- Fallback: if WebGL is unavailable, use a CSS stack of three animated radial gradients (orange, red-hot, red) drifting on 30–40 s alternating keyframes.
+
+
+MOTION SYSTEM — BUILD THIS FIRST, THEN USE IT BY NAME
+Keep these values exact.
+
+
+Notation: this prompt uses −, ×, · and ² for readability. In all code (CSS, GLSL, JS) write -, *, * and pow() or x*x.
+
+
+Stack
+- Set up a new React + Vite + TypeScript + Tailwind project in the current folder (if it isn't empty, create a fivefold/ folder and work there), and install every package below with npm.
+- Add gsap 3.13+. ScrollTrigger, SplitText, DrawSVGPlugin, MotionPathPlugin, MorphSVGPlugin, CustomEase, Flip and ScrambleTextPlugin all ship free inside the gsap package. Register them once in src/motion/gsap.ts.
+- Add @gsap/react (useGSAP for scoped cleanup), lenis and @react-spring/web and three (only for the flow-field shader plane).
+
+
+One clock
+- Create Lenis with {lerp 0.075, wheelMultiplier 0.9, smoothWheel true, syncTouch false} and advance it from gsap.ticker:
+  - gsap.ticker.add(t => lenis.raf(t * 1000));
+  - gsap.ticker.lagSmoothing(0);
+  - lenis.on('scroll', ScrollTrigger.update).
+- Every ambient loop and every WebGL frame subscribes to this ticker. react-spring's own internal loop is the only other loop allowed; add no other requestAnimationFrame loops or setIntervals.
+- Anchor links glide with lenis.scrollTo(target, { duration: 1.2, offset: −headerHeight }).
+
+
+Eases (CustomEase)
+- entrance "0.2,0,0,1" — hover colour and opacity, 150–250 ms.
+- glide "0.25,1,0.5,1" — UI moves, 200–600 ms.
+- text "0.16,1,0.3,1" — text, masks and arrivals.
+- wipe "0.77,0,0.175,1" — panels, colour cuts, columns.
+- rule "0.85,0,0.15,1" — lines that draw.
+- Exits use power2.in at 70% of the entrance duration.
+- Only scrubs and continuous flows are linear.
+
+
+Springs (@react-spring/web, tension/friction, mass 1 unless stated)
+- standard 280/32 — ≈ 450 ms, no overshoot. Cards, panels, toggles.
+- soft 120/26 — pointer depth, focus sweeps.
+- chart 390/27 — bar shells (≈ 5% overshoot). Digit reels use the same spring with clamp: true, so numbers never overshoot.
+- heavy {mass 2.4, 120, 34} — large objects arriving.
+- line {mass 1.4, 170, 30}.
+- ink 420/34 — per-letter writing.
+- icon 200/14 — icon rotations, slight overshoot.
+- rock 260/11 — playful hover swing.
+- cursor 210/24.
+- magnet 150/26.
+- ground 90/26 — background colour blending.
+
+
+Durations and staggers
+- Durations: press 110, hover 150–250, small 250, panel 420, line 700, object 1300 ms.
+- Staggers: base 70, words 55, letters 22, columns 120 ms.
+
+
+LOOP LIMITS
+- The "slow and small" limits (2.4–9 s; ≤ 6 px, ≤ 3°, opacity ± 0.25) apply to ambient drift of large elements: figures, cards, wordmarks, scenes.
+- Small signal loops on marks, dots, arrows and icons may exceed them as specified, because they read as status, not drift.
+
+
+LAYERING RULES (these prevent the most common breakages)
+- Text splitting: split text with SplitText.create(el, { type, mask, autoSplit: true, onSplit(self) { return tween } }) and build each tween inside onSplit, so lines re-split correctly when the font size changes.
+- Frosted panels: never animate opacity, filter, clip-path or mask on an ancestor of a frosted (backdrop-filter) panel. Animate the panel itself or its children.
+- Clear at rest: when any animation that used filter, clip-path or a partial opacity finishes, clear those properties (gsap clearProps or set them to none).
+- Portals: render modals, drawers, dialogs, case panels, fixed WebGL stages, fixed overlay layers and the Cursor through a React portal on document.body. A transformed section would break position: fixed.
+- Moving endpoints: when a path's ends sit on moving elements, recompute the path from their current positions every frame. Packets travel the current path.
+
+
+PRIMITIVES (build them in src/motion/; the sections below use these names)
+
+
+Text
+- MaskRise — SplitText lines with mask "lines". Each line rises from yPercent 110 to 0 in 700 ms (text ease), 90 ms apart.
+- LetterBuild — SplitText chars inside line masks.
+  - Each char rises from yPercent 115 with rotate 7° (origin bottom left) to rest in 620 ms (text ease), 22 ms apart.
+  - Total stagger for one title never exceeds 300 ms: use stagger { amount: 0.3 } when chars × 22 ms > 300.
+  - No blur. Readable by 700 ms.
+- WordRise — words rise from yPercent 130 with scale 0.9 → 1 at full opacity, 55 ms apart, on spring 180/26.
+  - Each word sits inside clip-path inset(-0.3em -0.2em -0.2em -0.2em), so accents and descenders never get shaved.
+- InkWrite — letters fade in and rise 6 px in reading order, 9 ms per character, on the ink spring.
+- TypeText — for labels set in the site's mono font only (JetBrains Mono, letter-spacing 0).
+  - Types on at the stated speed (default 30 ms per character) by clipping whole 1ch steps.
+  - Clip: clip-path: inset(0 calc(100% - round(down, var(--typed) * 1ch, 1ch)) 0 0). No caret unless stated.
+- Scramble — ScrambleTextPlugin with chars "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%*+=".
+  - Resolves left to right within 850 ms. Spaces never scramble.
+  - Replays on hover and focus of its parent control.
+- FocusSweep — for ledes and paragraphs, never headings.
+  - Opacity 0 → 1 and blur 8 px → 0, while a mask linear-gradient(90deg, #000 calc(var(--reveal) - 40%), transparent var(--reveal)) animates --reveal 0% → 140% on the soft spring.
+  - Clear filter and mask at rest.
+- FitWord — giant wordmarks are never given a fixed vw size.
+  - Measure the word at 100 px, then set font-size so it spans exactly the content width.
+  - Re-fit on resize and after document.fonts.ready.
+- Sheen — a light band that crosses a wordmark.
+  - It runs on a separate, unsplit, aria-hidden copy of the word stacked exactly on top: color transparent, background-clip text, and a gradient that is transparent except for the moving band.
+  - The split letters underneath animate independently.
+
+
+Numbers and lines
+- Odometer — each digit is a vertical 0–9 reel in a 1em overflow box.
+  - Reels roll to their digits on the clamped chart spring, 56 ms apart, left to right.
+  - While rolling, the number block drops from 1.25rem and sharpens from blur 0.5rem, like a spinning drum; filter is cleared at rest.
+  - An invisible copy of the final value reserves the width. Prefix and suffix stay fixed.
+- DrawLine — SVG strokes revealed with DrawSVG over 600–900 ms (rule ease). A 5 px glowing dot rides the leading edge and fades at the end.
+- Current — a 16 px gradient packet travels a path by arc length (MotionPath, 720 ms, sine.inOut).
+  - On arrival the port flashes a halo: scale 1 → 2.4, fading over 416 ms.
+- Sonar — a status dot breathes scale 1 → 1.35 → 1 (600 ms steps) and emits a halo ring every 1800 ms (scale 1 → 3, opacity 0.8 → 0).
+
+
+Buttons and controls
+- InkSweepButton — every primary CTA. On hover:
+  - an inverse layer sweeps in from the left via clip-path inset(0 calc((1 - v) * 100%) 0 0 round 999px) on the standard spring;
+  - the label shifts −5 px and changes colour, and double chevrons slide in from −8 px;
+  - a 1 px conic stroke draws clockwise around the pill in 1100 ms (power2.inOut), retracting in 450 ms on leave;
+  - the pill scales 1.02 on hover and 0.97 on press.
+- ArrowLoop — idle life of every arrow chip:
+  - dot 1 lights at 0 ms;
+  - dot 2 lights at 420 ms (opacity .32 → 1);
+  - at 840 ms the arrow slides +10 px and fades to 8%, then rests 700 ms;
+  - on hover the loop stops and holds both dots lit, with the arrow leaning +3 px (spring 300/28).
+- RollLabel + SwapArrow — labels roll up inside their line box (copy 0 → −100%, twin 100% → 0) on spring 260/26. Arrows hand over: the old one exits 16 px right as a twin enters from 16 px left (spring 300/26).
+- CornerMarkers — secondary buttons have four 4 px squares on their corners. On hover they spread 3 px diagonally outward (spring 300/22) while the fill rises from the bottom (scaleY 0 → 1, spring 240/30).
+- DirectionalFill — on selectable cards and tiers, a fill grows from whichever edge the pointer entered and retracts toward the edge it left (soft spring).
+- Magnetic — the label (not the plate) leans 22% of the pointer's offset from the button centre, on the magnet spring.
+- PressSquash — every pressable scales to 0.96 in 110 ms on press and springs back on the standard spring.
+- FocusRing — keyboard focus draws a 2 px accent ring, offset 3 px, in 220 ms. Never removed.
+
+
+Cards, cursor and pointer
+- TiltCard — fine pointers only.
+  - rotateX/rotateY up to 6.5° inside perspective 60rem, on spring 170/26.
+  - An inner content layer sits at translateZ(2.5rem) and drifts 0.55rem.
+  - A 1 px edge light (conic-gradient border at 60%) turns to face the pointer.
+  - Resets on leave and on window blur.
+- CardRise — cards arrive from opacity 0, scale 0.94 and rotateX 12°, settling over 1200 ms on "0.22,1,0.36,1".
+  - Origin is bottom centre, inside perspective 1400px; siblings 110 ms apart; no blur.
+- Cursor — the custom cursor, fine pointers only, rendered in a portal.
+  - A 28 px ring follows on the cursor spring.
+  - Over interactive elements it grows to 44 px with a 12% accent fill, and squeezes to 0.82 on press.
+  - It scales to 0 over data-cursor="none".
+  - Over media it becomes four 11 px corner brackets (1.4 px stroke) whose gap opens 5 → 22 px (spring {mass 0.8, 380, 30}).
+
+
+Scroll and section
+- Handoff — every section, scrubbed and reversible. Never blur.
+  - The section's content wrapper translates from +48 px while its top travels from the viewport bottom to the centre, and to −48 px while its bottom travels from the centre to the top.
+  - Opacity (0.6 → 1 entering, 1 → 0.25 leaving) is applied only to text and media blocks, never to an element that contains a frosted panel.
+- Ground — sections have transparent backgrounds over one fixed full-screen ground layer.
+  - The ground springs (ground spring) to the colour of whichever section's data-ground owns the viewport midline.
+  - The fixed header recolours in sync in 250 ms.
+- ColorCut — only for the dramatic boundaries named below.
+  - The next section carries its own background and enters as a clip-path polygon with a 6° leading edge.
+  - It is scrubbed from the boundary entering the viewport bottom until it reaches 35% from the top.
+  - Clear clip-path once it is full.
+
+
+Atmosphere and utilities
+- Grain — on dark grounds only, at the opacity given per site, in overlay blend, pointer-events none.
+  - A 200 px feTurbulence tile (fractalNoise, baseFrequency 0.82, 3 octaves, stitchTiles).
+  - It jumps between 8 offsets 41 px apart, one step every 100 ms.
+- MenuSheet — the mobile menu (below 1024 px).
+  - Tapping the burger floods a panel out of it as clip-path circle() growing to the farthest corner: open on spring 170/30, close on 320/36.
+  - Rows rise from yPercent 110 inside masks at 140 + 55·i ms (spring 260/28).
+  - A hairline under each row draws from the left, with a 5 px glowing dot riding its tip.
+  - The burger bars cross to ±45° on spring 300/26.
+  - Closing reverses the rows at 25 ms each.
+  - Lenis stops while the menu is open. Tapping a link closes the menu, calls lenis.start(), then scrolls after 260 ms.
+- Accordion — answers spring their measured height from 0 on 120/14 while fading in; the "+" turns 45° into an × on 210/20; the row tints 3.5% on hover.
+- Ambient — a helper that plays repeat: -1 timelines only while their element is at least 10% visible and the document is visible; otherwise paused at a designed rest frame.
+
+
+Triggers
+- Arrival sequences fire once, when a section's top passes 75% of the viewport (ScrollTrigger start "top 75%", once: true). They then play on their own clock, so stopping the scroll never leaves a half-built UI.
+- Scroll-linked layers use scrub 0.6 between named positions and reverse exactly.
+- No pinning anywhere.
+
+
+Reduced motion (applies to every section, in addition to the site's own list)
+- Subscribe live to prefers-reduced-motion. When it is on:
+  - no Lenis smoothing;
+  - no Handoff, and the Ground switches instantly;
+  - letters, words and wordmarks are simply in place, including footer wordmark scrubs;
+  - Grain is static;
+  - every particle canvas shows one still frame;
+  - loops freeze at their rest frames;
+  - live clocks and counters update their text without animating.
+- Only 150 ms opacity fades remain.
+
+
+CLIMAXES — THE HERO IS NOT THE ONLY PEAK
+The hero is climax 1. Every block marked CLIMAX below hits as hard as the hero, then hands over to its section's UI.
+
+
+What a climax is
+- A full-viewport poster (min-height 100svh), built from:
+  - one look from the list below;
+  - the site's own signature system;
+  - at most 8 words at poster scale (FitWord, 14–24vw).
+- Its words never repeat the section title.
+
+
+The four beats (every climax uses all four)
+1. BUILD — scrubbed while the block's top travels from the viewport bottom to 25% from the top. Layers converge from off-poster. Reversible.
+2. HIT — timed. It fires when the block's top passes 25%, and re-arms once the block has fully left the viewport.
+   - 600–900 ms of payoff.
+   - The poster frame shakes: y 0 → 4 → −3 → 1 → 0 px over 240 ms.
+   - An accent veil flashes 0 → 0.18 → 0 over 140 ms.
+3. AFTERGLOW — while visible, the poster keeps living (listed per look).
+4. RELEASE — scrubbed while the block's bottom travels from the viewport bottom to the top. The poster hands over to the section through the match morph named in that section: one element becomes the next. Never a plain fade.
+A section's own "On arrival" sequence is triggered by the content block after its poster, not by the poster.
+
+
+The looks (build each as a reusable component)
+
+
+SHATTER SLAM — two lines of display type.
+- BUILD:
+  - Line 1 slides in from x −60vw; line 2 slides in from +60vw.
+  - Four trailing copies of each line smear the speed. They sit 8, 16, 24 and 32 px behind its motion, at opacities .35, .25, .15 and .08.
+- HIT:
+  - The lines meet and snap the last 4% in 180 ms (power4.out). The smears collapse in 160 ms.
+  - 36 accent shards (thin triangles, 4–14 px) burst from the meeting point. They travel 120–420 px outward with spin over 700 ms (power3.out) and fade over their last 40%.
+  - 24 speed lines (1–2 px × 80–260 px) streak outward in 260 ms.
+- AFTERGLOW: six thin speed lines drift across the poster at 40 px/s.
+- RELEASE: line 1 lifts −20vh and line 2 drops +20vh, opening a gap the section rises through.
+
+
+CREASE UNFOLD — the poster is printed on a sheet folded into six triangular facets that fan from a crease point on its right edge.
+- Built in CSS 3D: perspective 1600px, preserve-3d. Each facet starts rotated 70–110° about its own crease.
+- BUILD: the facets open to 30% of their angle.
+- HIT:
+  - They snap flat in 900 ms (back.out(1.2)).
+  - Each facet's shading overlay fades from .35 to .08. Crease lines stay at 8% opacity.
+  - The type underneath settles from scale 0.96.
+- AFTERGLOW: a soft light sweep crosses the creases every 6 s.
+- RELEASE: the lower half folds back on a horizontal crease (rotateX 0 → −60°).
+
+
+CROSSING CAPSULES — 5–7 fully rounded capsules, 16–22vh thick and 50–80vw long, on the diagonals given per site. Each is a gradient that fades to transparent at its tail.
+- BUILD: each capsule slides in along its own axis from off-poster, staggered 6% of the scroll progress apart.
+- HIT:
+  - They snap into a crossing composition in 200 ms (power4.out). Overlaps add light (mix-blend-mode: screen).
+  - A thin outlined vertical word draws its outline through the centre in 900 ms (SVG text stroke via DrawSVG).
+- AFTERGLOW: the capsules drift ±12 px along their axes on 6–9 s sines.
+- RELEASE: they slide out along their axes, in opposite directions.
+
+
+GRID FLIP — a 3 × 3 grid of panels (8 px gaps) carrying one coded duotone halftone picture: an SVG dot pattern whose dots are sized by a drawn silhouette, never a photo.
+- BUILD: the panels open from edge-on (rotateY 90° → 0) in diagonal order.
+- HIT:
+  - The last panels slam open (back.out(1.4)), 70 ms apart along the diagonal.
+  - The poster words slam into their named cells (yPercent 110 → 0, 380 ms, power4.out).
+  - An accent glyph spins in from −180° (icon spring).
+- AFTERGLOW: the halftone dots swell in a slow wave across the grid (8 s), and one panel dips to 85% opacity and back every 2 s.
+- RELEASE: the panels flip back to edge-on in reverse order.
+
+
+SELECTION LOCK-ON — a design-tool selection placed on the named object:
+- a 1 px accent frame with eight 7 px square handles (white fill, accent border);
+- two elbow callouts with short labels;
+- four mono readouts (12 px) in the viewport corners.
+Beats:
+- BUILD: the frame fades in and contracts from 140% of the object's bounds.
+- HIT:
+  - The frame snaps to the measured bounds (spring 420/28).
+  - The handles pop 30 ms apart (icon spring).
+  - The callouts DrawLine (500 ms), then their labels TypeText. The corner readouts TypeText too.
+  - A crosshair blinks twice at the object's centre.
+- AFTERGLOW: the handles breathe (scale 1 ↔ 1.15, 2 s); the frame's dashes crawl one period per 1120 ms; the callout dots Sonar.
+- RELEASE: the frame scales to 120% and fades, and the callouts retract.
+If the object moves, the frame tracks it every frame.
+
+
+BAND STACK — three or four full-bleed bands, 22–26vh each, in alternating site colours. Each band carries one statement line at poster scale.
+- BUILD: the bands wipe in alternately from the left and the right (clip-path inset).
+- HIT: the last band lands with the shake, and every line LetterBuilds, compressed to 380 ms.
+- AFTERGLOW: the lines drift ±1.5vw in alternating directions on a 12 s cycle.
+- RELEASE: the bands collapse in order (scaleY → 0, wipe ease) into the element named in the section.
+
+
+Reduced motion: posters render settled, with no shake, flash, shards or drift.
+Mobile: the same beats, with type fitted to the width, half the shards and speed lines, and capsules at 60% size.
+
+
+HEADER
+Fixed, transparent, 68 px tall.
+- Left: the wordmark "Fivefold" (Outfit 600, 20 px) followed by five 4 px dots in a row. The dots light amber one by one, 240 ms apart, then rest 2.4 s and repeat — a tiny process loop.
+- Centre links, one per section in page order: Process, Stages, Workshops, Contact (RollLabel).
+- Right: "Book a session" InkSweepButton (white plate, --red-hot sweep, white label on sweep).
+- Below 1024 px the links move into the MenuSheet (a --black panel with Outfit links at 40 px).
+
+
+WHEN I ARRIVE (HERO, 100vh; flow field chapter 0: deep red pools, one orange pool low centre)
+Composition at 1440 × 900:
+- "Creative" sits centred at y 22%, white.
+- "Flow" sits under it at y 46%, white fading to 0% at its bottom edge (mask-image linear-gradient), partly behind the cards.
+- Five glass stage cards are fanned across the lower half, overlapping the title the way the reference does. Each card is 300 × 360 with the eye-icon circle (40 px) at the top left, the stage name (Outfit 600, 28 px) and its subtitle (15 px, white at 70%).
+  - Preparation at x 4%, y 40%, rotate 14°.
+  - Incubation at x 18%, y 62%, rotate −8°.
+  - Illumination at x 41%, y 64%, rotate 0°.
+  - Evaluation at x 60%, y 63%, rotate 9°.
+  - Elaboration at x 75%, y 42%, rotate −11°.
+- One line of copy at the bottom left: "Workshops that take your team through all five stages — and back again."
+- A "See the process" button (CornerMarkers) at the bottom right.
+Timeline from first paint (t = 0 ms):
+- t 0: the flow field is already alive. Its light pools grow from 60% to 100% intensity over 1200 ms.
+- t 120: "Creative" LetterBuilds. Each letter lands white-hot, with a 0 → 18 px amber text-shadow that cools to 0 over 600 ms.
+- t 320: "Flow" LetterBuilds the same way.
+- t 600: the cards are dealt one by one in order, 140 ms apart. Each card:
+  - rises from y +120 px;
+  - scales 0.82 → 1;
+  - swings from 1.8× its resting angle down to that angle, on spring 190/24.
+  - Its eye icon opens (scaleY 0.1 → 1, 220 ms) once the card settles.
+- t 1500: the bottom-left copy FocusSweeps, and the button rises 16 px.
+
+
+ALWAYS ALIVE IN THE HERO
+- The cards hover in warm air. Each floats on its own sines: y ±6 px and rotate ±0.8°, with periods of 5–8 s.
+- Each eye blinks at a random interval of 3–7 s: scaleY 1 → 0.1 → 1 over 180 ms.
+- The pupils follow the cursor, moving ±2 px.
+- The flow field breathes and drifts, and the header dots run their process loop.
+
+
+POINTER RESPONSE
+- The Cursor primitive (amber ring). The cards are TiltCards with an amber edge light.
+- Card depth parallax: 30, 18, 8, 18 and 30 px from the outer cards to the centre one.
+- The "Creative Flow" title moves 6 px against the pointer.
+- Hovering a card lifts it 12 px. Its subtitle becomes 100% white, and its eye stays wide open.
+- Clicking a card scrolls to that stage's chapter.
+
+
+AS I SCROLL OUT OF THE HERO (scrubbed "top top" → "bottom top", reversible)
+- The cards fall away along their own angles: outer cards travel farther, up to 160 px down and ±80 px sideways, and fade out over the last 40%.
+- "Creative" drifts up 60 px. "Flow" drifts up 100 px and fades out.
+- The flow field's pools slide downward with the scroll (uv offset 0.15).
+
+
+PROCESS — THE FIVE RINGS (flow field chapter 1: black centre, red edges)
+CLIMAX 2 — RINGS IGNITE.
+- BUILD: the axis and the rings draw with the scroll instead of on a timer.
+- HIT:
+  - the five arcs flash white-hot in sequence, 80 ms apart;
+  - the flow field's pools jump to --amber for 300 ms;
+  - the ghost word "Process" slams from scale 1.6 to 1, with the shake.
+- AFTERGLOW: the spark loop.
+- RELEASE: the arcs dim to their resting glow.
+Layout (1440 wide, section 100vh):
+- A horizontal dotted axis (1 px dots, white at 35%) crosses the centre.
+- Five vertical ellipses sit on the axis at x 10%, 28%, 50%, 72% and 90%. Their heights are 46%, 72%, 118% (it overflows the section top and bottom), 72% and 46%.
+- Each ellipse is half a glowing gradient arc (stroke 5 px, a linear gradient from --orange to --amber to #FFF4D6 to transparent) and half a dotted thin line (white at 25%). The solid halves alternate. Ring 1 is solid on top and ring 2 on the bottom. Ring 3 is solid on both its left and right halves, with its top and bottom apex cropped by the section edges. Ring 4 is solid on the bottom and ring 5 on top. Together they read as one creative wave.
+- White 9 px dots mark every point where an ellipse meets the axis.
+- A 28 px glass number circle (1–5) sits at the top of each ellipse.
+- The stage names are set vertically, rotated 90°, in Outfit 600 at 30 px.
+- Each tiny parenthesised subtitle sits at the ring's end.
+- A giant ghost word "Process" (Outfit 600, 22vw, white at 7%) lies behind everything.
+Arrival (scrubbed by the climax's BUILD):
+- The axis DrawLines left to right. Its dots pop on the icon spring as the drawing tip passes them.
+- Each ring's gradient arc DrawLines outward from the axis (900 ms), rings 160 ms apart, and its dotted half fades in.
+- The number circles pop. The names MaskRise in their rotated direction.
+- The ghost word fades from 0 to 7% and rises 40 px.
+Always alive:
+- One "spark" travels a single continuous path that weaves through all five arcs and along the axis: MotionPath on one combined SVG path, 9 s per loop.
+  - The spark is a 10 px white-hot dot with an amber glow and a 40 px comet tail.
+  - When it passes a ring, that arc's glow intensifies (drop-shadow 0 → 14 px amber, 600 ms) and its number circle Sonars once.
+- The ghost "Process" drifts −6vw over the section's scroll pass (scrubbed).
+Interaction:
+- Hovering or focusing a ring (a large invisible hit area) brightens it, thickens its stroke to 7 px and dims the others to 35%.
+- A glass detail card opens beside the ring (Flip from the number circle, 420 ms) with three items: "What happens", "Typical length" and "Try this", which holds a one-line exercise.
+- Clicking pins the card. Esc or clicking elsewhere closes it.
+
+
+THE FIVE STAGES (five chapters, about 100vh each, natural scroll)
+Every chapter has:
+- a big index number (Odometer) and a title (LetterBuild);
+- a two-sentence description (FocusSweep);
+- its own live demo inside a glass panel;
+- a flow-field chapter value set by the Ground logic.
+Between chapters, a Handoff.
+1. PREPARATION — "Gather before you generate." (chapter 2: ember, cooler)
+   - CLIMAX 3 — GRID FLIP. The panels are the moodboard's own tiles, and "COLLECT." slams into the centre cell. RELEASE: the panels fly to their 3 × 3 demo positions; this replaces the demo's fly-in.
+   - Demo: a moodboard. Nine coded tiles — gradients, type specimens, swatches and shapes — fly in from scattered off-panel positions and snap into a 3 × 3 grid (heavy spring, 70 ms apart, each from rotate ±20°).
+   - Ambient: every 3 s two tiles swap places (Flip, 600 ms, glide ease).
+2. INCUBATION — "Step away. Let it simmer." (chapter 3: the darkest; pools dim to 50%)
+   - CLIMAX 4 — CREASE UNFOLD, the quiet one. The HIT takes 2.4 s on sine.inOut, with no shake and no flash. "PAUSE." is printed on the sheet. RELEASE: the sheet folds away to reveal the breathing circle.
+   - Demo: a breathing circle (scale 0.85 ↔ 1.0 over 6 s, sine) with "Time away" counting 00:00 → 24:00 h (illustrative) as the section arrives.
+   - Ambient: 40 small "steam" motes rise slowly through the circle on a 2D canvas (6–14 px/s, swaying ±8 px).
+   - The breathing itself is the never-dead element here, and it is deliberately slow.
+3. ILLUMINATION — "The moment it clicks." (chapter 4: hot)
+   - CLIMAX 5 — SHATTER SLAM on a single word, "AHA.": its left half slides in from the left and its right half from the right. It merges with the bloom and flow-field flash below, and its shards are white-hot sparks.
+   - On arrival:
+     - a radial bloom of white-orange light expands from the panel centre (scale 0 → 1.4, opacity 1 → 0, 700 ms, text ease);
+     - the flow field flashes: all pools jump to --amber for 300 ms, then cool back over 1200 ms;
+     - "AHA." arrives as the SHATTER SLAM: its halves meet at the centre with --amber smears.
+   - Ambient: a ray burst (a conic-gradient of 24 thin rays, white at 10%) rotates 0.01 turn per second behind "Aha.".
+4. EVALUATION — "Reflect & choose." (chapter 5: red)
+   - CLIMAX 6 — SELECTION LOCK-ON on idea card B, once its bars have risen.
+     - The frame is amber.
+     - Callouts: "Strongest overall" and "Ready to build".
+     - Corner readouts: "X 0 · Y 0 · W 360 · H 420".
+     - RELEASE: the frame becomes the Flip selection ring.
+   - Demo: three idea cards (A, B, C), each with three criteria bars (Fit, Feasibility, Originality).
+     - The bars rise on the chart spring, 120 ms apart, to sample values: A 62/80/48, B 84/72/88, C 55/90/40, with numbers rolling.
+     - A selection ring then travels to B (Flip, 600 ms), A and C dim to 45%, and a "Chosen" stamp rotates in from −20° on the icon spring.
+   - Ambient: the winner's bar caps shimmer (a sweep every 3 s).
+5. ELABORATION — "Refine & execute." (chapter 6: red into orange)
+   - CLIMAX 7 — CROSSING CAPSULES (red → orange → amber) on ±35°, with no outlined word. RELEASE: the capsules shrink into the strokes of the clean mark, so the morph lands on them.
+   - Demo, built with MorphSVG:
+     - a wobbly hand-drawn sketch path (drawn first with DrawLine, 900 ms) morphs into a clean geometric mark over 1200 ms on wipe ease;
+     - its fill floods in amber;
+     - an "Export" bar fills 0 → 100% with an Odometer percentage.
+   - Ambient: a small pen-nib glyph glides to one anchor point of the mark every 4 s and "refines" it: that segment bulges 2 px and settles (spring 260/11).
+
+
+WORKSHOPS — "PICK YOUR PACE" (flow field chapter 1)
+CLIMAX 8 — BAND STACK:
+- "START SMALL." on a black band.
+- "GO DEEP." on a red band.
+- "STAY LONG." on an orange band.
+RELEASE: the bands compress into the three workshop cards.
+Three glass cards:
+- Spark Session — half day.
+- Flow Sprint — three days.
+- Studio Residency — six weeks.
+Each lists four inclusions and has a "Book a discovery call" button.
+- On arrival the cards CardRise, 110 ms apart.
+- Hover: DirectionalFill in --red-hot at 18%, a TiltCard response, and each inclusion's tick DrawLines in sequence.
+- Ambient: the five header dots appear inside each card, lighting through the stages that card covers (Spark Session: 1–3; Flow Sprint: 1–5; Residency: 1–5 twice).
+
+
+CONTACT — "FIND YOUR FLOW." (flow field chapter 4 at 60% light-pool intensity)
+- The heading LetterBuilds.
+- Form fields: name, email, team size chips (1–5, 6–20, 21–50, 50+, with a sliding highlight), and message.
+- Labels lift on focus, and an amber underline draws.
+- Invalid fields shake x ±6 px three times over 360 ms.
+- On success, five amber dots fly from the button along a curve into a line, then "Thank you — your email app is ready with your message." MaskRises.
+- No backend: the form opens a prefilled mailto to a placeholder in content.ts.
+
+
+FOOTER
+- A giant "FIVEFOLD" wordmark (Outfit 600), fitted with FitWord, rises in two voices:
+  - odd letters rise from 5.6rem, each starting 2% after the previous one;
+  - even letters rise together from 8.75rem between 12% and 72% of the reveal.
+- Below it, the five dots run their loop.
+- Links use RollLabel.
+
+
+RESPONSIVE
+At 768–1023 px:
+- The hero cards form a two-row fan: three cards above, two below.
+- "Creative Flow" is 16vw.
+- The rings diagram scales to the width; vertical names drop to 20 px and subtitles are hidden.
+At ≤ 767 px:
+- The hero cards become a horizontal snap row under the title, still tilted ±4°.
+- The rings diagram rotates 90°: the axis runs vertically and the rings become horizontal ellipses. The spark path is recomputed for this layout.
+- Stage demos go full width.
+- The flow field runs at DPR 0.5 and 30 fps on phones.
+- Cursor, tilt and the pupils' cursor-follow are off. Eyes keep blinking.
+Keep every animation, with about 60% of the travel. No horizontal overflow at 390, 768, 1024 or 1440 px.
+
+
+REDUCED MOTION AND ACCESSIBILITY
+Subscribe live to prefers-reduced-motion. When it is on:
+- The flow field renders one still frame per chapter change, with a 300 ms crossfade.
+- The cards rest at their angles.
+- Rings and demos show their completed states.
+- The spark rests on ring 3.
+- Loops and blinks stop.
+Text contrast:
+- Body text is white at 80% or more, on black-to-deep-red only.
+- Amber is used for accents.
+Keyboard and semantics:
+- The rings are focusable buttons, and the detail card is a dialog.
+- All controls get FocusRings.
+
+
+PERFORMANCE
+- The flow field is a single draw call at DPR 0.7, capped at 45 fps on coarse-pointer tablets and 30 fps on phones. Rendering pauses in hidden tabs; it keeps running while visible because it is the page background.
+- All other motion is DOM and SVG, using transform, opacity and clip-path, plus short-lived filters that are cleared at rest.
+- Measure the ring path lengths once, and again on resize.
+- Refresh ScrollTrigger after fonts load.
+- Clean up every timeline, observer and GL resource on unmount.
+
+
+VERIFY BEFORE YOU FINISH
+- Run npm run build: zero TypeScript or build errors. Then start the dev server and do every check below in a real browser you can control (a built-in preview or browser tool, or Playwright screenshots).
+- Capture the hero at t = 0, 400, 1200 and 2200 ms. The title, the card deal and the eyes opening must be visibly different in each.
+- Watch the hero idle for 6 s. The cards must float, at least one eye must blink, and the pupils must track the cursor.
+- Scroll into Process. The axis and rings must draw, and the spark must loop through every ring.
+- Hover each ring and pin one.
+- Visit all five chapters. Confirm each demo plays and then lives, and that the flow-field chapter colour changes with each.
+- Submit the form empty, then filled.
+- Test 390, 768 and 1440 px, including the rotated rings diagram on phone, and reduced motion.
+- Confirm there are no generated images, no designer credits, and no console errors.
+- At every CLIMAX, capture three frames: BUILD at 50%, the HIT, and the AFTERGLOW 1 s later. Then scroll on and check that RELEASE morphs into the section and reverses on the way back.
+Report what you actually verified, and name any check you could not run.

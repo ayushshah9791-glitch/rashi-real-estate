@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "pascal": {
+      "command": "npx.cmd",
+      "args": ["-y", "@pascal-app/cli", "mcp", "connect"]
+    },
+    "chrome-devtools": {
+      "command": "npx.cmd",
+      "args": ["-y", "chrome-devtools-mcp@latest"]
+    }
+  }
+}

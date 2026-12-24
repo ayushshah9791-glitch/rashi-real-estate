@@ -1,0 +1,100 @@
+[
+  {
+    "id": "Unit A",
+    "slug": "unit-a",
+    "block": "Block A",
+    "bhk": "2 BHK",
+    "sbua": 1045
+  },
+  {
+    "id": "Unit B",
+    "slug": "unit-b",
+    "block": "Block A",
+    "bhk": "2 BHK",
+    "sbua": 1045
+  },
+  {
+    "id": "Unit C",
+    "slug": "unit-c",
+    "block": "Block A",
+    "bhk": "2 BHK",
+    "sbua": 1031
+  },
+  {
+    "id": "Unit D",
+    "slug": "unit-d",
+    "block": "Block A",
+    "bhk": "2 BHK",
+    "sbua": 1039
+  },
+  {
+    "id": "Unit E",
+    "slug": "unit-e",
+    "block": "Block A",
+    "bhk": "3 BHK",
+    "sbua": 1005
+  },
+  {
+    "id": "Unit F",
+    "slug": "unit-f",
+    "block": "Block A",
+    "bhk": "3 BHK",
+    "sbua": 1005
+  },
+  {
+    "id": "Unit G",
+    "slug": "unit-g",
+    "block": "Block A",
+    "bhk": "2 BHK",
+    "sbua": 1039
+  },
+  {
+    "id": "Unit H",
+    "slug": "unit-h",
+    "block": "Block A",
+    "bhk": "2 BHK",
+    "sbua": 1031
+  },
+  {
+    "id": "Unit I",
+    "slug": "unit-i",
+    "block": "Block B",
+    "bhk": "3 BHK",
+    "sbua": 1407
+  },
+  {
+    "id": "Unit J",
+    "slug": "unit-j",
+    "block": "Block B",
+    "bhk": "3 BHK",
+    "sbua": 1414
+  },
+  {
+    "id": "Unit K",
+    "slug": "unit-k",
+    "block": "Block B",
+    "bhk": "3 BHK",
+    "sbua": 1247
+  },
+  {
+    "id": "Unit L",
+    "slug": "unit-l",
+    "block": "Block B",
+    "bhk": "3 BHK",
+    "sbua": 1411
+  },
+  {
+    "id": "Unit M",
+    "slug": "unit-m",
+    "block": "Block B",
+    "bhk": "3 BHK",
+    "sbua": 1414
+  },
+  {
+    "id": "Unit N",
+    "slug": "unit-n",
+    "block": "Block B",
+    "bhk": "2 BHK",
+    "sbua": 1071
+  }
+]
