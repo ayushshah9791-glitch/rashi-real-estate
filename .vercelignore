@@ -1,0 +1,10 @@
+scripts/
+docs/
+.agents/
+.stitch/
+data/
+extract_rashi_data.py
+AGENTS.md
+DESIGN.md
+PR.md
+skills-lock.json
