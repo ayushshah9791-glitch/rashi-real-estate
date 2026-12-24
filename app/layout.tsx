@@ -12,8 +12,13 @@ import "./globals.css";
 import ClientLayoutWrapper from "@/components/ClientLayoutWrapper";
 import { siteData } from "@/lib/data";
 
+const SITE_ORIGIN =
+  process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.NEXT_PUBLIC_SITE_URL || "https://rashi-real-estate.vercel.app";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://rashirealestate.com"),
+  metadataBase: new URL(SITE_ORIGIN),
   alternates: {
     canonical: "/",
   },
@@ -31,27 +36,35 @@ export const metadata: Metadata = {
     default: `${siteData.brand.company_name} | Shree Tower Residences, Guwahati`,
     template: `%s | ${siteData.brand.company_name}`,
   },
-  description: `${siteData.brand.subtitle}. Explore Shree Tower Block A and Block B in Odalbakra, Guwahati, with 6 residential floors, interactive 3D floorplans, and 360° apartment tours. ${siteData.brand.rera_registration}.`,
+  description: `RERA Approved 2 & 3 BHK luxury residences across Block A & B at Shree Tower, Odalbakra, Guwahati (5 km from Dispur). Interactive 3D walkthroughs & floor plans.`,
   icons: {
     icon: "/assets/branding/favicon.png",
     shortcut: "/assets/branding/favicon.png",
     apple: "/assets/branding/favicon.png",
   },
   openGraph: {
-    title: `${siteData.brand.company_name} | Shree Tower, Odalbakra, Guwahati`,
-    description: `RERA Approved 2 & 3 BHK residences across Block A and Block B, 5 km from Dispur.`,
-    url: "https://rashirealestate.com",
+    title: `${siteData.brand.company_name} — Shree Tower, Odalbakra, Guwahati`,
+    description: `RERA Approved 2 & 3 BHK residences (RERAA KM 183 OF 2023-2024), just 5 km from Dispur. Explore interactive 3D floor plans, room views, and book your site visit.`,
+    url: SITE_ORIGIN,
     siteName: siteData.brand.company_name,
     images: [
       {
-        url: "/assets/projects/shree-tower.webp",
+        url: `${SITE_ORIGIN}/assets/og-shree-tower.jpg`,
+        secureUrl: `${SITE_ORIGIN}/assets/og-shree-tower.jpg`,
         width: 1200,
         height: 630,
-        alt: "Shree Tower by Rashi Real Estate",
+        type: "image/jpeg",
+        alt: "Shree Tower Twin Residences by Rashi Real Estate, Odalbakra, Guwahati",
       },
     ],
     locale: "en_IN",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${siteData.brand.company_name} — Shree Tower, Guwahati`,
+    description: `RERA Approved 2 & 3 BHK apartments in Odalbakra (5 km from Dispur) with live 3D floor plans & walkthroughs.`,
+    images: [`${SITE_ORIGIN}/assets/og-shree-tower.jpg`],
   },
 };
 

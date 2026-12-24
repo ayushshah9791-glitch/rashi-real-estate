@@ -13,20 +13,20 @@ export default function Footer() {
         className="w-[100%] h-[1px] bg-gradient-to-r from-transparent via-[#D4BE98]/40 to-transparent"
       />
 
-      <div className="relative w-[100%] max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 pb-12">
+      <div className="relative w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-12 sm:pt-20 pb-10 sm:pb-12">
         {/* Oversized Editorial Wordmark */}
-        <div className="pb-14 border-b-[1px] border-[#F7F5F0]/10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+        <div className="pb-8 sm:pb-14 border-b-[1px] border-[#F7F5F0]/10 flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-8">
           <div>
-            <p className="text-[0.6875rem] font-mono uppercase tracking-[0.26em] text-[#D4B483] mb-3">
+            <p className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] sm:tracking-[0.26em] text-[#D4B483] mb-2 sm:mb-3">
               Rashi Real Estate · Guwahati, Assam
             </p>
-            <h2 className="font-serif text-[3.25rem] sm:text-[5rem] lg:text-[6.25rem] leading-[0.9] tracking-[-0.02em] font-semibold text-[#F7F5F0]">
+            <h2 className="font-serif text-[2.375rem] sm:text-[5rem] lg:text-[6.25rem] leading-[0.92] tracking-[-0.02em] font-semibold text-[#F7F5F0]">
               SHREE <span className="text-[#D4B483]">TOWER</span>
             </h2>
           </div>
 
-          <div className="flex flex-col items-start lg:items-end gap-4">
-            <span className="inline-flex items-center gap-2 border-[1px] border-[#D4B483]/35 px-3.5 py-1.5 text-[0.6875rem] font-mono uppercase tracking-[0.14em] text-[#D4B483]">
+          <div className="flex flex-col items-start lg:items-end gap-3 sm:gap-4">
+            <span className="inline-flex items-center gap-2 border-[1px] border-[#D4B483]/35 px-3 py-1.5 text-[0.6875rem] font-mono uppercase tracking-[0.12em] text-[#D4B483]">
               <ShieldCheck className="w-3.5 h-3.5" />
               {siteData.brand.rera_registration}
             </span>
@@ -41,7 +41,7 @@ export default function Footer() {
         </div>
 
         {/* 4 Clean Architectural Directory & Address Columns */}
-        <div className="py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 border-b-[1px] border-[#F7F5F0]/10">
+        <div className="py-8 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-10 border-b-[1px] border-[#F7F5F0]/10">
           {/* Column 1: Residences & Architecture */}
           <div>
             <h3 className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#D4B483] mb-5">

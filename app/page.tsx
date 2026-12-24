@@ -14,6 +14,7 @@ import ShreeTowerScrollShowcase from "@/components/ShreeTowerScrollShowcase";
 import IntroAnimation from "@/components/ui/scroll-morph-hero";
 import ResidencesOverviewSection from "@/components/ResidencesOverviewSection";
 import AboutSection from "@/components/AboutSection";
+import SocialProofSection from "@/components/SocialProofSection";
 import ConnectivitySection from "@/components/ConnectivitySection";
 import FaqAndBlogSection from "@/components/FaqAndBlogSection";
 import ScheduleVisitModal from "@/components/ScheduleVisitModal";
@@ -53,25 +54,25 @@ export default function HomePage() {
       title: "Shree Tower Twin Elevation (Blue Hour)",
       src: "/assets/reel/shree-tower-sides-night.webp",
       tag: "Twilight Perspective",
-      span: "lg:col-span-6 lg:row-span-2 min-h-[320px] lg:min-h-[480px]",
+      span: "lg:col-span-6 lg:row-span-2 min-h-[210px] sm:min-h-[300px] lg:min-h-[480px]",
     },
     {
       title: "Dual-Wing Aerial Overview",
       src: "/assets/reel/shree-tower-aerial-lit.webp",
       tag: "Master Layout",
-      span: "lg:col-span-6 min-h-[230px]",
+      span: "lg:col-span-6 min-h-[200px] sm:min-h-[230px]",
     },
     {
       title: "Rooftop Terrace Garden",
       src: getAssetUrl(projects.shree_tower.hero_renders.terrace_garden.local_path),
       tag: "Terrace Level",
-      span: "lg:col-span-3 min-h-[230px]",
+      span: "lg:col-span-3 min-h-[200px] sm:min-h-[230px]",
     },
     {
       title: "Secured Entrance Gate",
       src: getAssetUrl(projects.shree_tower.hero_renders.entrance_gate.local_path),
       tag: "Entry Arrival",
-      span: "lg:col-span-3 min-h-[230px]",
+      span: "lg:col-span-3 min-h-[200px] sm:min-h-[230px]",
     },
   ];
 
@@ -106,6 +107,9 @@ export default function HomePage() {
         <AboutSection />
       </div>
 
+      {/* 05B. VERIFIED SOCIAL PROOF & SHAREABLE BUSINESS BANNER */}
+      <SocialProofSection />
+
       {/* TAGLINE REVEAL */}
       <TaglineRevealSection />
 
@@ -115,9 +119,9 @@ export default function HomePage() {
       </div>
 
       {/* 06. VISUAL ARCHIVE & ENGINEERING KEYPOINTS */}
-      <section className="relative bg-[#111214] text-[#F6F3EC] border-t-[1px] border-white/10 py-20 sm:py-28 px-5 sm:px-8 lg:px-12 overflow-hidden">
+      <section className="relative bg-[#111214] text-[#F6F3EC] border-t-[1px] border-white/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12 overflow-hidden">
         <ThreeSunMotesOverlay />
-        <div className="relative z-10 w-[100%] max-w-[1440px] mx-auto space-y-16">
+        <div className="relative z-10 w-[100%] max-w-[1440px] mx-auto space-y-10 sm:space-y-16">
           <ArchitecturalReveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b-[1px] border-white/12 pb-8">
             <div className="space-y-3">
               <span className="text-[0.6875rem] font-mono uppercase tracking-[0.26em] text-[#D4BE98] block">
@@ -222,13 +226,13 @@ export default function HomePage() {
       </div>
 
       {/* FINAL CONVERSION BAND */}
-      <section className="relative bg-[#181A1E] text-[#F6F3EC] border-t-[1px] border-white/12 py-20 sm:py-24 px-5 sm:px-8 lg:px-12 text-center">
-        <ArchitecturalReveal className="max-w-3xl mx-auto space-y-6">
+      <section className="relative bg-[#181A1E] text-[#F6F3EC] border-t-[1px] border-white/12 py-14 sm:py-24 px-4 sm:px-8 lg:px-12 text-center">
+        <ArchitecturalReveal className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border-[1px] border-white/20 text-[0.6875rem] font-mono text-[#D4BE98]">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>{brand.rera_registration}</span>
           </div>
-          <h2 className="font-sans font-light text-[2.5rem] sm:text-[3.75rem] leading-[1.04] text-[#FFFFFF]">
+          <h2 className="font-sans font-light text-[2rem] sm:text-[3.75rem] leading-[1.04] text-[#FFFFFF]">
             Experience Shree Tower{" "}
             <span className="font-serif italic text-[#D4BE98]">In Person.</span>
           </h2>

@@ -43,15 +43,15 @@ export default function ResidencesOverviewSection({
     <section
       id="residences"
       aria-label="Shree Tower Residences Overview"
-      className="relative w-[100vw] bg-[#FFFFFF] text-[#111214] border-t-[1px] border-[#111214]/10 py-20 sm:py-28 px-5 sm:px-8 lg:px-12"
+      className="relative w-[100vw] bg-[#FFFFFF] text-[#111214] border-t-[1px] border-[#111214]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12"
     >
-      <div className="w-[100%] max-w-[1440px] mx-auto space-y-12">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b-[1px] border-[#111214]/10 pb-8">
-          <div className="space-y-3 max-w-2xl">
+      <div className="w-[100%] max-w-[1440px] mx-auto space-y-8 sm:space-y-12">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 border-b-[1px] border-[#111214]/10 pb-6 sm:pb-8">
+          <div className="space-y-2.5 sm:space-y-3 max-w-2xl">
             <span className="text-[0.6875rem] font-mono uppercase tracking-[0.26em] text-[#6E542B] font-semibold block">
               04 / Residences Collection
             </span>
-            <h2 className="font-sans font-light text-[2.25rem] sm:text-[3.5rem] leading-[1.05] tracking-[-0.025em] text-[#111214]">
+            <h2 className="font-sans font-light text-[1.875rem] sm:text-[3.5rem] leading-[1.05] tracking-[-0.025em] text-[#111214]">
               Two Wings.{" "}
               <span className="font-serif italic text-[#6E542B]">Ninety-Two Residences.</span>
             </h2>

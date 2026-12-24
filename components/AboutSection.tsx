@@ -82,12 +82,12 @@ export default function AboutSection() {
   return (
     <section
       id="about"
-      className="bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10 py-20 sm:py-28 px-4 sm:px-6 lg:px-8"
+      className="bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8"
     >
-      <div className="max-w-7xl mx-auto space-y-12">
+      <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12">
         {/* Asymmetric Editorial Header */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-7 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-end">
+          <div className="lg:col-span-7 space-y-3 sm:space-y-4">
             <EditorialReveal variant="clip">
               <span className="text-[0.75rem] font-mono text-[#A67C52] block">
                 About Rashi Real Estate, Guwahati
@@ -95,7 +95,7 @@ export default function AboutSection() {
             </EditorialReveal>
 
             <EditorialReveal variant="clip" delay={0.08}>
-              <h2 className="font-serif text-[2.25rem] sm:text-[3.25rem] font-semibold tracking-tight text-[#101E19] leading-[1.08]">
+              <h2 className="font-serif text-[1.875rem] sm:text-[3.25rem] font-semibold tracking-tight text-[#101E19] leading-[1.08]">
                 Residential Architecture Built Around Guwahati Families.
               </h2>
             </EditorialReveal>

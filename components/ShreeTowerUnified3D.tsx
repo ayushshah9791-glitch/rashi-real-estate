@@ -286,7 +286,7 @@ export default function ShreeTowerUnified3D({
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.0 : 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -323,7 +323,7 @@ export default function ShreeTowerUnified3D({
     envScene.add(envSky);
     const envRT = pmrem.fromScene(envScene, 0.04);
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.56;
+    scene.environmentIntensity = isMobile ? 0.38 : 0.56;
     pmrem.dispose();
     (envSky.geometry as THREE.BufferGeometry).dispose();
     (envSky.material as THREE.Material).dispose();
@@ -671,7 +671,10 @@ export default function ShreeTowerUnified3D({
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.1;
+    controls.dampingFactor = isMobile ? 0.11 : 0.08;
+    controls.rotateSpeed = isMobile ? 1.65 : 1.05;
+    controls.panSpeed = isMobile ? 1.35 : 1.0;
+    controls.zoomSpeed = isMobile ? 1.35 : 1.0;
     controls.maxPolarAngle = Math.PI * 0.47;
     controls.minPolarAngle = 0.16;
     controls.minDistance = 8;
@@ -847,6 +850,9 @@ export default function ShreeTowerUnified3D({
         walkInputRef.current.lastLookX = e.clientX;
         walkInputRef.current.lastLookY = e.clientY;
         renderer.domElement.style.cursor = "grabbing";
+        try {
+          renderer.domElement.setPointerCapture(e.pointerId);
+        } catch {}
       }
     };
 
@@ -865,13 +871,14 @@ export default function ShreeTowerUnified3D({
             const dy = e.clientY - walkInputRef.current.lastLookY;
             walkInputRef.current.lastLookX = e.clientX;
             walkInputRef.current.lastLookY = e.clientY;
+            const gain = e.pointerType === "touch" ? 1.85 : 1.08;
             // Full 2D Screen-Grab Pan on both mouse & touch:
             // dragging right (+dx) pulls view right (+yaw),
             // dragging down (+dy) pulls ceiling down (+pitch -> look up), matching horizontal grab!
-            walkInputRef.current.yaw += dx * 0.0046;
+            walkInputRef.current.yaw += dx * 0.0046 * gain;
             walkInputRef.current.pitch = Math.max(
               -0.65,
-              Math.min(0.65, walkInputRef.current.pitch + dy * 0.0038)
+              Math.min(0.65, walkInputRef.current.pitch + dy * 0.0038 * gain)
             );
             st.needsRender = true;
             scheduleLoop();
@@ -936,6 +943,11 @@ export default function ShreeTowerUnified3D({
         walkInputRef.current.draggingLook = false;
         walkInputRef.current.lookPointerId = null;
         renderer.domElement.style.cursor = "grab";
+        try {
+          if (renderer.domElement.hasPointerCapture(e.pointerId)) {
+            renderer.domElement.releasePointerCapture(e.pointerId);
+          }
+        } catch {}
       }
     };
 
@@ -993,8 +1005,19 @@ export default function ShreeTowerUnified3D({
     renderer.domElement.addEventListener("click", onClick);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    let isOrbitActive = false;
     controls.addEventListener("start", () => {
+      isOrbitActive = true;
       if (stateRef.current.tourActive) callbacksRef.current.onStopTour?.();
+      stateRef.current.needsRender = true;
+      scheduleLoop();
+    });
+    controls.addEventListener("change", () => {
+      stateRef.current.needsRender = true;
+      scheduleLoop();
+    });
+    controls.addEventListener("end", () => {
+      isOrbitActive = false;
       stateRef.current.needsRender = true;
       scheduleLoop();
     });
@@ -1154,9 +1177,23 @@ export default function ShreeTowerUnified3D({
           keepAlive = true;
           st.needsRender = true;
         }
-        camera.fov = THREE.MathUtils.lerp(camera.fov, 42, 0.15);
-        camera.updateProjectionMatrix();
+        if (Math.abs(camera.fov - 42) > 0.02) {
+          camera.fov = THREE.MathUtils.lerp(camera.fov, 42, 0.15);
+          camera.updateProjectionMatrix();
+        }
+        const prevCamX = camera.position.x;
+        const prevCamY = camera.position.y;
+        const prevCamZ = camera.position.z;
         controls.update();
+        if (
+          isOrbitActive ||
+          Math.abs(camera.position.x - prevCamX) > 1e-4 ||
+          Math.abs(camera.position.y - prevCamY) > 1e-4 ||
+          Math.abs(camera.position.z - prevCamZ) > 1e-4
+        ) {
+          keepAlive = true;
+          st.needsRender = true;
+        }
       } else {
         // UNIFIED REAL HOUSE.JSON FLOORPLAN + WALK STAGE
         ensureWingBuilt(st.selectedBlock);
@@ -1224,9 +1261,23 @@ export default function ShreeTowerUnified3D({
             keepAlive = true;
             st.needsRender = true;
           }
-          camera.fov = THREE.MathUtils.lerp(camera.fov, 38, 0.15);
-          camera.updateProjectionMatrix();
+          if (Math.abs(camera.fov - 38) > 0.02) {
+            camera.fov = THREE.MathUtils.lerp(camera.fov, 38, 0.15);
+            camera.updateProjectionMatrix();
+          }
+          const prevCamX = camera.position.x;
+          const prevCamY = camera.position.y;
+          const prevCamZ = camera.position.z;
           controls.update();
+          if (
+            isOrbitActive ||
+            Math.abs(camera.position.x - prevCamX) > 1e-4 ||
+            Math.abs(camera.position.y - prevCamY) > 1e-4 ||
+            Math.abs(camera.position.z - prevCamZ) > 1e-4
+          ) {
+            keepAlive = true;
+            st.needsRender = true;
+          }
         } else {
           // MODE === "walk": SMOOTH CAMERA SWOOP TO EYE LEVEL INSIDE REAL WING!
           skyDome.visible = true;
@@ -1309,12 +1360,13 @@ export default function ShreeTowerUnified3D({
           camera.rotation.x = wi.pitch;
           if (Math.abs(camera.fov - 68) > 0.08) {
             camera.fov = THREE.MathUtils.lerp(camera.fov, 68, 0.20);
+            camera.updateProjectionMatrix();
             keepAlive = true;
             st.needsRender = true;
-          } else {
+          } else if (camera.fov !== 68) {
             camera.fov = 68;
+            camera.updateProjectionMatrix();
           }
-          camera.updateProjectionMatrix();
 
           walkBounceLight.position.set(wi.x, 2.28, wi.z);
           walkBounceLight.intensity = 0.85 + sr * 0.45;

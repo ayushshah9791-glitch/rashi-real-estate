@@ -260,12 +260,36 @@ export default function TowerHeroInteractive({
       aria-label="Shree Tower Side-by-Side Twin Wing Interactive Hero"
       className="relative w-[100vw] min-h-[100dvh] bg-[#111214] text-[#F6F3EC] overflow-hidden flex flex-col justify-between"
     >
+      {/* Top-Left Minimal Sky Lockup with High-Contrast Obsidian Backing */}
+      <div className="relative z-20 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-20 pb-2 md:pb-0 sm:pt-24 lg:pt-28 pointer-events-none">
+        <div className="max-w-[100%] md:max-w-sm space-y-1.5 sm:space-y-2.5 pointer-events-auto rounded-[16px] sm:rounded-[20px] bg-[#111214]/85 backdrop-blur-xl border-[1px] border-white/15 px-4 py-3.5 sm:p-5 shadow-[0_24px_48px_rgba(0,0,0,0.42)]">
+          <p className="inline-flex items-center gap-2 text-[0.5625rem] sm:text-[0.625rem] font-mono uppercase tracking-[0.2em] sm:tracking-[0.24em] text-[#E5D2AA]">
+            <span className="w-3 sm:w-4 h-[1px] bg-[#E5D2AA]" aria-hidden="true" />
+            <span>Odalbakra, Guwahati · {siteData.brand.rera_registration}</span>
+          </p>
+          <h1 className="font-sans font-light text-[1.75rem] sm:text-[3.25rem] lg:text-[3.75rem] leading-[1.03] tracking-[-0.025em] text-[#FFFFFF]">
+            Shree Tower{" "}
+            <span className="inline md:block font-serif italic font-normal text-[#F6F3EC]/95">
+              Twin Residences.
+            </span>
+          </h1>
+          <p className="hidden sm:block text-[0.8125rem] sm:text-[0.875rem] text-[#F6F3EC]/80 leading-snug">
+            Point at either tower to illuminate its floor lights · Click any storey to focus.
+          </p>
+          <p className="block sm:hidden text-[0.75rem] text-[#F6F3EC]/75 leading-snug">
+            Tap any Block A or Block B floor below to illuminate &amp; inspect in 3D.
+          </p>
+        </div>
+      </div>
+
       {/* ================================================================= */}
       {/* SIDE-BY-SIDE ASPECT-LOCKED TWIN-TOWER VIEW                        */}
+      {/* On mobile: clean 16:9 panoramic window showing BOTH towers cleanly */}
+      {/* On desktop (md+): full-bleed 100dvh cinematic stage               */}
       {/* ================================================================= */}
-      <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+      <div className="relative w-[100%] aspect-[16/9] my-auto md:my-0 md:aspect-auto md:absolute md:inset-0 flex items-center justify-center overflow-hidden">
         <div
-          className="relative w-[max(100%,177.78vh)] h-[max(100%,56.25vw)] shrink-0 will-change-transform"
+          className="relative w-[100%] h-[100%] md:w-[max(100%,177.78vh)] md:h-[max(100%,56.25vw)] shrink-0 will-change-transform"
           style={{
             transform: zoomTransform,
             transition: "transform 850ms cubic-bezier(0.22, 1, 0.36, 1)",
@@ -411,7 +435,7 @@ export default function TowerHeroInteractive({
         {/* Restrained Top-Left & Bottom Atmospheric Contrast Scrims (Keeps Buildings Clear!) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10"
+          className="pointer-events-none hidden md:block absolute inset-0 z-10"
           style={{
             background:
               "radial-gradient(circle at 14% 22%, rgba(17,18,20,0.68) 0%, rgba(17,18,20,0.22) 34%, rgba(17,18,20,0) 62%), linear-gradient(to top, rgba(17,18,20,0.88) 0%, rgba(17,18,20,0.16) 24%, rgba(17,18,20,0) 50%)",
@@ -419,33 +443,14 @@ export default function TowerHeroInteractive({
         />
       </div>
 
-      {/* Top-Left Minimal Sky Lockup with High-Contrast Obsidian Backing */}
-      <div className="relative z-20 w-[100%] max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-24 sm:pt-28 pointer-events-none">
-        <div className="max-w-xs sm:max-w-sm space-y-2.5 pointer-events-auto rounded-[20px] bg-[#111214]/85 backdrop-blur-xl border-[1px] border-white/15 p-5 shadow-[0_24px_48px_rgba(0,0,0,0.42)]">
-          <p className="inline-flex items-center gap-2 text-[0.625rem] font-mono uppercase tracking-[0.24em] text-[#E5D2AA]">
-            <span className="w-4 h-[1px] bg-[#E5D2AA]" aria-hidden="true" />
-            <span>Odalbakra, Guwahati · {siteData.brand.rera_registration}</span>
-          </p>
-          <h1 className="font-sans font-light text-[2.25rem] sm:text-[3.25rem] lg:text-[3.75rem] leading-[1.02] tracking-[-0.025em] text-[#FFFFFF]">
-            Shree Tower{" "}
-            <span className="block font-serif italic font-normal text-[#F6F3EC]/95">
-              Twin Residences.
-            </span>
-          </h1>
-          <p className="text-[0.8125rem] sm:text-[0.875rem] text-[#F6F3EC]/80 leading-snug">
-            Point at either tower to illuminate its floor lights · Click any storey to focus.
-          </p>
-        </div>
-      </div>
-
       {/* Floating 3D Floor & Residence Selector Card (Opens on Storey Click) */}
       {floorSelectorOpen && (
         <div
           role="dialog"
           aria-label={`3D Floor Selector for ${activeBlock} Floor ${activeFloor}`}
-          className="relative z-30 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 mt-auto mb-2 pointer-events-none"
+          className="relative z-30 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 mt-2 md:mt-auto mb-2 pointer-events-none"
         >
-          <div className="pointer-events-auto max-w-2xl rounded-[24px] bg-[#111214]/88 backdrop-blur-2xl border-[1px] border-[#D4BE98]/35 p-4 sm:p-5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] space-y-3.5">
+          <div className="pointer-events-auto max-w-2xl max-h-[42dvh] md:max-h-none overflow-y-auto rounded-[20px] sm:rounded-[24px] bg-[#111214]/92 backdrop-blur-2xl border-[1px] border-[#D4BE98]/35 p-3.5 sm:p-5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-0.5">
                 <span className="inline-flex items-center gap-1.5 text-[0.625rem] font-mono uppercase tracking-[0.22em] text-[#D4BE98]">
@@ -533,11 +538,11 @@ export default function TowerHeroInteractive({
       )}
 
       {/* Bottom Sleek Architectural Command Dock (Leaves Center Windows Completely Free!) */}
-      <div className="relative z-20 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pb-5 sm:pb-7 space-y-3">
+      <div className="relative z-20 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pb-4 sm:pb-7 space-y-2.5">
         {/* Frosted Twin-Wing & Floor Control Dock */}
-        <div className="w-[100%] rounded-[22px] bg-[#111214]/76 backdrop-blur-2xl border-[1px] border-white/16 px-4 py-3.5 sm:px-6 sm:py-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div className="w-[100%] rounded-[20px] sm:rounded-[22px] bg-[#111214]/82 backdrop-blur-2xl border-[1px] border-white/16 px-3.5 py-3 sm:px-6 sm:py-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center">
           {/* Col 1: Active Wing + Floor Summary */}
-          <div className="lg:col-span-5 flex flex-wrap items-center gap-4">
+          <div className="lg:col-span-5 flex flex-wrap items-center justify-between sm:justify-start gap-2.5 sm:gap-4">
             <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-white/[0.06] border-[1px] border-white/14">
               {(["Block A", "Block B"] as BlockId[]).map((blk) => (
                 <button
@@ -625,23 +630,23 @@ export default function TowerHeroInteractive({
           </div>
 
           {/* Col 3: Developer Real-Estate Conversion CTAs (Routes Floorplans Strictly to /shree-tower) */}
-          <div className="lg:col-span-3 flex flex-wrap items-center gap-2 lg:justify-end">
+          <div className="lg:col-span-3 flex flex-wrap sm:flex-nowrap items-center gap-2 lg:justify-end">
             {zoomed && (
               <button
                 type="button"
                 onClick={() => setZoomed(false)}
                 aria-label="Reset elevation zoom"
-                className="w-9 h-9 rounded-full border-[1px] border-white/25 bg-white/[0.06] hover:bg-white hover:text-[#111214] text-[#F6F3EC] inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-[1px] border-white/25 bg-white/[0.06] hover:bg-white hover:text-[#111214] text-[#F6F3EC] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
             )}
             <Link
               href={`/shree-tower?block=${encodeURIComponent(activeBlock)}&floor=${activeFloor}`}
-              className="rounded-full bg-[#FFFFFF] text-[#111214] hover:bg-[#EBE6DC] py-[0.62em] px-[1.25em] text-[0.6875rem] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 transition-all hover:scale-[1.02] whitespace-nowrap"
+              className="rounded-full bg-[#FFFFFF] text-[#111214] hover:bg-[#EBE6DC] py-[0.55em] px-[1em] sm:px-[1.25em] text-[0.6875rem] font-semibold uppercase tracking-[0.1em] inline-flex items-center gap-1.5 transition-all hover:scale-[1.02] whitespace-nowrap"
             >
               <Box className="w-3.5 h-3.5" />
-              <span>3D Building</span>
+              <span>3D View</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <button
@@ -650,28 +655,28 @@ export default function TowerHeroInteractive({
                 setZoomed(true);
                 setFloorSelectorOpen((v) => !v);
               }}
-              className="rounded-full border-[1px] border-[#D4BE98]/50 bg-[#D4BE98]/12 hover:bg-[#D4BE98] hover:text-[#111214] text-[#F6F3EC] py-[0.58em] px-[1.1em] text-[0.6875rem] font-mono uppercase tracking-[0.12em] inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              className="rounded-full border-[1px] border-[#D4BE98]/50 bg-[#D4BE98]/12 hover:bg-[#D4BE98] hover:text-[#111214] text-[#F6F3EC] py-[0.52em] px-[0.95em] sm:px-[1.1em] text-[0.6875rem] font-mono uppercase tracking-[0.1em] inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
             >
               <Compass className="w-3.5 h-3.5" />
-              <span>Floor Selector</span>
+              <span>Floors</span>
             </button>
             <PillGlowButton
               variant="glass"
               onClick={onOpenScheduleModal}
-              className="text-[0.6875rem] py-[0.58em] px-[1.15em]"
+              className="text-[0.6875rem] py-[0.52em] px-[1em]"
             >
               Visit
             </PillGlowButton>
           </div>
         </div>
 
-        <div className="pr-14 sm:pr-16 flex items-center justify-between text-[0.625rem] font-mono uppercase tracking-[0.2em] text-[#F6F3EC]/65">
-          <span>Block A (56 Homes Left) · Block B (36 Homes Right)</span>
+        <div className="pr-14 sm:pr-16 flex items-center justify-between gap-2 text-[0.5625rem] sm:text-[0.625rem] font-mono uppercase tracking-[0.14em] sm:tracking-[0.2em] text-[#F6F3EC]/65">
+          <span className="truncate">Block A (56 Left) · Block B (36 Right)</span>
           <a
             href="#story"
-            className="inline-flex items-center gap-1.5 hover:text-[#FFFFFF] transition-colors"
+            className="inline-flex items-center gap-1 hover:text-[#FFFFFF] transition-colors shrink-0"
           >
-            <span>Scroll Highlights</span>
+            <span>Explore</span>
             <ArrowDown className="w-3 h-3" />
           </a>
         </div>

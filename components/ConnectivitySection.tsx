@@ -143,11 +143,11 @@ export default function ConnectivitySection({
   return (
     <section
       id="connectivity"
-      className="bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10 py-20 sm:py-28 px-4 sm:px-6 lg:px-8"
+      className="bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8"
     >
-      <div className="max-w-7xl mx-auto space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-7 space-y-3">
+      <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-end">
+          <div className="lg:col-span-7 space-y-2.5 sm:space-y-3">
             <EditorialReveal variant="clip">
               <span className="text-[0.75rem] font-mono text-[#8D7147] block">
                 Chandra Path, Odalbakra, Guwahati 781034
@@ -155,7 +155,7 @@ export default function ConnectivitySection({
             </EditorialReveal>
 
             <EditorialReveal variant="clip" delay={0.08}>
-              <h2 className="font-sans font-light text-[2.25rem] sm:text-[3.25rem] tracking-[-0.025em] text-[#111214] leading-[1.08] text-balance">
+              <h2 className="font-sans font-light text-[1.875rem] sm:text-[3.25rem] tracking-[-0.025em] text-[#111214] leading-[1.08] text-balance">
                 Connected to Dispur,{" "}
                 <span className="font-serif italic text-[#8D7147]">Schools &amp; Daily Essentials.</span>
               </h2>
@@ -177,22 +177,22 @@ export default function ConnectivitySection({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Distance Grid */}
-          <div className="lg:col-span-6 grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-3.5">
+          <div className="lg:col-span-6 grid grid-cols-2 gap-2.5 sm:gap-3.5">
             {landmarks.map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.name}
-                  className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-5 rounded-[20px] flex items-start gap-3.5 hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
+                  className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-3.5 sm:p-5 rounded-[16px] sm:rounded-[20px] flex flex-col sm:flex-row items-start gap-2.5 sm:gap-3.5 hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
                 >
-                  <div className="w-10 h-10 rounded-full bg-[#F6F3EC] border-[1px] border-[#111214]/10 flex items-center justify-center shrink-0 text-[#8D7147]">
-                    <Icon className="w-4 h-4" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#F6F3EC] border-[1px] border-[#111214]/10 flex items-center justify-center shrink-0 text-[#8D7147]">
+                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
-                  <div className="space-y-1">
-                    <h3 className="text-[0.875rem] font-semibold text-[#111214] leading-snug">
+                  <div className="space-y-0.5 sm:space-y-1 min-w-0">
+                    <h3 className="text-[0.75rem] sm:text-[0.875rem] font-semibold text-[#111214] leading-snug">
                       {item.name}
                     </h3>
-                    <div className="flex items-center gap-2 font-mono text-[0.75rem] text-[#5A5D64]">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 font-mono text-[0.6875rem] sm:text-[0.75rem] text-[#5A5D64]">
                       <span className="text-[#8D7147] font-semibold">{item.dist}</span>
                       <span aria-hidden="true">/</span>
                       <span>{item.time}</span>
@@ -204,7 +204,7 @@ export default function ConnectivitySection({
           </div>
 
           {/* Interactive Dual-Pin Site & Head Office Map Frame */}
-          <div className="lg:col-span-6 rounded-[24px] bg-[#111214] border-[1px] border-white/12 p-3 sm:p-4 flex flex-col justify-between shadow-[0_20px_50px_rgba(17,18,20,0.18)] min-h-[420px]">
+          <div className="lg:col-span-6 rounded-[22px] sm:rounded-[24px] bg-[#111214] border-[1px] border-white/12 p-3 sm:p-4 flex flex-col justify-between shadow-[0_20px_50px_rgba(17,18,20,0.18)] min-h-[360px] sm:min-h-[420px]">
             {/* Switcher Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 px-1">
               <div className="flex flex-wrap items-center gap-1.5 bg-[#181A1E] p-1 rounded-full border-[1px] border-white/12">

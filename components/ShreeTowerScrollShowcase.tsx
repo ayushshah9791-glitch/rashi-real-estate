@@ -181,19 +181,19 @@ export default function ShreeTowerScrollShowcase({
       className="relative w-[100vw] bg-[#111214] text-[#F6F3EC] border-t-[1px] border-white/10"
     >
       {/* Part 1: Structured Architectural Keypoints Row (Zero Walls of Boring Text) */}
-      <div className="w-[100%] max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-28 pb-16 border-b-[1px] border-white/10 space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-          <div className="lg:col-span-7 space-y-3">
+      <div className="w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-12 sm:pt-24 pb-10 sm:pb-16 border-b-[1px] border-white/10 space-y-8 sm:space-y-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-end">
+          <div className="lg:col-span-7 space-y-2.5 sm:space-y-3">
             <span className="text-[0.6875rem] font-mono uppercase tracking-[0.26em] text-[#D4BE98] block">
               02 / Architectural Highlights
             </span>
-            <h2 className="font-sans font-light text-[2.25rem] sm:text-[3.5rem] leading-[1.06] tracking-[-0.025em] text-[#FFFFFF]">
+            <h2 className="font-sans font-light text-[1.875rem] sm:text-[3.5rem] leading-[1.06] tracking-[-0.025em] text-[#FFFFFF]">
               Engineered For{" "}
               <span className="font-serif italic text-[#D4BE98]">Guwahati Living.</span>
             </h2>
           </div>
           <div className="lg:col-span-5 flex flex-wrap items-center gap-3 lg:justify-end">
-            <span className="inline-flex items-center gap-2 py-[0.5em] px-[1em] rounded-full border-[1px] border-white/15 text-[0.6875rem] font-mono text-[#F6F3EC]/80">
+            <span className="inline-flex items-center gap-2 py-[0.45em] px-[1em] rounded-full border-[1px] border-white/15 text-[0.6875rem] font-mono text-[#F6F3EC]/80">
               <Sunset className="w-3.5 h-3.5 text-[#D4BE98]" />
               <span>West Sun &amp; Hill Breezes</span>
             </span>
@@ -201,7 +201,7 @@ export default function ShreeTowerScrollShowcase({
         </div>
 
         {/* 4 Clean Animated Keypoint Pillars (No Verbose Text Blocks) */}
-        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 lg:gap-8">
           {KEYPOINTS.map(({ index, title, headline, detail, Icon }) => (
             <motion.div
               key={index}
@@ -209,7 +209,7 @@ export default function ShreeTowerScrollShowcase({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-10%" }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className="group rounded-[16px] bg-[#181A1E] border-[1px] border-white/10 hover:border-[#D4BE98]/50 p-6 space-y-4 transition-colors duration-300"
+              className="group rounded-[16px] bg-[#181A1E] border-[1px] border-white/10 hover:border-[#D4BE98]/50 p-4 sm:p-6 space-y-3 sm:space-y-4 transition-colors duration-300"
             >
               <div className="flex items-center justify-between">
                 <Icon
@@ -234,10 +234,89 @@ export default function ShreeTowerScrollShowcase({
         </dl>
       </div>
 
-      {/* Part 2: Sticky 4-Space Architectural Frame + Index (@systra-tools Residence pattern) */}
+      {/* Part 2A: Mobile Compact Tap Showcase (Zero sticky clipping on phones) */}
+      <div className="block lg:hidden w-[100%] px-4 py-12 space-y-5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#D4BE98]">
+            Inside The Compound
+          </span>
+          <span className="text-[0.6875rem] font-mono text-[#F6F3EC]/60">
+            0{active + 1} / 0{SPACES.length}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          {SPACES.map((sp, idx) => {
+            const isOn = idx === active;
+            return (
+              <button
+                key={sp.name}
+                type="button"
+                onClick={() => setActive(idx)}
+                className={`py-[0.55em] px-[0.8em] rounded-[12px] border-[1px] text-left transition-colors cursor-pointer ${
+                  isOn
+                    ? "bg-[#D4BE98] text-[#111214] border-[#D4BE98] font-semibold"
+                    : "bg-[#181A1E] text-[#F6F3EC]/80 border-white/12"
+                }`}
+              >
+                <span className={`text-[0.5625rem] font-mono uppercase block ${isOn ? "text-[#111214]/70" : "text-[#D4BE98]"}`}>
+                  0{idx + 1}
+                </span>
+                <span className="text-[0.8125rem] block truncate">{sp.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-[100%] aspect-[16/10] rounded-[16px] overflow-hidden border-[1px] border-white/15 bg-[#0C0B09]">
+          <img
+            src={activeSpace.image}
+            alt={activeSpace.alt}
+            className="w-[100%] h-[100%] object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#111214]/80 via-transparent to-transparent" />
+          <div className="absolute bottom-3 left-3.5 right-3.5">
+            <span className="text-[0.625rem] font-mono uppercase tracking-[0.18em] text-[#D4BE98] block">
+              {activeSpace.code}
+            </span>
+            <p className="font-serif text-[1.375rem] text-[#FFFFFF]">{activeSpace.name}</p>
+          </div>
+        </div>
+
+        <ul className="space-y-1.5 pt-1">
+          {activeSpace.points.map((pt) => (
+            <li key={pt} className="flex items-center gap-2 text-[0.8125rem] text-[#F6F3EC]/85">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D4BE98] shrink-0" />
+              <span>{pt}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <Link
+            href="/shree-tower"
+            className="rounded-full bg-[#FFFFFF] text-[#111214] px-[1.35em] py-[0.65em] text-[0.6875rem] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-1.5"
+          >
+            <Compass className="w-3.5 h-3.5" />
+            <span>Open 3D Floor Plans</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+          {onOpenScheduleModal && (
+            <button
+              type="button"
+              onClick={onOpenScheduleModal}
+              className="btn-hairline-rect text-[0.6875rem] cursor-pointer"
+            >
+              <span>Schedule Visit</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Part 2B: Desktop Sticky 4-Space Architectural Frame + Index */}
       <div
         ref={stageRef}
-        className="relative w-[100%] h-[340svh]"
+        className="hidden lg:block relative w-[100%] h-[320svh]"
       >
         <div className="sticky top-0 h-[100dvh] w-[100%] max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center py-20">
           {/* Left 7 Cols: Rising Framed Still Window */}

@@ -242,7 +242,7 @@ export function IntroAnimation({
     <section
       ref={wrapperRef}
       aria-label="Shree Tower Interactive 3D Perspective Carousel"
-      className="relative w-[100%] h-[165vh] sm:h-[180vh] bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10"
+      className="relative w-[100%] h-[118vh] sm:h-[175vh] bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10"
     >
       <div
         ref={stageRef}
@@ -252,10 +252,10 @@ export function IntroAnimation({
           animStateRef.current.targetRy = 0;
           scheduleFrame();
         }}
-        className="sticky top-0 w-[100%] h-[100dvh] overflow-hidden flex flex-col justify-between py-10 sm:py-14 px-4 sm:px-8"
+        className="sticky top-0 w-[100%] h-[100dvh] overflow-hidden flex flex-col justify-between py-6 sm:py-14 px-4 sm:px-8"
       >
-        <div className="relative z-20 max-w-3xl mx-auto text-center space-y-2 pt-8 sm:pt-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#111214]/[0.06] border-[1px] border-[#111214]/12 text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#6E542B]">
+        <div className="relative z-20 max-w-3xl mx-auto text-center space-y-1.5 sm:space-y-2 pt-14 sm:pt-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#111214]/[0.06] border-[1px] border-[#111214]/12 text-[0.625rem] sm:text-[0.6875rem] font-mono uppercase tracking-[0.2em] text-[#6E542B]">
             <Sparkles className="w-3 h-3 text-[#8D7147]" />
             <span>{eyebrow}</span>
             <span className="text-[#111214]/30">·</span>
@@ -263,10 +263,10 @@ export function IntroAnimation({
               02 · 3D Orbital Halo
             </span>
           </div>
-          <h2 className="font-sans font-light text-[2rem] sm:text-[3.15rem] leading-[1.06] tracking-[-0.025em] text-[#111214] text-balance">
+          <h2 className="font-sans font-light text-[1.75rem] sm:text-[3.15rem] leading-[1.06] tracking-[-0.025em] text-[#111214] text-balance">
             {title}
           </h2>
-          <p className="text-[0.875rem] sm:text-[0.9375rem] text-[#484B52] max-w-xl mx-auto leading-relaxed">
+          <p className="text-[0.8125rem] sm:text-[0.9375rem] text-[#484B52] max-w-xl mx-auto leading-relaxed">
             {subtitle}
           </p>
         </div>
@@ -295,7 +295,7 @@ export function IntroAnimation({
                     transformStyle: "preserve-3d",
                     willChange: "transform, opacity",
                   }}
-                  className="w-[204px] h-[268px] md:w-[284px] md:h-[372px] cursor-pointer select-none"
+                  className="w-[178px] h-[232px] sm:w-[204px] sm:h-[268px] md:w-[284px] md:h-[372px] cursor-pointer select-none"
                   onClick={() => {
                     if (isFront) {
                       setFlippedIdx((prev) => (prev === i ? null : i));
@@ -381,6 +381,10 @@ export function IntroAnimation({
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
+
+          <span className="inline-flex sm:hidden px-3 py-1.5 rounded-full bg-[#FFFFFF]/90 border-[1px] border-[#111214]/12 text-[0.6875rem] font-mono text-[#111214]">
+            {activeDot + 1} / {total}
+          </span>
 
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#FFFFFF]/90 border-[1px] border-[#111214]/12 backdrop-blur-md">
             {cards.map((c, idx) => {
