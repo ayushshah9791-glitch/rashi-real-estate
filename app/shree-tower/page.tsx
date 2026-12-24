@@ -63,9 +63,9 @@ export default function ShreeTowerPage() {
       )}
 
       {/* Project Overview & RERA Credentials */}
-      <section className="bg-[#F6F3EC] border-t-[1px] border-[#111214]/10 py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-7 space-y-5">
+      <section className="bg-[#F6F3EC] border-t-[1px] border-[#111214]/10 py-10 sm:py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
+          <div className="lg:col-span-7 space-y-4 sm:space-y-5">
             <EditorialReveal variant="clip">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111214] text-[#D4BE98] text-[0.75rem] font-mono">
                 <ShieldCheck className="w-4 h-4" />
@@ -151,7 +151,7 @@ export default function ShreeTowerPage() {
       </section>
 
       {/* Complete Unit & Floor Plan Catalog */}
-      <section className="bg-[#EBE6DC] border-t-[1px] border-[#111214]/10 py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+      <section className="bg-[#EBE6DC] border-t-[1px] border-[#111214]/10 py-10 sm:py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <FloorUnitChoiceExplorer
             showFullCatalog={true}
@@ -161,8 +161,8 @@ export default function ShreeTowerPage() {
       </section>
 
       {/* Structural & Material Specifications (Obsidian) */}
-      <section className="bg-[#111214] text-[#F6F3EC] border-t-[1px] border-white/10 py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto space-y-10">
+      <section className="bg-[#111214] text-[#F6F3EC] border-t-[1px] border-white/10 py-10 sm:py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto space-y-6 sm:space-y-10">
           <div className="space-y-2 border-b-[1px] border-white/12 pb-5">
             <span className="text-[0.75rem] font-mono uppercase tracking-[0.2em] text-[#D4BE98] block">
               Engineering Standards

@@ -208,12 +208,10 @@ for _k in range(10):
     _AO_DIRS.append(Vector((math.cos(_phi) * _r, _y, math.sin(_phi) * _r)).normalized())
 
 
-def subdivide_long_edges(bm: bmesh.types.BMesh, max_len: float = 3.2):
-    """Split long structural facade edges so BVH Crevice AO stays smooth without triangle streaks."""
-    for _pass in range(2):
-        long_edges = [e for e in bm.edges if e.calc_length() > max_len]
-        if not long_edges:
-            break
+def subdivide_long_edges(bm: bmesh.types.BMesh, max_len: float = 6.5):
+    """Split only spans longer than 6.5m once so BVH Crevice AO stays smooth without triangle bloat."""
+    long_edges = [e for e in bm.edges if e.calc_length() > max_len]
+    if long_edges:
         bmesh.ops.subdivide_edges(bm, edges=long_edges, cuts=1, use_grid_fill=True)
 
 
@@ -252,8 +250,8 @@ def bake_bvh_ao_and_noise(bm: bmesh.types.BMesh, world_offset: Vector):
             lp[color_layer] = vert_col[lp.vert.index]
 
 
-def finalize_object(name: str, bm: bmesh.types.BMesh, mats, parent=None, world_off=Vector(), bevel_w=0.014):
-    subdivide_long_edges(bm, 3.2)
+def finalize_object(name: str, bm: bmesh.types.BMesh, mats, parent=None, world_off=Vector(), bevel_w=0.012):
+    subdivide_long_edges(bm, 6.5)
     cube_uv(bm, 0.38)
     bake_bvh_ao_and_noise(bm, world_off)
 
@@ -279,9 +277,9 @@ def finalize_object(name: str, bm: bmesh.types.BMesh, mats, parent=None, world_o
     if bevel_w > 0:
         bev = obj.modifiers.new("Bevel", "BEVEL")
         bev.width = bevel_w
-        bev.segments = 2
+        bev.segments = 1
         bev.limit_method = "ANGLE"
-        bev.angle_limit = math.radians(30)
+        bev.angle_limit = math.radians(32)
 
     try:
         mesh.shade_smooth()
@@ -333,22 +331,22 @@ def add_parked_sedan(bm, tx: float, ty: float, tz: float, body_mid: int = 1, yaw
 
 
 def add_palm_cluster(bm, x: float, z: float, height: float = 5.8, seed: int = 0):
-    segs = 5
+    segs = 4
     sh = height / segs
     cur_x, cur_z = x, z
     for s in range(segs):
         lean = 0.055 * math.sin(seed * 1.7 + s * 0.5)
-        add_cyl(bm, 8, 0.15 - s * 0.018, 0.17 - s * 0.018, sh + 0.04, cur_x, 0.54 + (s + 0.5) * sh, cur_z, segs=8)
+        add_cyl(bm, 8, 0.15 - s * 0.018, 0.17 - s * 0.018, sh + 0.04, cur_x, 0.54 + (s + 0.5) * sh, cur_z, segs=6)
         cur_x += lean
         cur_z += 0.035 * math.cos(seed * 2.1 + s)
     top_y = 0.54 + height
-    for f in range(11):
-        ang = (f / 11.0) * math.pi * 2.0 + seed * 0.5
-        for step, (rad, dy, thk) in enumerate([(0.48, 0.26, 0.14), (0.94, 0.08, 0.11), (1.42, -0.26, 0.08)]):
+    for f in range(8):
+        ang = (f / 8.0) * math.pi * 2.0 + seed * 0.5
+        for step, (rad, dy, thk) in enumerate([(0.55, 0.24, 0.14), (1.15, -0.05, 0.10)]):
             fx = cur_x + math.cos(ang) * rad
             fz = cur_z + math.sin(ang) * rad
-            add_cyl(bm, 7, 0.24 - step * 0.05, 0.06, thk + 0.16, fx, top_y + dy, fz, segs=6)
-    add_cyl(bm, 7, 0.48, 0.18, 0.68, cur_x, top_y + 0.36, cur_z, segs=8)
+            add_cyl(bm, 7, 0.24 - step * 0.06, 0.06, thk + 0.18, fx, top_y + dy, fz, segs=5)
+    add_cyl(bm, 7, 0.48, 0.18, 0.68, cur_x, top_y + 0.36, cur_z, segs=6)
 
 
 def add_recessed_window(bm, cx: float, cy: float, cz: float, span: float, h: float, axis: str, sgn: float):
@@ -356,32 +354,24 @@ def add_recessed_window(bm, cx: float, cy: float, cz: float, span: float, h: flo
         add_box(bm, 5, span - 0.14, h - 0.12, 0.06, cx, cy, cz - sgn * 0.14)
         add_box(bm, 11, span - 0.22, 0.14, 0.12, cx, cy + h * 0.38, cz - sgn * 0.08)
         for cur_side in (-1.0, 1.0):
-            for fold in range(2):
-                fx = cx + cur_side * (span * 0.36 - fold * 0.12)
-                add_box(bm, 12, 0.10, h - 0.18, 0.05, fx, cy, cz - sgn * 0.08)
-        add_box(bm, M_PIL, span + 0.36, 0.12, 0.46, cx, cy + h * 0.5 + 0.05, cz + sgn * 0.15)
-        add_box(bm, M_PIL, span + 0.28, 0.09, 0.28, cx, cy - h * 0.5 - 0.04, cz + sgn * 0.08)
-        add_box(bm, M_PIL, 0.12, h, 0.26, cx - span * 0.5, cy, cz + sgn * 0.04)
-        add_box(bm, M_PIL, 0.12, h, 0.26, cx + span * 0.5, cy, cz + sgn * 0.04)
+            fx = cx + cur_side * (span * 0.34)
+            add_box(bm, 12, 0.16, h - 0.18, 0.05, fx, cy, cz - sgn * 0.08)
+        add_box(bm, M_PIL, span + 0.36, 0.12, 0.44, cx, cy + h * 0.5 + 0.05, cz + sgn * 0.15)
+        add_box(bm, M_PIL, span + 0.28, 0.09, 0.26, cx, cy - h * 0.5 - 0.04, cz + sgn * 0.08)
         add_box(bm, M_SLATE, span, 0.06, 0.08, cx, cy + h * 0.5 - 0.03, cz)
         add_box(bm, M_SLATE, span, 0.06, 0.08, cx, cy - h * 0.5 + 0.03, cz)
         add_box(bm, M_SLATE, 0.06, h, 0.08, cx - span * 0.5 + 0.06, cy, cz)
         add_box(bm, M_SLATE, 0.06, h, 0.08, cx + span * 0.5 - 0.06, cy, cz)
-        add_box(bm, M_SLATE, 0.04, h - 0.08, 0.07, cx - span * 0.22, cy, cz)
         add_box(bm, M_SLATE, 0.05, h - 0.08, 0.07, cx, cy, cz)
-        add_box(bm, M_SLATE, 0.04, h - 0.08, 0.07, cx + span * 0.22, cy, cz)
-        add_box(bm, M_SLATE, span - 0.08, 0.04, 0.07, cx, cy + h * 0.22, cz)
         add_box(bm, M_GLASS, span - 0.12, h - 0.10, 0.03, cx, cy, cz - sgn * 0.02)
     else:
         add_box(bm, 5, 0.06, h - 0.12, span - 0.14, cx - sgn * 0.14, cy, cz)
         add_box(bm, 11, 0.12, 0.14, span - 0.22, cx - sgn * 0.08, cy + h * 0.38, cz)
         for cur_side in (-1.0, 1.0):
-            fz = cz + cur_side * (span * 0.36)
-            add_box(bm, 12, 0.05, h - 0.18, 0.12, cx - sgn * 0.08, cy, fz)
-        add_box(bm, M_PIL, 0.46, 0.12, span + 0.36, cx + sgn * 0.15, cy + h * 0.5 + 0.05, cz)
-        add_box(bm, M_PIL, 0.28, 0.09, span + 0.28, cx + sgn * 0.08, cy - h * 0.5 - 0.04, cz)
-        add_box(bm, M_PIL, 0.26, h, 0.12, cx + sgn * 0.04, cy, cz - span * 0.5)
-        add_box(bm, M_PIL, 0.26, h, 0.12, cx + sgn * 0.04, cy, cz + span * 0.5)
+            fz = cz + cur_side * (span * 0.34)
+            add_box(bm, 12, 0.05, h - 0.18, 0.16, cx - sgn * 0.08, cy, fz)
+        add_box(bm, M_PIL, 0.44, 0.12, span + 0.36, cx + sgn * 0.15, cy + h * 0.5 + 0.05, cz)
+        add_box(bm, M_PIL, 0.26, 0.09, span + 0.28, cx + sgn * 0.08, cy - h * 0.5 - 0.04, cz)
         add_box(bm, M_SLATE, 0.08, 0.06, span, cx, cy + h * 0.5 - 0.03, cz)
         add_box(bm, M_SLATE, 0.08, 0.06, span, cx, cy - h * 0.5 + 0.03, cz)
         add_box(bm, M_SLATE, 0.08, h, 0.06, cx, cy, cz - span * 0.5 + 0.06)
@@ -627,7 +617,7 @@ def build_campus(data: dict, mats):
     ]):
         add_palm_cluster(bm, tx, tz, height=ht, seed=idx + 1)
 
-    finalize_object("Campus_Mesh", bm, mats, campus, Vector())
+    finalize_object("Campus_Mesh", bm, mats, campus, Vector(), bevel_w=0.0)
 
 
 def main():

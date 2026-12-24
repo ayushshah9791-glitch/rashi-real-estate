@@ -22,12 +22,12 @@ export default function ProjectsPage() {
         subtitle="Verified Assam RERA approved residences engineered with structural permanence and generous daylit floor plans."
         backHref="/"
       />
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-14 space-y-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 space-y-8 sm:space-y-12">
         <ArchitecturalReveal variant="scale">
 
         {/* Flagship Shree Tower Bento Feature Card */}
         <div className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[28px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-[0_24px_60px_rgba(17,18,20,0.08)]">
-          <div className="lg:col-span-6 relative min-h-[340px] lg:min-h-[480px] bg-[#111214]">
+          <div className="lg:col-span-6 relative min-h-[240px] sm:min-h-[340px] lg:min-h-[480px] bg-[#111214]">
             <Image
               src="/assets/projects/shree-tower.webp"
               alt="Shree Tower Guwahati"

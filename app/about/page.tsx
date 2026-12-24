@@ -25,7 +25,7 @@ export default function AboutPage() {
       </SubPageMotionHeader>
 
       {/* Header Chapter */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-14 space-y-10 pb-16 border-b-[1px] border-[#111214]/12">
+      <section className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 space-y-8 sm:space-y-10 pb-10 sm:pb-16 border-b-[1px] border-[#111214]/12">
         {/* Mission & Vision Bento Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-[#111214] text-[#F6F3EC] rounded-[24px] border-[1px] border-white/10 p-7 sm:p-9 space-y-3 shadow-[0_18px_46px_rgba(17,18,20,0.16)] transition-transform duration-300 hover:-translate-y-1">
@@ -59,7 +59,7 @@ export default function AboutPage() {
       </section>
 
       {/* Core Pillars */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-10 border-b-[1px] border-[#111214]/12">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8 sm:space-y-10 border-b-[1px] border-[#111214]/12">
         <div className="space-y-2">
           <span className="text-[0.75rem] font-mono uppercase tracking-[0.2em] text-[#6E542B] font-semibold block">
             Core Principles
@@ -90,7 +90,7 @@ export default function AboutPage() {
       </section>
 
       {/* Executive Leadership Board */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 space-y-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 space-y-8 sm:space-y-10">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2">
             <span className="text-[0.75rem] font-mono uppercase tracking-[0.2em] text-[#8D7147] block">

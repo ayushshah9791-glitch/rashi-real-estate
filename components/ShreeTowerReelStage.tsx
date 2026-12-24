@@ -327,7 +327,7 @@ export default function ShreeTowerReelStage({
 
   return (
     <section
-      className="relative w-[100vw] lg:h-[100dvh] overflow-x-clip lg:overflow-hidden bg-[#111214] text-[#FFFFFF] select-none flex flex-col lg:block pb-20 lg:pb-0"
+      className="relative w-[100vw] lg:h-[100dvh] overflow-x-clip lg:overflow-hidden bg-[#111214] text-[#FFFFFF] select-none flex flex-col lg:block pb-6 lg:pb-0"
       aria-label="Shree Tower Real Building, Divided Block 3D Floorplan & Interactive Walk Explorer"
     >
       {/* ============================================================ */}
@@ -337,10 +337,10 @@ export default function ShreeTowerReelStage({
         ref={stageRef}
         className={
           showUnifiedCanvas
-            ? "order-2 lg:order-none relative w-[100%] h-[390px] sm:h-[450px] lg:absolute lg:inset-0 lg:h-[100%] shrink-0"
+            ? "order-2 lg:order-none relative w-[100%] h-[340px] sm:h-[420px] lg:absolute lg:inset-0 lg:h-[100%] shrink-0"
             : viewMode === "exterior"
             ? "order-2 lg:order-none relative w-[100%] h-[235px] sm:h-[325px] lg:absolute lg:inset-0 lg:h-[100%] shrink-0"
-            : "order-2 lg:order-none relative w-[100%] h-[340px] sm:h-[420px] lg:absolute lg:inset-0 lg:h-[100%] shrink-0"
+            : "order-2 lg:order-none relative w-[100%] h-[320px] sm:h-[420px] lg:absolute lg:inset-0 lg:h-[100%] shrink-0"
         }
       >
         {/* PERSISTENT UNIFIED THREE.JS ENGINE (EXTERIOR GLB -> REAL HOUSE.JSON 3D FLOOR -> WALK) */}
@@ -394,8 +394,8 @@ export default function ShreeTowerReelStage({
 
             {/* Exterior Compact Bar (Model / Build / Tour / Arrival Gate) */}
             {unifiedMode === "exterior" && (
-              <div className="pointer-events-auto absolute bottom-3 left-3 lg:bottom-4 lg:left-8 z-30 flex flex-wrap items-center gap-1.5 max-w-2xl">
-                <div className="flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl backdrop-blur-xl">
+              <div className="pointer-events-auto absolute bottom-2.5 left-2.5 right-2.5 lg:right-auto lg:bottom-4 lg:left-8 z-30 flex flex-wrap items-center gap-1.5 max-w-2xl">
+                <div className="flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl lg:backdrop-blur-xl">
                   <button
                     type="button"
                     onClick={() => setOrbitColorMode("model")}
@@ -423,7 +423,7 @@ export default function ShreeTowerReelStage({
                 <button
                   type="button"
                   onClick={() => setOrbitBuildTick((t) => t + 1)}
-                  className="py-[0.42em] px-[0.85em] rounded-full bg-[#111214]/95 backdrop-blur-xl border-[1px] border-white/25 hover:border-[#D4BE98] text-[0.625rem] font-mono text-white flex items-center gap-1 cursor-pointer shadow-lg transition-colors"
+                  className="py-[0.42em] px-[0.85em] rounded-full bg-[#111214]/95 lg:backdrop-blur-xl border-[1px] border-white/25 hover:border-[#D4BE98] text-[0.625rem] font-mono text-white flex items-center gap-1 cursor-pointer shadow-lg transition-colors"
                 >
                   <Hammer className="w-3 h-3 text-[#D4BE98]" />
                   <span>Build</span>
@@ -433,7 +433,7 @@ export default function ShreeTowerReelStage({
                   type="button"
                   onClick={() => setOrbitTourActive((t) => !t)}
                   aria-pressed={orbitTourActive}
-                  className={`py-[0.42em] px-[0.85em] rounded-full border-[1px] text-[0.625rem] font-mono flex items-center gap-1 cursor-pointer shadow-lg backdrop-blur-xl transition-colors ${
+                  className={`py-[0.42em] px-[0.85em] rounded-full border-[1px] text-[0.625rem] font-mono flex items-center gap-1 cursor-pointer shadow-lg lg:backdrop-blur-xl transition-colors ${
                     orbitTourActive
                       ? "bg-[#D9C7A3] border-[#D9C7A3] text-[#111214] font-bold"
                       : "bg-[#111214]/95 border-white/25 text-white hover:border-[#D4BE98]"
@@ -447,7 +447,7 @@ export default function ShreeTowerReelStage({
                   type="button"
                   onClick={() => setOrbitCameraFocus((f) => (f === "arrival" ? "tower" : "arrival"))}
                   aria-pressed={orbitCameraFocus === "arrival"}
-                  className={`py-[0.42em] px-[0.85em] rounded-full border-[1px] text-[0.625rem] font-mono flex items-center gap-1 cursor-pointer shadow-lg backdrop-blur-xl transition-colors ${
+                  className={`py-[0.42em] px-[0.85em] rounded-full border-[1px] text-[0.625rem] font-mono flex items-center gap-1 cursor-pointer shadow-lg lg:backdrop-blur-xl transition-colors ${
                     orbitCameraFocus === "arrival"
                       ? "bg-[#D9C7A3] border-[#D9C7A3] text-[#111214] font-bold"
                       : "bg-[#111214]/95 border-white/25 text-white hover:border-[#D4BE98]"
@@ -495,7 +495,7 @@ export default function ShreeTowerReelStage({
         {show3DEngine && (
           <div className={`${showUnifiedCanvas ? "pointer-events-none lg:absolute lg:inset-0" : "relative w-[100%] h-[100%] flex flex-col lg:block"}`}>
             {viewMode === "floorplan" && (
-              <div className="pointer-events-auto relative z-30 mt-2 mb-1 self-center lg:mt-0 lg:mb-0 lg:absolute lg:top-[142px] lg:left-8 inline-flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl backdrop-blur-xl">
+              <div className="pointer-events-auto relative z-30 mt-2 mb-1 self-center lg:mt-0 lg:mb-0 lg:absolute lg:top-[142px] lg:left-8 inline-flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl lg:backdrop-blur-xl">
                 <button
                   type="button"
                   onClick={() => setFloorDisplayMode("unified")}
@@ -711,13 +711,13 @@ export default function ShreeTowerReelStage({
           ) : viewMode !== "exterior" ? (
             <button
               onClick={() => transitionToView("exterior")}
-              className="py-[0.5em] px-[1.15em] rounded-full bg-[#111214]/95 border-[1px] border-white/25 hover:border-[#D4BE98] text-xs font-jost tracking-wide text-[#FFFFFF] flex items-center gap-2 cursor-pointer shadow-lg backdrop-blur-xl transition-colors"
+              className="py-[0.5em] px-[1.15em] rounded-full bg-[#111214]/95 border-[1px] border-white/25 hover:border-[#D4BE98] text-xs font-jost tracking-wide text-[#FFFFFF] flex items-center gap-2 cursor-pointer shadow-lg lg:backdrop-blur-xl transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#D4BE98]" />
               <span>Back to tower</span>
             </button>
           ) : (
-            <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 whitespace-nowrap backdrop-blur-xl shadow-xl">
+            <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 whitespace-nowrap lg:backdrop-blur-xl shadow-xl">
               <button
                 type="button"
                 onClick={() => {
@@ -775,7 +775,7 @@ export default function ShreeTowerReelStage({
           )}
 
           {/* Wing Divider (Block A 56 Units vs Block B 36 Units) */}
-          <div className="flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 backdrop-blur-xl shadow-xl">
+          <div className="flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 lg:backdrop-blur-xl shadow-xl">
             {(["Block A", "Block B"] as BlockId[]).map((blk) => (
               <button
                 key={blk}
@@ -795,7 +795,7 @@ export default function ShreeTowerReelStage({
         </div>
 
         {/* Top-Center: 3-Stage Switcher (Guaranteed Single-Row on Desktop) */}
-        <div className="pointer-events-auto flex flex-wrap xl:flex-nowrap items-center justify-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-2xl whitespace-nowrap backdrop-blur-xl">
+        <div className="pointer-events-auto flex flex-wrap xl:flex-nowrap items-center justify-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-2xl whitespace-nowrap lg:backdrop-blur-xl">
           <button
             onClick={() => {
               transitionToView("exterior");
@@ -888,7 +888,7 @@ export default function ShreeTowerReelStage({
         <div className="pointer-events-auto flex items-center gap-2 self-end lg:self-auto shrink-0 whitespace-nowrap">
           <button
             onClick={() => setUnitMeasure((m) => (m === "ft2" ? "m2" : "ft2"))}
-            className="py-[0.45em] px-[0.95em] rounded-full border-[1px] border-white/25 bg-[#111214]/95 backdrop-blur-xl text-[0.6875rem] font-mono text-white hover:border-white cursor-pointer whitespace-nowrap shrink-0"
+            className="py-[0.45em] px-[0.95em] rounded-full border-[1px] border-white/25 bg-[#111214]/95 lg:backdrop-blur-xl text-[0.6875rem] font-mono text-white hover:border-white cursor-pointer whitespace-nowrap shrink-0"
           >
             <span className={unitMeasure === "ft2" ? "font-bold text-[#ecd987]" : "opacity-50"}>FT²</span>
             <span className="mx-1 opacity-30">/</span>

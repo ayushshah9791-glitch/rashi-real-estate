@@ -76,7 +76,7 @@ export default function AmenitiesPage() {
         </div>
       </SubPageMotionHeader>
 
-      <div className="w-[100%] max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-14 space-y-20">
+      <div className="w-[100%] max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 space-y-12 sm:space-y-20">
         {/* Three Signature Campus Spaces */}
         <section className="space-y-8">
           <ArchitecturalReveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b-[1px] border-[#111214]/12 pb-6">
@@ -93,7 +93,7 @@ export default function AmenitiesPage() {
             </p>
           </ArchitecturalReveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {campusHighlights.map((item, idx) => {
               const Icon = item.icon;
               return (

@@ -113,8 +113,8 @@ export default function FloorUnitChoiceExplorer({
         </div>
 
         {/* High-Contrast Architectural Framing */}
-        <div className="relative rounded-[24px] overflow-hidden bg-[#111214] border-[1px] border-[#111214]/15 shadow-[0_18px_48px_rgba(17,18,20,0.14)] group">
-          <div className="relative w-[100%] h-[360px] sm:h-[520px] bg-[#111214]">
+        <div className="relative rounded-[20px] sm:rounded-[24px] overflow-hidden bg-[#111214] border-[1px] border-[#111214]/15 shadow-[0_18px_48px_rgba(17,18,20,0.14)] group">
+          <div className="relative w-[100%] h-[240px] sm:h-[440px] lg:h-[520px] bg-[#111214]">
             <Image
               src={activePlanImg}
               alt={`${selectedBlock} ${planViewMode.toUpperCase()} Floor Plan`}
@@ -207,7 +207,7 @@ export default function FloorUnitChoiceExplorer({
           </div>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 gap-4 sm:gap-6">
           <AnimatePresence mode="popLayout">
             {filteredUnits.map((unit) => {
               const unitIdentifier = `${unit.block} / ${unit.id} - ${unit.bhk} (${unit.sbuaSqFt.toLocaleString()} Sq. Ft.)`;
@@ -219,7 +219,7 @@ export default function FloorUnitChoiceExplorer({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.25 }}
-                  className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[24px] p-6 sm:p-7 flex flex-col justify-between hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_12px_32px_rgba(17,18,20,0.06)] group"
+                  className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[20px] sm:rounded-[24px] p-4 sm:p-7 flex flex-col justify-between hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_12px_32px_rgba(17,18,20,0.06)] group"
                 >
                   <div className="space-y-5">
                     <div className="flex items-start justify-between border-b-[1px] border-[#111214]/10 pb-4">

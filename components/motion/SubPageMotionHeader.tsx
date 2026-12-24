@@ -81,7 +81,7 @@ export default function SubPageMotionHeader({
   return (
     <section
       ref={headerRef}
-      className={`relative w-[100%] overflow-hidden pt-28 pb-16 sm:pt-32 sm:pb-20 border-b-[1px] ${
+      className={`relative w-[100%] overflow-hidden pt-24 pb-10 sm:pt-32 sm:pb-20 border-b-[1px] ${
         dark
           ? "bg-[#111214] text-[#F6F3EC] border-[#D4BE98]/20"
           : "bg-[#EBE6DC] text-[#111214] border-[#111214]/15"
@@ -104,10 +104,10 @@ export default function SubPageMotionHeader({
       </div>
       <div
         aria-hidden="true"
-        className="arch-contour-drift pointer-events-none absolute -top-24 -right-24 w-[42vw] h-[42vw] max-w-[520px] max-h-[520px] rounded-full border-[1px] border-[#B59461]/20"
+        className="hidden sm:block arch-contour-drift pointer-events-none absolute -top-24 -right-24 w-[42vw] h-[42vw] max-w-[520px] max-h-[520px] rounded-full border-[1px] border-[#B59461]/20"
       />
 
-      <div className="relative z-10 w-[100%] max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="relative z-10 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
         {backHref && (
           <Link
             href={backHref}
@@ -130,20 +130,20 @@ export default function SubPageMotionHeader({
           {eyebrow}
         </p>
 
-        <h1 className="subpage-hero-stagger mt-3 max-w-4xl font-sans font-light text-[2.25rem] sm:text-[3.25rem] lg:text-[4rem] leading-[1.06] tracking-[-0.025em]">
+        <h1 className="subpage-hero-stagger mt-2.5 sm:mt-3 max-w-4xl font-sans font-light text-[1.875rem] sm:text-[3.25rem] lg:text-[4rem] leading-[1.08] tracking-[-0.025em]">
           {title}
         </h1>
 
         <div
           aria-hidden="true"
-          className={`subpage-hairline origin-left mt-6 h-[1px] w-24 ${
+          className={`subpage-hairline origin-left mt-4 sm:mt-6 h-[1px] w-20 sm:w-24 ${
             dark ? "bg-[#D4BE98]" : "bg-[#B59461]"
           }`}
         />
 
         {subtitle && (
           <p
-            className={`subpage-hero-stagger mt-5 max-w-2xl text-[1rem] sm:text-[1.0625rem] leading-relaxed ${
+            className={`subpage-hero-stagger mt-3.5 sm:mt-5 max-w-2xl text-[0.9375rem] sm:text-[1.0625rem] leading-relaxed ${
               dark ? "text-[#F6F3EC]/80" : "text-[#5A5D64]"
             }`}
           >
@@ -151,7 +151,7 @@ export default function SubPageMotionHeader({
           </p>
         )}
 
-        {children && <div className="subpage-hero-stagger mt-8">{children}</div>}
+        {children && <div className="subpage-hero-stagger mt-5 sm:mt-8">{children}</div>}
       </div>
     </section>
   );

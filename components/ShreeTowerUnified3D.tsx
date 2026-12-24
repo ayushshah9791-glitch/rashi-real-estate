@@ -1552,7 +1552,7 @@ export default function ShreeTowerUnified3D({
       {mode === "walk" && (
         <>
           {/* Live Room Status Pill (top-left inside canvas on mobile, top-center on desktop) */}
-          <div className="pointer-events-none absolute top-3 left-3 lg:top-[146px] lg:left-1/2 lg:-translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111214]/90 border-[1px] border-white/20 backdrop-blur-xl shadow-xl max-w-[60%] lg:max-w-none">
+          <div className="pointer-events-none absolute top-3 left-3 lg:top-[146px] lg:left-1/2 lg:-translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111214]/92 border-[1px] border-white/20 lg:backdrop-blur-xl shadow-xl max-w-[60%] lg:max-w-none">
             <span className="w-2 h-2 rounded-full bg-[#D4B483] shrink-0" />
             <span className="text-[0.6875rem] sm:text-xs font-semibold text-white truncate">{walkRoomTitle}</span>
             <span className="text-[0.625rem] sm:text-[0.6875rem] font-mono text-[#D4B483] shrink-0">{walkRoomDims}</span>
@@ -1566,7 +1566,7 @@ export default function ShreeTowerUnified3D({
           )}
 
           {/* Top-Right Live CAD Minimap (clears desktop Floor L1..L6 rail at lg:right-24) */}
-          <div className="pointer-events-none absolute top-3 right-3 lg:top-[152px] lg:right-24 z-20 w-[5.75rem] sm:w-[7.25rem] lg:w-[8.25rem] rounded-[12px] border-[1px] border-white/20 bg-[#111214]/88 backdrop-blur-xl p-1.5 sm:p-2 shadow-2xl">
+          <div className="pointer-events-none absolute top-3 right-3 lg:top-[152px] lg:right-24 z-20 w-[5.75rem] sm:w-[7.25rem] lg:w-[8.25rem] rounded-[12px] border-[1px] border-white/20 bg-[#111214]/92 lg:backdrop-blur-xl p-1.5 sm:p-2 shadow-2xl">
             <svg viewBox={minimapPaths.viewBox} className="w-[100%] h-auto block">
               <path
                 d={minimapPaths.d}
@@ -1648,7 +1648,7 @@ export default function ShreeTowerUnified3D({
                 e.stopPropagation();
                 handleJoystickPointer("up", e);
               }}
-              className="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-full border-[1px] border-white/30 bg-[#111214]/78 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center relative touch-none"
+              className="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-full border-[1px] border-white/30 bg-[#111214]/85 lg:backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center relative touch-none"
             >
               <div
                 ref={joystickKnobRef}

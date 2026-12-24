@@ -76,8 +76,8 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isSolidAlabaster
-            ? "bg-[#F6F3EC]/95 backdrop-blur-2xl border-b-[1px] border-[#111214]/[0.12] py-3 shadow-[0_6px_28px_rgba(17,18,20,0.08)]"
-            : "bg-[#111214]/90 backdrop-blur-xl border-b-[1px] border-white/[0.12] py-3.5 sm:py-4 shadow-[0_8px_28px_rgba(0,0,0,0.28)]"
+            ? "bg-[#F6F3EC]/98 lg:bg-[#F6F3EC]/95 lg:backdrop-blur-2xl border-b-[1px] border-[#111214]/[0.12] py-2.5 sm:py-3 shadow-[0_6px_28px_rgba(17,18,20,0.08)]"
+            : "bg-[#111214]/95 lg:bg-[#111214]/90 lg:backdrop-blur-xl border-b-[1px] border-white/[0.12] py-3 sm:py-4 shadow-[0_8px_28px_rgba(0,0,0,0.28)]"
         }`}
       >
         <div className="w-[94%] max-w-[90rem] mx-auto flex items-center justify-between gap-3 sm:gap-4">

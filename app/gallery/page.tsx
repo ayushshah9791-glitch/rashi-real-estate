@@ -180,7 +180,7 @@ export default function GalleryPage() {
         </div>
       </SubPageMotionHeader>
 
-      <div className="w-[100%] max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-12 space-y-10">
+      <div className="w-[100%] max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-8 sm:pt-12 space-y-6 sm:space-y-10">
         {/* Filter Capsule Rail */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b-[1px] border-[#111214]/12 pb-6">
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter gallery by category">
@@ -211,7 +211,7 @@ export default function GalleryPage() {
         </div>
 
         {/* Responsive Masonry-Inspired Editorial Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {filtered.map((item, idx) => (
             <ArchitecturalReveal key={item.id} delayIndex={idx % 6} variant="scale">
               <button
@@ -219,7 +219,7 @@ export default function GalleryPage() {
                 onClick={() => setLightbox(item)}
                 className="group w-[100%] bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[22px] overflow-hidden text-left shadow-[0_12px_32px_rgba(17,18,20,0.06)] hover:border-[#B59461] transition-all cursor-pointer"
               >
-                <div className="relative w-[100%] h-[240px] bg-[#111214] overflow-hidden">
+                <div className="relative w-[100%] h-[200px] sm:h-[240px] bg-[#111214] overflow-hidden">
                   <Image
                     src={item.src}
                     alt={item.title}

@@ -37,7 +37,7 @@ export default function EmeraldScrollBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="hidden lg:block pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
       <div
         className="absolute inset-0 opacity-[0.03]"
