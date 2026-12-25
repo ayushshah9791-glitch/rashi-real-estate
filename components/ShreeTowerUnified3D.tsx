@@ -316,31 +316,43 @@ export default function ShreeTowerUnified3D({
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
+    let envRT: THREE.WebGLRenderTarget | null = null;
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      setSceneError(true);
+      setSceneReady(true);
+    };
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost);
+
     const scene = new THREE.Scene();
 
-    // Fast 8ms procedural sky-warm PMREM environment map (zero 1K HDR download delay!)
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envScene = new THREE.Scene();
-    const envSky = new THREE.Mesh(
-      new THREE.SphereGeometry(20, 16, 12),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        vertexShader: `varying vec3 vP; void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-        fragmentShader: `varying vec3 vP; void main(){
-          float h = normalize(vP).y;
-          vec3 sky = mix(vec3(0.96,0.90,0.80), vec3(0.56,0.74,0.90), smoothstep(0.0,0.85,h));
-          vec3 gnd = vec3(0.54,0.49,0.42);
-          gl_FragColor = vec4(mix(gnd, sky, smoothstep(-0.15,0.15,h)), 1.0);
-        }`,
-      })
-    );
-    envScene.add(envSky);
-    const envRT = pmrem.fromScene(envScene, 0.04);
-    scene.environment = envRT.texture;
-    scene.environmentIntensity = isMobile ? 0.38 : 0.56;
-    pmrem.dispose();
-    (envSky.geometry as THREE.BufferGeometry).dispose();
-    (envSky.material as THREE.Material).dispose();
+    // Fast 8ms procedural sky-warm PMREM environment map (guarded for budget mobile WebGL)
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      const envSky = new THREE.Mesh(
+        new THREE.SphereGeometry(20, 16, 12),
+        new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          vertexShader: `varying vec3 vP; void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+          fragmentShader: `varying vec3 vP; void main(){
+            float h = normalize(vP).y;
+            vec3 sky = mix(vec3(0.96,0.90,0.80), vec3(0.56,0.74,0.90), smoothstep(0.0,0.85,h));
+            vec3 gnd = vec3(0.54,0.49,0.42);
+            gl_FragColor = vec4(mix(gnd, sky, smoothstep(-0.15,0.15,h)), 1.0);
+          }`,
+        })
+      );
+      envScene.add(envSky);
+      envRT = pmrem.fromScene(envScene, 0.04);
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = isMobile ? 0.38 : 0.56;
+      pmrem.dispose();
+      (envSky.geometry as THREE.BufferGeometry).dispose();
+      (envSky.material as THREE.Material).dispose();
+    } catch {
+      envRT = null;
+    }
 
     // Sky Dome (Active cleanly in Exterior & Walk courtyard backdrop; studio background in Floorplan)
     const skyUniforms = {
@@ -1907,6 +1919,7 @@ export default function ShreeTowerUnified3D({
       if (rafId) cancelAnimationFrame(rafId);
       if (toastTimer) window.clearTimeout(toastTimer);
       resizeObserver?.disconnect();
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       window.removeEventListener("resize", onResize);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
@@ -1918,7 +1931,7 @@ export default function ShreeTowerUnified3D({
       window.removeEventListener("keyup", onKeyUp);
       controls.dispose();
       dracoLoader.dispose();
-      envRT.dispose();
+      envRT?.dispose();
       signTex.dispose();
       composer?.dispose();
       instancedOrbs.dispose();

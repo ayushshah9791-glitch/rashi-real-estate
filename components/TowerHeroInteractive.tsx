@@ -118,7 +118,7 @@ function buildSideBySideFloorGeometry(): FloorLightGeometry[] {
       hitPoints,
       windows,
       pointerStart: [aLX, pY],
-      pointerEnd: [aLX - 3.6, pY],
+      pointerEnd: [aLX + 2.4, pY - 2.6],
       centroid: [41.0, lerp(aCT, aCB, tMid)],
     });
   });
@@ -170,7 +170,7 @@ function buildSideBySideFloorGeometry(): FloorLightGeometry[] {
       hitPoints,
       windows,
       pointerStart: [bRX, pY],
-      pointerEnd: [bRX + 3.6, pY],
+      pointerEnd: [bRX - 2.4, pY - 2.6],
       centroid: [74.0, lerp(bCT, bRB, tMid)],
     });
   });
@@ -312,63 +312,53 @@ export default function TowerHeroInteractive({
             draggable={false}
           />
 
-          {/* LAYER 1: Active Floor Clipped Warm Window-Light Illumination from Pixel-Locked Night Buffer */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-300"
-            style={{
-              opacity: hoveredTarget ? 0.96 : 0.72,
-              clipPath: `polygon(${activeGeom.hitPoints
-                .map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`)
-                .join(", ")})`,
-            }}
-          >
-            <img
-              src="/assets/reel/shree-tower-sides-night.webp"
-              alt=""
-              className="w-[100%] h-[100%] object-cover select-none"
-              style={{
-                filter: "brightness(1.34) contrast(1.08) saturate(1.28)",
-              }}
-              draggable={false}
-            />
-          </div>
-
-          {/* LAYER 2: Window & Glass-Balcony Only Tungsten Radial Glows + Hairline Floor Tag */}
+          {/* LAYER 1 & 2: Window & Glass-Balcony Aperture Lights ONLY (Concrete Piers & Fins Untouched!) */}
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             className="absolute inset-0 w-[100%] h-[100%] z-10"
-            aria-label="Hover either tower to illuminate floor windows and inspect units"
+            aria-label="Hover either tower to turn on apartment window lights and inspect units"
           >
             <defs>
               <radialGradient id="windowTungstenBulb" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#FFF7DC" stopOpacity="0.92" />
-                <stop offset="38%" stopColor="#FFD98A" stopOpacity="0.68" />
-                <stop offset="72%" stopColor="#F0AE4A" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="#F0AE4A" stopOpacity="0" />
+                <stop offset="0%" stopColor="#FFFBEF" stopOpacity="0.96" />
+                <stop offset="32%" stopColor="#FFE094" stopOpacity="0.82" />
+                <stop offset="68%" stopColor="#F5B44D" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#F5B44D" stopOpacity="0" />
               </radialGradient>
-              <filter id="windowBloomSoft" x="-60%" y="-60%" width="220%" height="220%">
-                <feGaussianBlur stdDeviation="0.55" />
+              <linearGradient id="windowPaneWarm" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#FFF6D6" stopOpacity="0.92" />
+                <stop offset="55%" stopColor="#FFD27A" stopOpacity="0.72" />
+                <stop offset="100%" stopColor="#E69A38" stopOpacity="0.28" />
+              </linearGradient>
+              <filter id="windowBloomSoft" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="0.42" />
               </filter>
             </defs>
 
-            {/* Warm Tungsten Window & Balcony Light Ellipses ONLY at Glass Bays (Zero Smudge on Concrete Fins) */}
-            <g
-              style={{ mixBlendMode: "screen" }}
-              filter="url(#windowBloomSoft)"
-              className="pointer-events-none"
-            >
+            {/* Illuminated Interior Glass Panes + Soft Halo ONLY Inside Window Bays */}
+            <g style={{ mixBlendMode: "screen" }} className="pointer-events-none">
               {activeGeom.windows.map((win, idx) => (
-                <ellipse
-                  key={`${activeGeom.block}-${activeGeom.floorNum}-w${idx}`}
-                  cx={win.cx}
-                  cy={win.cy}
-                  rx={win.rx}
-                  ry={win.ry}
-                  fill="url(#windowTungstenBulb)"
-                  opacity={hoveredTarget ? 0.92 : 0.65}
-                />
+                <g key={`${activeGeom.block}-${activeGeom.floorNum}-w${idx}`}>
+                  <ellipse
+                    cx={win.cx}
+                    cy={win.cy}
+                    rx={win.rx * 1.12}
+                    ry={win.ry * 1.05}
+                    fill="url(#windowTungstenBulb)"
+                    filter="url(#windowBloomSoft)"
+                    opacity={hoveredTarget ? 0.96 : 0.72}
+                  />
+                  <rect
+                    x={win.cx - win.rx * 0.56}
+                    y={win.cy - win.ry * 0.68}
+                    width={win.rx * 1.12}
+                    height={win.ry * 1.36}
+                    rx={0.22}
+                    fill="url(#windowPaneWarm)"
+                    opacity={hoveredTarget ? 0.88 : 0.58}
+                  />
+                </g>
               ))}
             </g>
 
@@ -391,17 +381,17 @@ export default function TowerHeroInteractive({
               <text
                 x={
                   activeBlock === "Block A"
-                    ? activeGeom.pointerEnd[0] - 0.7
-                    : activeGeom.pointerEnd[0] + 0.7
+                    ? activeGeom.pointerEnd[0] + 0.5
+                    : activeGeom.pointerEnd[0] - 0.5
                 }
-                y={activeGeom.pointerEnd[1] + 0.65}
-                textAnchor={activeBlock === "Block A" ? "end" : "start"}
+                y={activeGeom.pointerEnd[1] + 0.55}
+                textAnchor={activeBlock === "Block A" ? "start" : "end"}
                 fill="#FFFFFF"
-                fontSize="2.1"
-                fontWeight="300"
+                fontSize="2.0"
+                fontWeight="400"
                 fontFamily="var(--font-sans), sans-serif"
                 letterSpacing="0.06em"
-                style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.85))" }}
+                style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.9))" }}
               >
                 0{activeFloor} · {activeBlock === "Block A" ? "BLK A" : "BLK B"}
               </text>

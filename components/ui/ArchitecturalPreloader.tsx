@@ -42,15 +42,29 @@ export default function ArchitecturalPreloader() {
         <motion.div
           role="status"
           aria-label="Loading Rashi Real Estate Shree Tower"
-          initial={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: "-3%" }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[140] w-[100vw] h-[100dvh] bg-[#F6F3EC] text-[#111214] flex flex-col items-center justify-center select-none overflow-hidden"
+          initial={{ clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }}
+          exit={{ clipPath: "inset(0% 0% 100% 0%)", opacity: 1 }}
+          transition={{ duration: 0.78, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-[140] w-[100vw] h-[100dvh] bg-[#FFFFFF] text-[#1D1D1F] flex flex-col items-center justify-center select-none overflow-hidden will-change-[clip-path]"
         >
-          {/* Option 1: Warm Ivory 3D Rise Architectural Logo Video (matched #F6F3EC studio) */}
-          <div className="relative w-[92%] md:w-[58%] lg:w-[44%] flex flex-col items-center justify-center">
+          {/* Seamless #FFFFFF Studio Film Reveal (clips outer slight ivory directly to #FFFFFF) */}
+          <motion.div
+            initial={{ scale: 0.96, y: 10, opacity: 0.94 }}
+            animate={{ scale: 1.03, y: 0, opacity: 1 }}
+            exit={{ y: "-6vh", scale: 0.98, opacity: 0.85 }}
+            transition={{ duration: reducedMotion ? 0.2 : 2.35, ease: [0.22, 1, 0.36, 1] }}
+            className="relative w-[92%] md:w-[58%] lg:w-[46%] flex flex-col items-center justify-center will-change-transform"
+          >
             {!reducedMotion && !videoFailed ? (
-              <div className="relative w-[100%] aspect-video overflow-hidden flex items-center justify-center">
+              <div
+                className="relative w-[100%] aspect-video overflow-hidden flex items-center justify-center bg-[#FFFFFF]"
+                style={{
+                  maskImage:
+                    "radial-gradient(ellipse 82% 76% at 50% 50%, #000 54%, transparent 100%)",
+                  WebkitMaskImage:
+                    "radial-gradient(ellipse 82% 76% at 50% 50%, #000 54%, transparent 100%)",
+                }}
+              >
                 <video
                   ref={videoRef}
                   src="/assets/branding/rashi-logo-intro.mp4"
@@ -58,9 +72,10 @@ export default function ArchitecturalPreloader() {
                   muted
                   playsInline
                   preload="auto"
-                  onEnded={() => window.setTimeout(dismiss, 180)}
+                  onEnded={() => window.setTimeout(dismiss, 140)}
                   onError={() => setVideoFailed(true)}
-                  className="w-[100%] h-[100%] object-contain"
+                  className="w-[100%] h-[100%] object-contain mix-blend-multiply"
+                  style={{ filter: "brightness(1.022) contrast(1.02)" }}
                 />
               </div>
             ) : (
@@ -78,39 +93,26 @@ export default function ArchitecturalPreloader() {
               </motion.div>
             )}
 
-            {/* Subtle champagne progress line + property location cue */}
-            <div className="w-[45%] sm:w-[32%] flex flex-col items-center gap-[0.625rem] mt-[0.5rem]">
-              <div className="w-[100%] h-[2px] bg-[#111214]/10 overflow-hidden rounded-[999px]">
+            {/* Minimal hairline progress bar + property caption (No Skip button) */}
+            <div className="w-[42%] sm:w-[28%] flex flex-col items-center gap-[0.65rem] mt-[0.5rem]">
+              <div className="w-[100%] h-[1.5px] bg-[#1D1D1F]/10 overflow-hidden rounded-[999px]">
                 <motion.div
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
-                  transition={{ duration: reducedMotion ? 0.2 : 2.35, ease: [0.22, 1, 0.36, 1] }}
-                  className="origin-left w-[100%] h-[100%] bg-[#F06024]"
+                  transition={{ duration: reducedMotion ? 0.2 : 2.25, ease: [0.22, 1, 0.36, 1] }}
+                  className="origin-left w-[100%] h-[100%] bg-[#B59461]"
                 />
               </div>
               <motion.p
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="text-[0.6875rem] font-mono uppercase tracking-[0.24em] text-[#5A5D64] text-center"
+                transition={{ duration: 0.45, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                className="text-[0.6875rem] font-mono uppercase tracking-[0.24em] text-[#6E6E73] text-center"
               >
                 Shree Tower · Odalbakra, Guwahati
               </motion.p>
             </div>
-          </div>
-
-          {/* Interactive Skip Pill for Immediate Entry */}
-          <motion.button
-            type="button"
-            onClick={dismiss}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.35 }}
-            aria-label="Skip architectural intro animation"
-            className="mt-[1.75rem] rounded-[999px] border-[1px] border-[#111214]/15 bg-white/75 hover:bg-[#F06024] hover:border-[#F06024] hover:text-white text-[#111214] text-[0.75rem] font-mono uppercase tracking-[0.18em] py-[0.55em] px-[1.35em] shadow-[0_10px_28px_rgba(17,18,20,0.08)] backdrop-blur-md transition-colors duration-200 cursor-pointer"
-          >
-            Skip Intro →
-          </motion.button>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>

@@ -1,39 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { siteData } from "@/lib/data";
 import {
-  Check,
-  Copy,
-  MessageCircle,
   Quote,
-  Share2,
   ShieldCheck,
   Star,
   ArrowUpRight,
 } from "lucide-react";
 
-const SHARE_URL = "https://rashi-real-estate.vercel.app";
-
 export default function SocialProofSection() {
-  const [copied, setCopied] = useState(false);
   const { brand, testimonials } = siteData;
-
-  const handleCopyShareLink = async () => {
-    try {
-      await navigator.clipboard.writeText(SHARE_URL);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
-    `Explore Shree Tower by Rashi Real Estate (Odalbakra, Guwahati • RERA Approved 2 & 3 BHK):\n${SHARE_URL}`
-  )}`;
 
   return (
     <section
@@ -100,76 +78,6 @@ export default function SocialProofSection() {
               </div>
             </article>
           ))}
-        </div>
-
-        {/* Shareable Link Preview Banner (Live WhatsApp / Social Link Preview Card) */}
-        <div className="rounded-[22px] bg-[#0B0B0D] text-[#F5F5F7] border-[1px] border-[#D4BE98]/30 overflow-hidden shadow-[0_22px_58px_rgba(0,0,0,0.22)] grid grid-cols-1 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-5 relative w-[100%] aspect-[1200/630] bg-[#0D0E12] border-b-[1px] lg:border-b-0 lg:border-r-[1px] border-white/10">
-            <Image
-              src="/assets/og-shree-tower.jpg"
-              alt="Shree Tower social share link preview banner"
-              fill
-              sizes="(max-width: 1024px) 100vw, 42vw"
-              className="object-cover"
-            />
-          </div>
-
-          <div className="lg:col-span-7 p-5 sm:p-8 lg:p-10 space-y-4">
-            <div className="inline-flex items-center gap-2 text-[0.6875rem] font-mono uppercase tracking-[0.2em] text-[#D4BE98]">
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Official Business Share Banner</span>
-            </div>
-
-            <div className="space-y-1.5">
-              <h3 className="font-serif text-[1.5rem] sm:text-[2rem] text-[#FFFFFF] leading-tight">
-                {brand.company_name} — Shree Tower, Guwahati
-              </h3>
-              <p className="text-[0.875rem] text-[#F6F3EC]/80 leading-relaxed max-w-2xl">
-                Share this link directly on WhatsApp, Instagram, or Facebook — the architectural photo of Shree Tower and RERA-approved project overview appear automatically.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={handleCopyShareLink}
-                className="rounded-full bg-[#FFFFFF] text-[#111214] hover:bg-[#EBE6DC] py-[0.62em] px-[1.35em] text-[0.75rem] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? "Link Copied!" : "Copy Share Link"}</span>
-              </button>
-
-              <a
-                href={whatsappShareHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full bg-[#D4BE98] text-[#111214] hover:bg-[#E5D2AA] py-[0.62em] px-[1.35em] text-[0.75rem] font-semibold inline-flex items-center gap-2 transition-colors"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-                <span>Share on WhatsApp</span>
-              </a>
-
-              <a
-                href={brand.social_links.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full border-[1px] border-white/25 hover:border-[#D4BE98] text-[#F6F3EC] py-[0.58em] px-[1.15em] text-[0.75rem] font-mono inline-flex items-center gap-1.5 transition-colors"
-              >
-                <span>Instagram</span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#D4BE98]" />
-              </a>
-
-              <a
-                href={brand.social_links.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full border-[1px] border-white/25 hover:border-[#D4BE98] text-[#F6F3EC] py-[0.58em] px-[1.15em] text-[0.75rem] font-mono inline-flex items-center gap-1.5 transition-colors"
-              >
-                <span>Facebook</span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#D4BE98]" />
-              </a>
-            </div>
-          </div>
         </div>
       </div>
     </section>

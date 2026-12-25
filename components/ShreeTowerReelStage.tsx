@@ -51,8 +51,35 @@ import { siteData } from "@/lib/data";
 
 const ShreeTowerUnified3D = dynamic(
   () => import("@/components/ShreeTowerUnified3D"),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-[100%] h-[100%] bg-[#0B0B0D] flex items-center justify-center text-[#D4BE98] text-[0.75rem] font-mono uppercase tracking-[0.2em]">
+        Initializing Shree Tower 3D…
+      </div>
+    ),
+  }
 );
+
+class WebGL3DErrorBoundary extends React.Component<
+  { children: React.ReactNode; onFallback: () => void },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode; onFallback: () => void }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch() {
+    this.props.onFallback();
+  }
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
 
 export type StageViewMode =
   | "exterior"
@@ -346,51 +373,58 @@ export default function ShreeTowerReelStage({
         {/* PERSISTENT UNIFIED THREE.JS ENGINE (EXTERIOR GLB -> REAL HOUSE.JSON 3D FLOOR -> WALK) */}
         {showUnifiedCanvas && (
           <div className="relative w-[100%] h-[100%]">
-            <ShreeTowerUnified3D
-              mode={unifiedMode}
-              selectedBlock={selectedBlock}
-              selectedFloor={selectedFloor}
-              selectedUnitId={selectedUnitId}
-              selectedRoomId={selectedRoomId}
-              colorMode={orbitColorMode}
-              cameraFocus={orbitCameraFocus}
-              sunRatio={sunRatio}
-              zoomLevel={zoomLevel}
-              autoOrbit={autoOrbit}
-              tourActive={orbitTourActive}
-              buildSignal={orbitBuildTick}
-              resetSignal={resetTick}
-              onStopTour={() => setOrbitTourActive(false)}
-              onHoverFloor={(_blk, flr) => {
-                setHoveredExteriorLevel(flr ? (flr as ExteriorLevelId) : null);
+            <WebGL3DErrorBoundary
+              onFallback={() => {
+                setExteriorRenderMode("photo");
+                setViewMode("exterior");
               }}
-              onSelectFloorCutaway={(blk, flr) => {
-                if (blk !== selectedBlock) handleSelectBlock(blk);
-                setSelectedFloor(flr);
-                setOrbitCameraFocus("tower");
-                setFloorDisplayMode("unified");
-                setViewMode("floorplan");
-              }}
-              onHoverRoom={setHoveredRoomInfo}
-              onSelectRoom={(unit, room, enterWalk) => {
-                setSelectedUnitId(unit.id);
-                setSelectedRoomId(room.id);
-                if (enterWalk) {
-                  setViewMode("firstPersonRoom");
-                }
-              }}
-              onWalkLocationChange={(unitId, roomId) => {
-                setSelectedUnitId(unitId);
-                setSelectedRoomId(roomId);
-              }}
-              onModeChange={(nextM) => {
-                if (nextM === "walk") setViewMode("firstPersonRoom");
-                else if (nextM === "floorplan") {
+            >
+              <ShreeTowerUnified3D
+                mode={unifiedMode}
+                selectedBlock={selectedBlock}
+                selectedFloor={selectedFloor}
+                selectedUnitId={selectedUnitId}
+                selectedRoomId={selectedRoomId}
+                colorMode={orbitColorMode}
+                cameraFocus={orbitCameraFocus}
+                sunRatio={sunRatio}
+                zoomLevel={zoomLevel}
+                autoOrbit={autoOrbit}
+                tourActive={orbitTourActive}
+                buildSignal={orbitBuildTick}
+                resetSignal={resetTick}
+                onStopTour={() => setOrbitTourActive(false)}
+                onHoverFloor={(_blk, flr) => {
+                  setHoveredExteriorLevel(flr ? (flr as ExteriorLevelId) : null);
+                }}
+                onSelectFloorCutaway={(blk, flr) => {
+                  if (blk !== selectedBlock) handleSelectBlock(blk);
+                  setSelectedFloor(flr);
+                  setOrbitCameraFocus("tower");
                   setFloorDisplayMode("unified");
                   setViewMode("floorplan");
-                } else setViewMode("exterior");
-              }}
-            />
+                }}
+                onHoverRoom={setHoveredRoomInfo}
+                onSelectRoom={(unit, room, enterWalk) => {
+                  setSelectedUnitId(unit.id);
+                  setSelectedRoomId(room.id);
+                  if (enterWalk) {
+                    setViewMode("firstPersonRoom");
+                  }
+                }}
+                onWalkLocationChange={(unitId, roomId) => {
+                  setSelectedUnitId(unitId);
+                  setSelectedRoomId(roomId);
+                }}
+                onModeChange={(nextM) => {
+                  if (nextM === "walk") setViewMode("firstPersonRoom");
+                  else if (nextM === "floorplan") {
+                    setFloorDisplayMode("unified");
+                    setViewMode("floorplan");
+                  } else setViewMode("exterior");
+                }}
+              />
+            </WebGL3DErrorBoundary>
 
             {/* Exterior Compact Bar (Model / Build / Tour / Arrival Gate) */}
             {unifiedMode === "exterior" && (
