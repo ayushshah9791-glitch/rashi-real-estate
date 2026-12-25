@@ -12,14 +12,14 @@
   --font-jost: "Albert Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
-  /* 1. Primitive Tokens */
+  /* 1. Apple Titanium & Frosted Light Primitive Tokens */
   --primitive-stone-50: #FFFFFF;
-  --primitive-stone-100: #F6F3EC;
-  --primitive-stone-200: #EBE6DC;
-  --primitive-obsidian-900: #111214;
-  --primitive-obsidian-800: #181A1E;
-  --primitive-obsidian-700: #22252A;
-  --primitive-slate-500: #5A5D64;
+  --primitive-stone-100: #FBFBFD;
+  --primitive-stone-200: #F5F5F7;
+  --primitive-obsidian-900: #0B0B0D;
+  --primitive-obsidian-800: #161618;
+  --primitive-obsidian-700: #1D1D1F;
+  --primitive-slate-500: #6E6E73;
   --primitive-brass-300: #D4BE98;
   --primitive-brass-500: #B59461;
   --primitive-brass-700: #8D7147;
@@ -46,8 +46,8 @@
   --btn-primary-fg: var(--bg-alabaster);
   --btn-accent-bg: var(--bronze-light);
   --btn-accent-fg: var(--ink-emerald);
-  --nav-backdrop-light: rgba(246, 243, 236, 0.95);
-  --nav-backdrop-dark: rgba(17, 18, 20, 0.90);
+  --nav-backdrop-light: rgba(251, 251, 253, 0.94);
+  --nav-backdrop-dark: rgba(11, 11, 13, 0.90);
 
   /* Backward-compat aliases so existing sub-components seamlessly adopt the 3-layer system */
   --bg-obsidian: var(--bg-emerald);
@@ -160,11 +160,17 @@ body {
 }
 
 .obsidian-hud {
-  background: rgba(14, 35, 29, 0.9);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(212, 180, 131, 0.28);
-  box-shadow: 0 20px 50px rgba(7, 18, 15, 0.45);
+  background: rgba(11, 11, 13, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.48);
+}
+
+@media (min-width: 1024px) {
+  .obsidian-hud {
+    background: rgba(11, 11, 13, 0.84);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+  }
 }
 
 /* Elevation Range Control */
@@ -268,31 +274,41 @@ textarea:focus-visible {
 
   .btn-hairline-rect,
   .btn-outline-obsidian {
-    background-color: rgba(17, 18, 20, 0.46);
+    background-color: rgba(11, 11, 13, 0.82);
     background-image: none;
-    color: #F6F3EC;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    color: #F5F5F7;
+    border: 1px solid rgba(255, 255, 255, 0.26);
     font-weight: 500;
   }
   .btn-hairline-rect:hover,
   .btn-outline-obsidian:hover {
     background-color: #FFFFFF;
     border-color: #FFFFFF;
-    color: #111214;
+    color: #1D1D1F;
     transform: translateY(-2px);
   }
 
   .btn-hairline-dark,
   .btn-outline-editorial {
-    background-color: rgba(255, 255, 255, 0.82);
+    background-color: rgba(255, 255, 255, 0.92);
     background-image: none;
-    color: #111214;
-    border: 1px solid rgba(17, 18, 20, 0.18);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    color: #1D1D1F;
+    border: 1px solid rgba(29, 29, 31, 0.16);
     font-weight: 500;
+  }
+  @media (min-width: 1024px) {
+    .btn-hairline-rect,
+    .btn-outline-obsidian {
+      background-color: rgba(11, 11, 13, 0.46);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .btn-hairline-dark,
+    .btn-outline-editorial {
+      background-color: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
   }
   .btn-hairline-dark:hover,
   .btn-outline-editorial:hover {

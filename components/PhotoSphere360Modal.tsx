@@ -638,7 +638,7 @@ export default function PhotoSphere360Modal({
               pointerEvents: "none",
               willChange: "transform, opacity",
             }}
-            className="fixed z-20 flex items-center gap-2 whitespace-nowrap py-[0.45em] px-[0.9em] rounded-full bg-[#111214]/92 backdrop-blur-md hover:bg-[#D4B483] text-white hover:text-[#1F190E] border-[1px] border-[#D4B483]/65 shadow-xl transition-colors cursor-pointer"
+            className="fixed z-20 flex items-center gap-2 whitespace-nowrap py-[0.45em] px-[0.9em] rounded-full bg-[#111214]/90 backdrop-blur-md hover:bg-[#D4B483] text-white hover:text-[#1F190E] border-[1px] border-[#D4B483]/65 shadow-xl transition-colors cursor-pointer"
           >
             <span className="w-2 h-2 rounded-full bg-[#D4B483] shrink-0" />
             <span className="text-xs font-medium whitespace-nowrap">{hs.label}</span>
@@ -666,7 +666,7 @@ export default function PhotoSphere360Modal({
             <span className="hidden sm:inline">Back to {activeUnit.block} 3D Plan</span>
           </button>
 
-          <div className="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#111214]/92 border-[1px] border-white/20 shadow-lg backdrop-blur-xl">
+          <div className="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#111214]/90 border-[1px] border-white/20 shadow-lg backdrop-blur-xl">
             <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-hidden="true">
               <circle cx="14" cy="14" r="12" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
               <line
@@ -705,7 +705,7 @@ export default function PhotoSphere360Modal({
               className={`py-[0.45em] px-[0.85em] rounded-full border-[1px] text-[0.6875rem] sm:text-xs font-mono flex items-center gap-1.5 cursor-pointer transition-colors ${
                 showOriginalRef
                   ? "bg-white text-[#111214] border-white font-bold"
-                  : "bg-[#111214]/92 text-white border-white/25 hover:border-[#D4BE98]"
+                  : "bg-[#111214]/90 text-white border-white/25 hover:border-[#D4BE98]"
               }`}
             >
               <Camera className="w-3.5 h-3.5" />
@@ -719,7 +719,7 @@ export default function PhotoSphere360Modal({
           {!showOriginalRef && (
             <button
               onClick={() => setEveningTone((v) => !v)}
-              className="py-[0.45em] px-[0.85em] rounded-full border-[1px] border-white/25 bg-[#111214]/92 text-[0.6875rem] sm:text-xs font-mono text-white hover:border-[#D4BE98] flex items-center gap-1.5 cursor-pointer"
+              className="py-[0.45em] px-[0.85em] rounded-full border-[1px] border-white/25 bg-[#111214]/90 text-[0.6875rem] sm:text-xs font-mono text-white hover:border-[#D4BE98] flex items-center gap-1.5 cursor-pointer"
             >
               {eveningTone ? (
                 <Moon className="w-3.5 h-3.5 text-[#D4B483]" />
@@ -733,7 +733,7 @@ export default function PhotoSphere360Modal({
           )}
 
           {!showOriginalRef && (
-            <div className="hidden sm:flex items-center gap-1 bg-[#111214]/92 border-[1px] border-white/25 rounded-full p-1">
+            <div className="hidden sm:flex items-center gap-1 bg-[#111214]/90 border-[1px] border-white/25 rounded-full p-1">
               <button
                 aria-label="Zoom In"
                 onClick={() => {
@@ -763,7 +763,7 @@ export default function PhotoSphere360Modal({
           <button
             onClick={onClose}
             aria-label="Close 360 viewer"
-            className="p-2 rounded-full bg-[#111214]/92 border-[1px] border-white/25 text-white hover:bg-white/15 cursor-pointer"
+            className="p-2 rounded-full bg-[#111214]/90 border-[1px] border-white/25 text-white hover:bg-white/15 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -772,7 +772,7 @@ export default function PhotoSphere360Modal({
 
       {/* AURUM Editorial Room Brief Floating Card */}
       {!showOriginalRef && (
-        <div className="hidden sm:block pointer-events-none fixed bottom-20 left-4 z-20 max-w-xs rounded-2xl bg-[#111214]/88 backdrop-blur-xl border-[1px] border-white/15 p-4 text-[#F6F3EC] shadow-2xl space-y-1">
+        <div className="hidden sm:block pointer-events-none fixed bottom-20 left-4 z-20 max-w-xs rounded-2xl bg-[#111214]/90 backdrop-blur-xl border-[1px] border-white/15 p-4 text-[#F6F3EC] shadow-2xl space-y-1">
           <span className="text-[0.625rem] font-mono uppercase tracking-[0.2em] text-[#E5D2AA] block">
             {spaceMode === "room" ? `${activeUnit.id} · ${activeRoom.dimensionsM}` : activeUnit.block}
           </span>

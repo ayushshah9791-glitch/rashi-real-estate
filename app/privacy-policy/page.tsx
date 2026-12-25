@@ -10,7 +10,7 @@ export default function PrivacyPolicyPage() {
   const { brand } = siteData;
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-24">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-24">
       <SubPageMotionHeader
         eyebrow="Official Website Policy"
         title="Privacy Policy"
@@ -19,9 +19,9 @@ export default function PrivacyPolicyPage() {
       />
       <div className="w-[100%] max-w-4xl mx-auto px-5 sm:px-8 pt-14 space-y-8">
         <ArchitecturalReveal>
-          <article className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-7 sm:p-11 rounded-[24px] space-y-7 text-[0.9375rem] text-[#484B52] leading-relaxed shadow-[0_12px_32px_rgba(17,18,20,0.06)]">
+          <article className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 sm:p-11 rounded-[24px] space-y-7 text-[0.9375rem] text-[#484B52] leading-relaxed shadow-[0_12px_32px_rgba(17,18,20,0.06)]">
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.5rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.5rem] font-normal text-[#1D1D1F]">
                 Privacy Policy for {brand.company_name}
               </h2>
               <p>
@@ -37,7 +37,7 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 Log Files
               </h2>
               <p>
@@ -46,7 +46,7 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 Cookies and Web Beacons
               </h2>
               <p>
@@ -55,7 +55,7 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 Privacy Policies &amp; Third-Party Partners
               </h2>
               <p>
@@ -67,7 +67,7 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 Children&apos;s Information
               </h2>
               <p>
@@ -76,7 +76,7 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 Online Privacy Policy Only
               </h2>
               <p>
@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 Consent &amp; Corporate Desk
               </h2>
               <p>
@@ -95,7 +95,7 @@ export default function PrivacyPolicyPage() {
                 </Link>
                 .
               </p>
-              <p className="text-[0.8125rem] font-mono text-[#6E542B] pt-2 border-t-[1px] border-[#111214]/10">
+              <p className="text-[0.8125rem] font-mono text-[#6E542B] pt-2 border-t-[1px] border-[#1D1D1F]/10">
                 {brand.company_name} · {brand.contact.address.full_address} · +91 {brand.contact.phone_primary}
               </p>
             </section>

@@ -77,6 +77,19 @@ export interface AnimatedDoor {
   currentAngle: number;
 }
 
+export type InteriorFinishPreset = "teak" | "marble" | "evening";
+
+export interface InteractiveFaucet {
+  id: string;
+  unitId: string;
+  roomId: string;
+  roomKind: "kitchen" | "bath";
+  hitMesh: THREE.Mesh;
+  streamMesh: THREE.Mesh;
+  rippleMesh: THREE.Mesh;
+  isOn: boolean;
+}
+
 export interface RoomZoneMesh {
   room: HouseRoom;
   hitPlane: THREE.Mesh;
@@ -94,6 +107,10 @@ export interface BuiltWingScene {
   colliders: AabbCollider[];
   doors: AnimatedDoor[];
   roomZones: RoomZoneMesh[];
+  faucets: InteractiveFaucet[];
+  setFaucetRunning: (unitId: string, roomId: string, on: boolean) => void;
+  setAllFaucets: (on: boolean) => void;
+  applyFinishPreset: (preset: InteriorFinishPreset) => void;
   waterUniforms: { uTime: { value: number }; uClock: { value: number } };
   emissiveMaterials: THREE.MeshStandardMaterial[];
   dispose: () => void;
@@ -558,6 +575,107 @@ export function buildRealWingModel(
   floorBatch.pushBox("sage", 14.8, 0.06, 5.0, poolX, -0.34, poolZ);
 
   const waterUniforms = { uTime: { value: 0 }, uClock: { value: 0.25 } };
+  const faucets: InteractiveFaucet[] = [];
+
+  // Shared zero-lag GLSL water stream & basin ripple shaders (inactive meshes stay visible=false -> 0 GPU cost)
+  const tapStreamMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: waterUniforms.uTime },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        float flow = fract(vUv.y * 3.2 + uTime * 3.6);
+        float streak = 0.65 + 0.35 * sin(flow * 6.28318 + vUv.x * 12.566);
+        vec3 col = mix(vec3(0.72, 0.90, 0.97), vec3(0.96, 0.99, 1.0), streak);
+        float edge = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
+        gl_FragColor = vec4(col, 0.72 * edge * streak);
+      }
+    `,
+  });
+  const tapRippleMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: waterUniforms.uTime },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        float r = length(vUv - 0.5) * 2.0;
+        if (r > 1.0) discard;
+        float wave = 0.5 + 0.5 * sin(r * 18.0 - uTime * 9.5);
+        float alpha = (1.0 - smoothstep(0.18, 1.0, r)) * (0.28 + 0.42 * wave);
+        vec3 col = mix(vec3(0.55, 0.84, 0.94), vec3(0.94, 0.98, 1.0), wave);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const tapHitMat = new THREE.MeshBasicMaterial({
+    colorWrite: false,
+    depthWrite: false,
+    transparent: true,
+    opacity: 0,
+  });
+  const tapStreamGeo = new THREE.CylinderGeometry(0.009, 0.014, 0.13, 10, 1, true);
+  const tapRippleGeo = new THREE.CircleGeometry(0.125, 18);
+  tapRippleGeo.rotateX(-Math.PI / 2);
+  const tapHitGeo = new THREE.BoxGeometry(0.36, 0.40, 0.36);
+  createdMaterials.push(tapStreamMat, tapRippleMat, tapHitMat);
+
+  const registerInteractiveTap = (
+    unitId: string,
+    roomId: string,
+    roomKind: "kitchen" | "bath",
+    spoutX: number,
+    spoutY: number,
+    spoutZ: number,
+    basinY: number,
+    basinZ: number
+  ) => {
+    const tapGroup = new THREE.Group();
+    const hitMesh = new THREE.Mesh(tapHitGeo, tapHitMat);
+    hitMesh.position.set(spoutX, spoutY + 0.02, basinZ);
+
+    const streamH = Math.max(0.08, spoutY - basinY);
+    const streamMesh = new THREE.Mesh(tapStreamGeo, tapStreamMat);
+    streamMesh.scale.y = streamH / 0.13;
+    streamMesh.position.set(spoutX, basinY + streamH * 0.5, basinZ);
+    streamMesh.visible = false;
+
+    const rippleMesh = new THREE.Mesh(tapRippleGeo, tapRippleMat);
+    rippleMesh.position.set(spoutX, basinY + 0.006, basinZ);
+    rippleMesh.visible = false;
+
+    tapGroup.add(hitMesh, streamMesh, rippleMesh);
+    furnitureRiseGroup.add(tapGroup);
+    faucets.push({
+      id: `${unitId}::${roomId}`,
+      unitId,
+      roomId,
+      roomKind,
+      hitMesh,
+      streamMesh,
+      rippleMesh,
+      isOn: false,
+    });
+  };
   const matPoolWater = new THREE.ShaderMaterial({
     uniforms: waterUniforms,
     transparent: true,
@@ -830,6 +948,17 @@ export function buildRealWingModel(
       furnBatch.pushBox("darkFrame", 0.52, 0.025, 0.38, cx - cwK * 0.22, 0.89, cz - d * 0.30);
       furnBatch.pushBox("chrome", 0.46, 0.02, 0.36, cx + cwK * 0.18, 0.89, cz - d * 0.30);
       furnBatch.pushBox("chrome", 0.03, 0.22, 0.03, cx + cwK * 0.18, 1.00, cz - d * 0.42);
+      furnBatch.pushBox("chrome", 0.024, 0.024, 0.14, cx + cwK * 0.18, 1.09, cz - d * 0.35);
+      registerInteractiveTap(
+        r.unitId,
+        r.id,
+        "kitchen",
+        cx + cwK * 0.18,
+        1.07,
+        cz - d * 0.35,
+        0.905,
+        cz - d * 0.30
+      );
       kitPlacements.push({
         slot: "FURN_Kettle",
         x: cx - cwK * 0.02,
@@ -909,6 +1038,18 @@ export function buildRealWingModel(
       furnBatch.pushBox("walnut", Math.min(0.84, w * 0.62), 0.52, 0.44, cx, 0.46, cz - d * 0.24);
       furnBatch.pushBox("porcelain", Math.min(0.86, w * 0.64), 0.05, 0.46, cx, 0.745, cz - d * 0.24);
       furnBatch.pushCyl("porcelain", 0.20, 0.14, 0.12, cx, 0.83, cz - d * 0.24, 14);
+      furnBatch.pushBox("chrome", 0.025, 0.16, 0.025, cx, 0.90, cz - d * 0.36);
+      furnBatch.pushBox("chrome", 0.022, 0.022, 0.12, cx, 0.97, cz - d * 0.30);
+      registerInteractiveTap(
+        r.unitId,
+        r.id,
+        "bath",
+        cx,
+        0.955,
+        cz - d * 0.30,
+        0.79,
+        cz - d * 0.24
+      );
       furnBatch.pushBox("mirror", 0.58, 0.74, 0.025, cx, 1.46, cz - d * 0.42);
       furnBatch.pushBox("coveGlow", 0.64, 0.80, 0.015, cx, 1.46, cz - d * 0.432);
       if (d > 1.35) {
@@ -1152,10 +1293,64 @@ export function buildRealWingModel(
     onAsyncAssetsReady?.();
   });
 
-  // Clean disposal
+  // Clean disposal & Zero-Rebuild Material Swatch + Interactive Tap Helpers
+  const setFaucetRunning = (unitId: string, roomId: string, on: boolean) => {
+    for (const f of faucets) {
+      if (f.unitId === unitId && f.roomId === roomId) {
+        f.isOn = on;
+        f.streamMesh.visible = on;
+        f.rippleMesh.visible = on;
+      }
+    }
+  };
+
+  const setAllFaucets = (on: boolean) => {
+    for (const f of faucets) {
+      f.isOn = on;
+      f.streamMesh.visible = on;
+      f.rippleMesh.visible = on;
+    }
+  };
+
+  const applyFinishPreset = (preset: InteriorFinishPreset) => {
+    const wallMat = mats.wall as THREE.MeshStandardMaterial;
+    const oakMat = mats.oak as THREE.MeshStandardMaterial;
+    const marbleMat = mats.marble as THREE.MeshStandardMaterial;
+    const walnutMat = mats.walnut as THREE.MeshStandardMaterial;
+    const whiteCabMat = mats.whiteCab as THREE.MeshStandardMaterial;
+    if (preset === "marble") {
+      wallMat.color.setHex(0xfbfbfd);
+      oakMat.color.setHex(0xe8dfd2);
+      marbleMat.color.setHex(0xf4f7fb);
+      walnutMat.color.setHex(0x6e5644);
+      whiteCabMat.color.setHex(0xf5f5f7);
+      matLampGlow.emissiveIntensity = 1.35;
+      matCoveGlow.emissiveIntensity = 1.05;
+    } else if (preset === "evening") {
+      wallMat.color.setHex(0xdad1c2);
+      oakMat.color.setHex(0xd2bfa5);
+      marbleMat.color.setHex(0xd6cfc2);
+      walnutMat.color.setHex(0x472d1c);
+      whiteCabMat.color.setHex(0xd6d0c4);
+      matLampGlow.emissiveIntensity = 2.15;
+      matCoveGlow.emissiveIntensity = 1.75;
+    } else {
+      wallMat.color.setHex(0xf3eee4);
+      oakMat.color.setHex(0xffffff);
+      marbleMat.color.setHex(0xffffff);
+      walnutMat.color.setHex(0x5c3c27);
+      whiteCabMat.color.setHex(0xebe7df);
+      matLampGlow.emissiveIntensity = 1.6;
+      matCoveGlow.emissiveIntensity = 1.15;
+    }
+  };
+
   const dispose = () => {
     disposed = true;
     doorGeoTemplate.dispose();
+    tapStreamGeo.dispose();
+    tapRippleGeo.dispose();
+    tapHitGeo.dispose();
     instancedMeshesToDispose.forEach((im) => im.dispose());
     floorGroup.traverse((obj) => {
       if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
@@ -1182,6 +1377,10 @@ export function buildRealWingModel(
     colliders,
     doors,
     roomZones,
+    faucets,
+    setFaucetRunning,
+    setAllFaucets,
+    applyFinishPreset,
     waterUniforms,
     emissiveMaterials: [matLampGlow, matCoveGlow],
     dispose,

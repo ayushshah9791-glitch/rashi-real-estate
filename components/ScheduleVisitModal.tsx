@@ -336,7 +336,7 @@ export default function ScheduleVisitModal({
                 Visit Request Logged
               </h3>
               {syncPending && !referenceId ? (
-                <span className="inline-block px-3 py-1 rounded-full bg-[#111214]/8 text-[#6E542B] text-[0.75rem] font-mono animate-pulse">
+                <span className="inline-block px-3 py-1 rounded-full bg-[#111214]/10 text-[#6E542B] text-[0.75rem] font-mono animate-pulse">
                   Syncing desk reference...
                 </span>
               ) : referenceId ? (

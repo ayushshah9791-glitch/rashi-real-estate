@@ -77,7 +77,7 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen">
       {/* 01. SIDE-BY-SIDE DUAL-BLOCK WINDOW-LIGHT HERO */}
       <TowerHeroInteractive
         selectedBlock={activeBlock}
@@ -103,7 +103,7 @@ export default function HomePage() {
       />
 
       {/* 05. ABOUT RASHI REAL ESTATE */}
-      <div className="bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10">
+      <div className="bg-[#FBFBFD] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10">
         <AboutSection />
       </div>
 
@@ -114,12 +114,12 @@ export default function HomePage() {
       <TaglineRevealSection />
 
       {/* BLUEPRINT DIVIDER */}
-      <div className="bg-[#F6F3EC] border-t-[1px] border-[#111214]/10">
+      <div className="bg-[#FBFBFD] border-t-[1px] border-[#1D1D1F]/10">
         <BlueprintDividerDraw />
       </div>
 
       {/* 06. VISUAL ARCHIVE & ENGINEERING KEYPOINTS */}
-      <section className="relative bg-[#111214] text-[#F6F3EC] border-t-[1px] border-white/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12 overflow-hidden">
+      <section className="relative bg-[#0B0B0D] text-[#F5F5F7] border-t-[1px] border-white/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12 overflow-hidden">
         <ThreeSunMotesOverlay />
         <div className="relative z-10 w-[100%] max-w-[1440px] mx-auto space-y-10 sm:space-y-16">
           <ArchitecturalReveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b-[1px] border-white/12 pb-8">
@@ -220,13 +220,13 @@ export default function HomePage() {
       </section>
 
       {/* 07. CONNECTIVITY, FAQS & JOURNAL */}
-      <div className="bg-[#F6F3EC] text-[#111214]">
+      <div className="bg-[#FBFBFD] text-[#1D1D1F]">
         <ConnectivitySection />
         <FaqAndBlogSection />
       </div>
 
       {/* FINAL CONVERSION BAND */}
-      <section className="relative bg-[#181A1E] text-[#F6F3EC] border-t-[1px] border-white/12 py-14 sm:py-24 px-4 sm:px-8 lg:px-12 text-center">
+      <section className="relative bg-[#0B0B0D] text-[#F5F5F7] border-t-[1px] border-white/12 py-14 sm:py-24 px-4 sm:px-8 lg:px-12 text-center">
         <ArchitecturalReveal className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border-[1px] border-white/20 text-[0.6875rem] font-mono text-[#D4BE98]">
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -264,7 +264,7 @@ export default function HomePage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[110] bg-[#111214]/95 backdrop-blur-xl flex items-center justify-center p-4"
+          className="fixed inset-0 z-[110] bg-[#0B0B0D]/95 lg:backdrop-blur-xl flex items-center justify-center p-4"
           onClick={() => setLightboxSrc(null)}
         >
           <button

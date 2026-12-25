@@ -126,7 +126,7 @@ export default function FloorUnitChoiceExplorer({
             />
           </div>
 
-          <div className="sm:absolute sm:top-4 sm:left-4 px-4 py-2 sm:rounded-[14px] bg-[#111214]/92 border-t-[1px] sm:border-[1px] border-[#D4BE98]/35">
+          <div className="sm:absolute sm:top-4 sm:left-4 px-4 py-2 sm:rounded-[14px] bg-[#111214]/90 border-t-[1px] sm:border-[1px] border-[#D4BE98]/35">
             <span className="text-[0.6875rem] font-mono text-[#D4BE98] block">
               {selectedBlock} /{" "}
               {planViewMode === "3d" ? "3D Isometric Layout" : "Real-Metre Dimensions"}
@@ -238,20 +238,20 @@ export default function FloorUnitChoiceExplorer({
 
                     {/* Key Metrics */}
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="p-3.5 rounded-[14px] bg-[#F6F3EC] border-[1px] border-[#111214]/8">
-                        <span className="text-[0.6875rem] font-mono uppercase text-[#5A5D64] block">
+                      <div className="p-3.5 rounded-[14px] bg-[#F5F5F7] border-[1px] border-[#1D1D1F]/8">
+                        <span className="text-[0.6875rem] font-mono uppercase text-[#6E6E73] block">
                           Super Built-Up Area
                         </span>
-                        <span className="font-serif text-[1.25rem] font-normal text-[#111214] block mt-0.5">
+                        <span className="font-serif text-[1.25rem] font-normal text-[#1D1D1F] block mt-0.5 tabular-nums">
                           {unit.sbuaSqFt.toLocaleString()} Sq. Ft.
                         </span>
                       </div>
 
-                      <div className="p-3.5 rounded-[14px] bg-[#F6F3EC] border-[1px] border-[#111214]/8">
-                        <span className="text-[0.6875rem] font-mono uppercase text-[#5A5D64] block">
+                      <div className="p-3.5 rounded-[14px] bg-[#F5F5F7] border-[1px] border-[#1D1D1F]/8">
+                        <span className="text-[0.6875rem] font-mono uppercase text-[#6E6E73] block">
                           Vastu Orientation
                         </span>
-                        <span className="text-[0.8125rem] font-semibold text-[#111214] block mt-1.5">
+                        <span className="text-[0.8125rem] font-semibold text-[#1D1D1F] block mt-1.5">
                           {unit.facing}
                         </span>
                       </div>
@@ -325,18 +325,18 @@ export default function FloorUnitChoiceExplorer({
       {/* Lightbox Modal */}
       {lightboxImage && (
         <div
-          className="fixed inset-0 z-50 bg-[#0E231D]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
+          className="fixed inset-0 z-50 bg-[#0B0B0D]/95 lg:backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
           onClick={() => setLightboxImage(null)}
         >
           <button
             onClick={() => setLightboxImage(null)}
-            className="absolute top-5 right-5 text-[#F7F5F0]/80 hover:text-white p-2.5 rounded-full bg-white/10 hover:bg-[#A67C52] hover:text-[#0E231D] transition-colors cursor-pointer"
+            className="absolute top-5 right-5 text-[#F5F5F7]/80 hover:text-white p-2.5 rounded-full bg-white/10 hover:bg-[#8D7147] hover:text-[#0B0B0D] transition-colors cursor-pointer"
             aria-label="Close Preview"
           >
             <X className="w-6 h-6" />
           </button>
           <div
-            className="relative max-w-6xl max-h-[88vh] w-[100%] h-[82vh] bg-[#0E231D] rounded-2xl p-4 border-[1px] border-[#D4B483]/30"
+            className="relative max-w-6xl max-h-[88vh] w-[100%] h-[82vh] bg-[#0B0B0D] rounded-[22px] p-4 border-[1px] border-[#D4BE98]/30"
             onClick={(e) => e.stopPropagation()}
           >
             <Image

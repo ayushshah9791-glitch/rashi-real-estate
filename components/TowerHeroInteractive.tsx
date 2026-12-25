@@ -258,11 +258,11 @@ export default function TowerHeroInteractive({
     <section
       id="tower-hero"
       aria-label="Shree Tower Side-by-Side Twin Wing Interactive Hero"
-      className="relative w-[100vw] min-h-[100dvh] bg-[#111214] text-[#F6F3EC] overflow-hidden flex flex-col justify-between"
+      className="relative w-[100vw] min-h-[100dvh] bg-[#0B0B0D] text-[#F5F5F7] overflow-hidden flex flex-col justify-between"
     >
-      {/* Top-Left Minimal Sky Lockup with High-Contrast Obsidian Backing */}
+      {/* Top-Left Minimal Sky Lockup with Apple Space-Black Titanium Backing */}
       <div className="relative z-20 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-20 pb-2 md:pb-0 sm:pt-24 lg:pt-28 pointer-events-none">
-        <div className="max-w-[100%] md:max-w-sm space-y-1.5 sm:space-y-2.5 pointer-events-auto rounded-[16px] sm:rounded-[20px] bg-[#111214]/85 backdrop-blur-xl border-[1px] border-white/15 px-4 py-3.5 sm:p-5 shadow-[0_24px_48px_rgba(0,0,0,0.42)]">
+        <div className="max-w-[100%] md:max-w-sm space-y-1.5 sm:space-y-2.5 pointer-events-auto rounded-[18px] sm:rounded-[22px] bg-[#0B0B0D]/90 lg:bg-[#0B0B0D]/80 lg:backdrop-blur-xl border-[1px] border-white/15 px-4 py-3.5 sm:p-5 shadow-[0_24px_48px_rgba(0,0,0,0.45)]">
           <p className="inline-flex items-center gap-2 text-[0.5625rem] sm:text-[0.625rem] font-mono uppercase tracking-[0.2em] sm:tracking-[0.24em] text-[#E5D2AA]">
             <span className="w-3 sm:w-4 h-[1px] bg-[#E5D2AA]" aria-hidden="true" />
             <span>Odalbakra, Guwahati · {siteData.brand.rera_registration}</span>
@@ -450,7 +450,7 @@ export default function TowerHeroInteractive({
           aria-label={`3D Floor Selector for ${activeBlock} Floor ${activeFloor}`}
           className="relative z-30 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 mt-2 md:mt-auto mb-2 pointer-events-none"
         >
-          <div className="pointer-events-auto max-w-2xl max-h-[42dvh] md:max-h-none overflow-y-auto rounded-[20px] sm:rounded-[24px] bg-[#111214]/92 backdrop-blur-2xl border-[1px] border-[#D4BE98]/35 p-3.5 sm:p-5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] space-y-3">
+          <div className="pointer-events-auto max-w-2xl max-h-[42dvh] md:max-h-none overflow-y-auto rounded-[20px] sm:rounded-[24px] bg-[#0B0B0D]/95 lg:bg-[#0B0B0D]/90 lg:backdrop-blur-2xl border-[1px] border-[#D4BE98]/35 p-3.5 sm:p-5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-0.5">
                 <span className="inline-flex items-center gap-1.5 text-[0.625rem] font-mono uppercase tracking-[0.22em] text-[#D4BE98]">
@@ -540,7 +540,7 @@ export default function TowerHeroInteractive({
       {/* Bottom Sleek Architectural Command Dock (Leaves Center Windows Completely Free!) */}
       <div className="relative z-20 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pb-4 sm:pb-7 space-y-2.5">
         {/* Frosted Twin-Wing & Floor Control Dock */}
-        <div className="w-[100%] rounded-[20px] sm:rounded-[22px] bg-[#111214]/82 backdrop-blur-2xl border-[1px] border-white/16 px-3.5 py-3 sm:px-6 sm:py-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center">
+        <div className="w-[100%] rounded-[20px] sm:rounded-[22px] bg-[#0B0B0D]/90 lg:bg-[#0B0B0D]/80 lg:backdrop-blur-2xl border-[1px] border-white/15 px-3.5 py-3 sm:px-6 sm:py-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center">
           {/* Col 1: Active Wing + Floor Summary */}
           <div className="lg:col-span-5 flex flex-wrap items-center justify-between sm:justify-start gap-2.5 sm:gap-4">
             <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-white/[0.06] border-[1px] border-white/14">
@@ -655,7 +655,7 @@ export default function TowerHeroInteractive({
                 setZoomed(true);
                 setFloorSelectorOpen((v) => !v);
               }}
-              className="rounded-full border-[1px] border-[#D4BE98]/50 bg-[#D4BE98]/12 hover:bg-[#D4BE98] hover:text-[#111214] text-[#F6F3EC] py-[0.52em] px-[0.95em] sm:px-[1.1em] text-[0.6875rem] font-mono uppercase tracking-[0.1em] inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              className="rounded-full border-[1px] border-[#D4BE98]/50 bg-[#D4BE98]/10 hover:bg-[#D4BE98] hover:text-[#111214] text-[#F6F3EC] py-[0.52em] px-[0.95em] sm:px-[1.1em] text-[0.6875rem] font-mono uppercase tracking-[0.1em] inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
             >
               <Compass className="w-3.5 h-3.5" />
               <span>Floors</span>

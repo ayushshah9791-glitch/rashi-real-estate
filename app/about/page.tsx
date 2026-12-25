@@ -11,7 +11,7 @@ export default function AboutPage() {
   const { brand, team } = siteData;
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-20">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-20">
       <SubPageMotionHeader
         eyebrow={`${brand.rera_registration} · ${brand.rera_status}`}
         title={brand.company_name}
@@ -25,11 +25,11 @@ export default function AboutPage() {
       </SubPageMotionHeader>
 
       {/* Header Chapter */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 space-y-8 sm:space-y-10 pb-10 sm:pb-16 border-b-[1px] border-[#111214]/12">
+      <section className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 space-y-8 sm:space-y-10 pb-10 sm:pb-16 border-b-[1px] border-[#1D1D1F]/12">
         {/* Mission & Vision Bento Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-[#111214] text-[#F6F3EC] rounded-[24px] border-[1px] border-white/10 p-7 sm:p-9 space-y-3 shadow-[0_18px_46px_rgba(17,18,20,0.16)] transition-transform duration-300 hover:-translate-y-1">
-            <div className="w-10 h-10 rounded-full bg-[#181A1E] border-[1px] border-[#D4BE98]/35 flex items-center justify-center text-[#D4BE98]">
+          <div className="bg-[#0B0B0D] text-[#F6F3EC] rounded-[24px] border-[1px] border-white/10 p-7 sm:p-9 space-y-3 shadow-[0_18px_46px_rgba(17,18,20,0.16)] transition-transform duration-300 hover:-translate-y-1">
+            <div className="w-10 h-10 rounded-full bg-[#161618] border-[1px] border-[#D4BE98]/35 flex items-center justify-center text-[#D4BE98]">
               <Target className="w-5 h-5" />
             </div>
             <span className="text-[0.6875rem] font-mono uppercase tracking-[0.16em] text-[#D4BE98] block pt-1">
@@ -41,14 +41,14 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[24px] p-7 sm:p-9 space-y-3 shadow-[0_14px_36px_rgba(17,18,20,0.06)] transition-transform duration-300 hover:-translate-y-1">
-            <div className="w-10 h-10 rounded-full bg-[#F6F3EC] border-[1px] border-[#111214]/10 flex items-center justify-center text-[#6E542B]">
+          <div className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 rounded-[24px] p-7 sm:p-9 space-y-3 shadow-[0_14px_36px_rgba(17,18,20,0.06)] transition-transform duration-300 hover:-translate-y-1">
+            <div className="w-10 h-10 rounded-full bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 flex items-center justify-center text-[#6E542B]">
               <Compass className="w-5 h-5" />
             </div>
             <span className="text-[0.6875rem] font-mono uppercase tracking-[0.16em] text-[#6E542B] font-semibold block pt-1">
               Our Vision
             </span>
-            <h2 className="font-serif text-[1.625rem] font-normal text-[#111214]">
+            <h2 className="font-serif text-[1.625rem] font-normal text-[#1D1D1F]">
               Raising Assam Residential Standards
             </h2>
             <p className="text-[0.9375rem] text-[#484B52] leading-relaxed">
@@ -59,12 +59,12 @@ export default function AboutPage() {
       </section>
 
       {/* Core Pillars */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8 sm:space-y-10 border-b-[1px] border-[#111214]/12">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8 sm:space-y-10 border-b-[1px] border-[#1D1D1F]/12">
         <div className="space-y-2">
           <span className="text-[0.75rem] font-mono uppercase tracking-[0.2em] text-[#6E542B] font-semibold block">
             Core Principles
           </span>
-          <h2 className="font-serif text-[2rem] sm:text-[2.75rem] font-normal text-[#111214]">
+          <h2 className="font-serif text-[2rem] sm:text-[2.75rem] font-normal text-[#1D1D1F]">
             How Every Project Is Delivered
           </h2>
         </div>
@@ -73,12 +73,12 @@ export default function AboutPage() {
           {brand.brand_pillars.map((pillar, idx) => (
             <div
               key={pillar.title}
-              className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-6 rounded-[20px] space-y-3 hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
+              className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-6 rounded-[20px] space-y-3 hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
             >
               <span className="font-serif text-[1.75rem] font-normal text-[#6E542B] block leading-none">
                 0{idx + 1}
               </span>
-              <h3 className="text-[1rem] font-semibold text-[#111214]">
+              <h3 className="text-[1rem] font-semibold text-[#1D1D1F]">
                 {pillar.title}
               </h3>
               <p className="text-[0.8125rem] text-[#5A5D64] leading-relaxed">
@@ -96,7 +96,7 @@ export default function AboutPage() {
             <span className="text-[0.75rem] font-mono uppercase tracking-[0.2em] text-[#8D7147] block">
               Leadership Team
             </span>
-            <h2 className="font-serif text-[2rem] sm:text-[2.75rem] font-normal text-[#111214]">
+            <h2 className="font-serif text-[2rem] sm:text-[2.75rem] font-normal text-[#1D1D1F]">
               Executive Board
             </h2>
           </div>
@@ -114,9 +114,9 @@ export default function AboutPage() {
           {team.map((member) => (
             <div
               key={member.name}
-              className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-7 rounded-[24px] text-center space-y-4 hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 group shadow-[0_12px_32px_rgba(17,18,20,0.05)]"
+              className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 rounded-[24px] text-center space-y-4 hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 group shadow-[0_12px_32px_rgba(17,18,20,0.05)]"
             >
-              <div className="relative w-32 h-32 mx-auto rounded-full overflow-hidden border-[2px] border-[#B59461]/55 p-1 bg-[#EBE6DC]">
+              <div className="relative w-32 h-32 mx-auto rounded-full overflow-hidden border-[2px] border-[#B59461]/55 p-1 bg-[#F5F5F7]">
                 <div className="relative w-[100%] h-[100%] rounded-full overflow-hidden">
                   <Image
                     src={member.photo_local.replace("./public", "")}
@@ -127,7 +127,7 @@ export default function AboutPage() {
                 </div>
               </div>
               <div>
-                <h3 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+                <h3 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                   {member.name}
                 </h3>
                 <span className="text-[0.75rem] font-mono uppercase tracking-[0.14em] text-[#8D7147] block mt-1">

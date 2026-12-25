@@ -18,7 +18,7 @@ export default function FaqAndBlogSection() {
   return (
     <section
       id="faq-journal"
-      className="bg-[#EBE6DC] text-[#111214] border-t-[1px] border-[#111214]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8"
+      className="bg-[#F5F5F7] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8"
     >
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Buyer Questions Column */}

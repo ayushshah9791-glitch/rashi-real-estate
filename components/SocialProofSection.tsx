@@ -39,7 +39,7 @@ export default function SocialProofSection() {
     <section
       id="social-proof"
       aria-label="Homeowner Reviews and Social Share Card"
-      className="relative w-[100%] bg-[#FFFFFF] text-[#111214] border-t-[1px] border-[#111214]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12"
+      className="relative w-[100%] bg-[#FFFFFF] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12"
     >
       <div className="w-[100%] max-w-[1440px] mx-auto space-y-10 sm:space-y-14">
         {/* Section Header + RERA Trust Bar */}
@@ -74,7 +74,7 @@ export default function SocialProofSection() {
           {testimonials.map((t) => (
             <article
               key={t.author}
-              className="rounded-[18px] bg-[#F6F3EC] border-[1px] border-[#111214]/10 p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-[0_8px_24px_rgba(17,18,20,0.04)]"
+              className="rounded-[22px] bg-[#F5F5F7] border-[1px] border-[#1D1D1F]/10 p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-[0_10px_28px_rgba(0,0,0,0.04)]"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -103,7 +103,7 @@ export default function SocialProofSection() {
         </div>
 
         {/* Shareable Link Preview Banner (Live WhatsApp / Social Link Preview Card) */}
-        <div className="rounded-[22px] bg-[#111214] text-[#F6F3EC] border-[1px] border-[#D4BE98]/30 overflow-hidden shadow-[0_20px_56px_rgba(17,18,20,0.18)] grid grid-cols-1 lg:grid-cols-12 items-center">
+        <div className="rounded-[22px] bg-[#0B0B0D] text-[#F5F5F7] border-[1px] border-[#D4BE98]/30 overflow-hidden shadow-[0_22px_58px_rgba(0,0,0,0.22)] grid grid-cols-1 lg:grid-cols-12 items-center">
           <div className="lg:col-span-5 relative w-[100%] aspect-[1200/630] bg-[#0D0E12] border-b-[1px] lg:border-b-0 lg:border-r-[1px] border-white/10">
             <Image
               src="/assets/og-shree-tower.jpg"

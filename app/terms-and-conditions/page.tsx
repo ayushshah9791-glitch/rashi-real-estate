@@ -11,7 +11,7 @@ export default function TermsAndConditionsPage() {
   const { shree_tower } = projects;
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-24">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-24">
       <SubPageMotionHeader
         eyebrow="Website Usage & Buyer Terms"
         title="Terms & Conditions"
@@ -20,9 +20,9 @@ export default function TermsAndConditionsPage() {
       />
       <div className="w-[100%] max-w-4xl mx-auto px-5 sm:px-8 pt-14 space-y-8">
         <ArchitecturalReveal>
-          <article className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-7 sm:p-11 rounded-[24px] space-y-7 text-[0.9375rem] text-[#484B52] leading-relaxed shadow-[0_12px_32px_rgba(17,18,20,0.06)]">
+          <article className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 sm:p-11 rounded-[24px] space-y-7 text-[0.9375rem] text-[#484B52] leading-relaxed shadow-[0_12px_32px_rgba(17,18,20,0.06)]">
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.5rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.5rem] font-normal text-[#1D1D1F]">
                 1. Acceptance of Terms
               </h2>
               <p>
@@ -35,7 +35,7 @@ export default function TermsAndConditionsPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 2. Project Representation &amp; Architectural Illustrations
               </h2>
               <p>
@@ -47,7 +47,7 @@ export default function TermsAndConditionsPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 3. Pricing, Availability &amp; Site Visits
               </h2>
               <p>
@@ -56,7 +56,7 @@ export default function TermsAndConditionsPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 4. Intellectual Property
               </h2>
               <p>
@@ -65,13 +65,13 @@ export default function TermsAndConditionsPage() {
             </section>
 
             <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 5. Governing Jurisdiction &amp; Official Contact
               </h2>
               <p>
                 These terms are governed by the applicable laws of India and the State of Assam, with courts in Guwahati having exclusive jurisdiction over any disputes arising out of website use.
               </p>
-              <p className="text-[0.8125rem] font-mono text-[#6E542B] pt-2 border-t-[1px] border-[#111214]/10">
+              <p className="text-[0.8125rem] font-mono text-[#6E542B] pt-2 border-t-[1px] border-[#1D1D1F]/10">
                 Contact: +91 {brand.contact.phone_primary} / +91 {brand.contact.phone_secondary} · {brand.contact.email}
               </p>
             </section>

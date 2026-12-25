@@ -43,7 +43,7 @@ export default function ResidencesOverviewSection({
     <section
       id="residences"
       aria-label="Shree Tower Residences Overview"
-      className="relative w-[100vw] bg-[#FFFFFF] text-[#111214] border-t-[1px] border-[#111214]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12"
+      className="relative w-[100vw] bg-[#F5F5F7] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12"
     >
       <div className="w-[100%] max-w-[1440px] mx-auto space-y-8 sm:space-y-12">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 border-b-[1px] border-[#111214]/10 pb-6 sm:pb-8">
@@ -78,7 +78,7 @@ export default function ResidencesOverviewSection({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-8%" }}
               transition={{ duration: 0.6, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
-              className="group rounded-[20px] bg-[#F6F3EC] border-[1px] border-[#111214]/10 overflow-hidden flex flex-col justify-between shadow-[0_14px_40px_-22px_rgba(17,18,20,0.16)]"
+              className="group rounded-[22px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 overflow-hidden flex flex-col justify-between shadow-[0_18px_46px_-22px_rgba(0,0,0,0.14)] hover:border-[#8D7147]/50 transition-colors"
             >
               <div className="relative w-[100%] aspect-[16/9] overflow-hidden bg-[#111214]">
                 <img
@@ -137,8 +137,8 @@ export default function ResidencesOverviewSection({
           ))}
         </div>
 
-        {/* Clean Single Callout Bar pointing to 360° & Baked PBR Cutaways */}
-        <div className="rounded-[20px] bg-[#111214] text-[#F6F3EC] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        {/* Clean Single Titanium Callout Bar pointing to 360° & Real 3D Cutaways */}
+        <div className="rounded-[22px] bg-[#0B0B0D] text-[#F5F5F7] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 border-[1px] border-white/10 shadow-[0_22px_50px_-20px_rgba(0,0,0,0.45)]">
           <div className="flex items-start gap-4">
             <div className="w-11 h-11 rounded-full bg-white/10 border-[1px] border-white/15 flex items-center justify-center shrink-0 text-[#D4BE98]">
               <Compass className="w-5 h-5" />
@@ -147,8 +147,8 @@ export default function ResidencesOverviewSection({
               <h3 className="font-sans font-medium text-[1.125rem] text-[#FFFFFF]">
                 Interactive 3D Floor Plans &amp; 360° Room Tours
               </h3>
-              <p className="text-[0.8125rem] text-[#F6F3EC]/70">
-                Inspect every apartment layout (`Unit A–N`), toggle 2D CAD / Cycles-baked `.glb` cutaways, and walk inside living rooms in `360°` on our dedicated Shree Tower page.
+              <p className="text-[0.8125rem] text-[#F5F5F7]/75">
+                Inspect every apartment layout (Unit A–N), switch interior finishes live, test kitchen &amp; bath fixtures, and walk inside residences at 60 FPS on our dedicated Shree Tower page.
               </p>
             </div>
           </div>

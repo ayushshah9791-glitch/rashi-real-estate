@@ -29,7 +29,7 @@ export default function ShreeTowerPage() {
   };
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen">
       {/* Stage Hero focused directly on Interactive Dual-Block 3D Building Showcase */}
       <ShreeTowerReelStage
         defaultView="exterior"
@@ -38,7 +38,7 @@ export default function ShreeTowerPage() {
 
       {/* Optional Pascal BIM Workspace Handoff (only shown when public env URL is configured) */}
       {PASCAL_EDITOR_URL && (
-        <section className="bg-[#111214] text-[#F6F3EC] border-t-[1px] border-[#D4BE98]/20 py-10 sm:py-12 px-4 sm:px-6 lg:px-8">
+        <section className="bg-[#0B0B0D] text-[#F6F3EC] border-t-[1px] border-[#D4BE98]/20 py-10 sm:py-12 px-4 sm:px-6 lg:px-8">
           <div className="w-[100%] max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <ArchitecturalReveal className="space-y-1.5 max-w-2xl">
               <span className="inline-flex items-center gap-2 text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#D4BE98]">
@@ -53,7 +53,7 @@ export default function ShreeTowerPage() {
               href={PASCAL_EDITOR_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full bg-[#D4BE98] text-[#111214] hover:bg-[#FFFFFF] py-[0.65em] px-[1.45em] text-[0.6875rem] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-2 transition-all hover:scale-[1.02] self-start sm:self-auto shrink-0"
+              className="rounded-full bg-[#D4BE98] text-[#1D1D1F] hover:bg-[#FFFFFF] py-[0.65em] px-[1.45em] text-[0.6875rem] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-2 transition-all hover:scale-[1.02] self-start sm:self-auto shrink-0"
             >
               <span>Open in Pascal Editor</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -63,18 +63,18 @@ export default function ShreeTowerPage() {
       )}
 
       {/* Project Overview & RERA Credentials */}
-      <section className="bg-[#F6F3EC] border-t-[1px] border-[#111214]/10 py-10 sm:py-20 px-4 sm:px-6 lg:px-8">
+      <section className="bg-[#FBFBFD] border-t-[1px] border-[#1D1D1F]/10 py-10 sm:py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           <div className="lg:col-span-7 space-y-4 sm:space-y-5">
             <EditorialReveal variant="clip">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111214] text-[#D4BE98] text-[0.75rem] font-mono">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0B0B0D] text-[#D4BE98] text-[0.75rem] font-mono">
                 <ShieldCheck className="w-4 h-4" />
                 <span>{shree_tower.rera_no}</span>
               </div>
             </EditorialReveal>
 
             <EditorialReveal variant="clip" delay={0.08}>
-              <h1 className="font-sans font-light text-[2.25rem] sm:text-[3.5rem] tracking-[-0.025em] text-[#111214] leading-[1.06]">
+              <h1 className="font-sans font-light text-[2.25rem] sm:text-[3.5rem] tracking-[-0.025em] text-[#1D1D1F] leading-[1.06]">
                 {shree_tower.name},{" "}
                 <span className="font-serif italic font-normal text-[#8D7147]">Odalbakra</span>
               </h1>
@@ -90,7 +90,7 @@ export default function ShreeTowerPage() {
               <button
                 type="button"
                 onClick={() => handleEnquireUnit("Shree Tower Site Visit")}
-                className="rounded-full bg-[#111214] text-[#F6F3EC] hover:bg-[#23262C] py-[0.72em] px-[1.5em] text-[0.75rem] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer shadow-[0_12px_30px_rgba(17,18,20,0.18)]"
+                className="rounded-full bg-[#0B0B0D] text-[#F6F3EC] hover:bg-[#23262C] py-[0.72em] px-[1.5em] text-[0.75rem] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer shadow-[0_12px_30px_rgba(17,18,20,0.18)]"
               >
                 <Calendar className="w-4 h-4 text-[#D4BE98]" />
                 <span>Book a Site Tour</span>
@@ -98,7 +98,7 @@ export default function ShreeTowerPage() {
 
               <a
                 href={`tel:+91${brand.contact.phone_primary}`}
-                className="rounded-full border-[1px] border-[#111214]/25 bg-[#FFFFFF] hover:bg-[#111214] hover:text-[#FFFFFF] text-[#111214] py-[0.7em] px-[1.45em] text-[0.75rem] font-mono inline-flex items-center gap-2 transition-all"
+                className="rounded-full border-[1px] border-[#1D1D1F]/25 bg-[#FFFFFF] hover:bg-[#0B0B0D] hover:text-[#FFFFFF] text-[#1D1D1F] py-[0.7em] px-[1.45em] text-[0.75rem] font-mono inline-flex items-center gap-2 transition-all"
               >
                 <Phone className="w-3.5 h-3.5 text-[#8D7147]" />
                 <span>+91 {brand.contact.phone_primary}</span>
@@ -107,12 +107,12 @@ export default function ShreeTowerPage() {
           </div>
 
           {/* Amenities Card */}
-          <div className="lg:col-span-5 bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-6 sm:p-8 rounded-[24px] shadow-[0_16px_44px_rgba(17,18,20,0.06)] space-y-6">
-            <div className="border-b-[1px] border-[#111214]/10 pb-4">
+          <div className="lg:col-span-5 bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-6 sm:p-8 rounded-[24px] shadow-[0_16px_44px_rgba(17,18,20,0.06)] space-y-6">
+            <div className="border-b-[1px] border-[#1D1D1F]/10 pb-4">
               <span className="text-[0.6875rem] font-mono uppercase tracking-[0.16em] text-[#8D7147] block">
                 Residential Amenities
               </span>
-              <h2 className="font-serif text-[1.5rem] font-normal text-[#111214] mt-1">
+              <h2 className="font-serif text-[1.5rem] font-normal text-[#1D1D1F] mt-1">
                 In-Home &amp; Society Facilities
               </h2>
             </div>
@@ -122,7 +122,7 @@ export default function ShreeTowerPage() {
                 <span className="text-[0.6875rem] font-mono uppercase tracking-wider text-[#8D7147] block">
                   Indoor Provisions
                 </span>
-                <ul className="space-y-2 text-[#111214]/85">
+                <ul className="space-y-2 text-[#1D1D1F]/85">
                   {shree_tower.amenities.indoor.map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#8D7147] shrink-0 mt-0.5" />
@@ -136,7 +136,7 @@ export default function ShreeTowerPage() {
                 <span className="text-[0.6875rem] font-mono uppercase tracking-wider text-[#8D7147] block">
                   Campus &amp; Society
                 </span>
-                <ul className="space-y-2 text-[#111214]/85">
+                <ul className="space-y-2 text-[#1D1D1F]/85">
                   {shree_tower.amenities.society.map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#8D7147] shrink-0 mt-0.5" />
@@ -151,7 +151,7 @@ export default function ShreeTowerPage() {
       </section>
 
       {/* Complete Unit & Floor Plan Catalog */}
-      <section className="bg-[#EBE6DC] border-t-[1px] border-[#111214]/10 py-10 sm:py-20 px-4 sm:px-6 lg:px-8">
+      <section className="bg-[#F5F5F7] border-t-[1px] border-[#1D1D1F]/10 py-10 sm:py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <FloorUnitChoiceExplorer
             showFullCatalog={true}
@@ -161,7 +161,7 @@ export default function ShreeTowerPage() {
       </section>
 
       {/* Structural & Material Specifications (Obsidian) */}
-      <section className="bg-[#111214] text-[#F6F3EC] border-t-[1px] border-white/10 py-10 sm:py-20 px-4 sm:px-6 lg:px-8">
+      <section className="bg-[#0B0B0D] text-[#F6F3EC] border-t-[1px] border-white/10 py-10 sm:py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto space-y-6 sm:space-y-10">
           <div className="space-y-2 border-b-[1px] border-white/12 pb-5">
             <span className="text-[0.75rem] font-mono uppercase tracking-[0.2em] text-[#D4BE98] block">
@@ -176,7 +176,7 @@ export default function ShreeTowerPage() {
             {specsList.map(([key, spec], idx) => (
               <div
                 key={key}
-                className="bg-[#181A1E] border-[1px] border-white/10 hover:border-[#D4BE98]/40 transition-colors p-5 rounded-[20px] space-y-3"
+                className="bg-[#161618] border-[1px] border-white/10 hover:border-[#D4BE98]/40 transition-colors p-5 rounded-[20px] space-y-3"
               >
                 <div className="w-11 h-11 rounded-[12px] bg-white border-[1px] border-[#D4BE98]/40 flex items-center justify-center p-1">
                   <Image

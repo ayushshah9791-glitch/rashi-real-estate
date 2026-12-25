@@ -15,7 +15,7 @@ export default function ProjectsPage() {
   const { shree_tower } = projects;
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-20">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-20">
       <SubPageMotionHeader
         eyebrow="Residential Portfolio"
         title="Developments in Guwahati"
@@ -26,8 +26,8 @@ export default function ProjectsPage() {
         <ArchitecturalReveal variant="scale">
 
         {/* Flagship Shree Tower Bento Feature Card */}
-        <div className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[28px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-[0_24px_60px_rgba(17,18,20,0.08)]">
-          <div className="lg:col-span-6 relative min-h-[240px] sm:min-h-[340px] lg:min-h-[480px] bg-[#111214]">
+        <div className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 rounded-[28px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-[0_24px_60px_rgba(17,18,20,0.08)]">
+          <div className="lg:col-span-6 relative min-h-[240px] sm:min-h-[340px] lg:min-h-[480px] bg-[#0B0B0D]">
             <Image
               src="/assets/projects/shree-tower.webp"
               alt="Shree Tower Guwahati"
@@ -37,7 +37,7 @@ export default function ProjectsPage() {
               priority
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#111214]/80 via-transparent to-transparent" />
-            <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#111214]/90 border-[1px] border-[#D4BE98]/50 text-[0.6875rem] font-mono text-[#D4BE98]">
+            <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-[#D4BE98]/50 text-[0.6875rem] font-mono text-[#D4BE98]">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{shree_tower.rera_no}</span>
             </div>
@@ -52,7 +52,7 @@ export default function ProjectsPage() {
                 </span>
               </div>
 
-              <h2 className="font-serif text-[2.25rem] sm:text-[2.75rem] font-normal text-[#111214] leading-[1.08]">
+              <h2 className="font-serif text-[2.25rem] sm:text-[2.75rem] font-normal text-[#1D1D1F] leading-[1.08]">
                 {shree_tower.name}
               </h2>
 
@@ -61,26 +61,26 @@ export default function ProjectsPage() {
               </p>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="p-4 rounded-[16px] bg-[#F6F3EC] border-[1px] border-[#111214]/10">
+                <div className="p-4 rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10">
                   <span className="text-[0.6875rem] font-mono uppercase text-[#5A5D64] block">
                     Configurations
                   </span>
-                  <span className="font-serif text-[1.25rem] font-normal text-[#111214] block mt-0.5">
+                  <span className="font-serif text-[1.25rem] font-normal text-[#1D1D1F] block mt-0.5">
                     2, 3 &amp; 4 BHK
                   </span>
                 </div>
-                <div className="p-4 rounded-[16px] bg-[#F6F3EC] border-[1px] border-[#111214]/10">
+                <div className="p-4 rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10">
                   <span className="text-[0.6875rem] font-mono uppercase text-[#5A5D64] block">
                     Block Architecture
                   </span>
-                  <span className="font-serif text-[1.25rem] font-normal text-[#111214] block mt-0.5">
+                  <span className="font-serif text-[1.25rem] font-normal text-[#1D1D1F] block mt-0.5">
                     Dual-Wing G+6
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3 pt-5 border-t-[1px] border-[#111214]/10">
+            <div className="flex flex-wrap gap-3 pt-5 border-t-[1px] border-[#1D1D1F]/10">
               <Link
                 href="/shree-tower"
                 className="btn-emerald-rect text-[0.75rem]"

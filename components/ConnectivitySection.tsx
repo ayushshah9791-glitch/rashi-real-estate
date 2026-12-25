@@ -143,7 +143,7 @@ export default function ConnectivitySection({
   return (
     <section
       id="connectivity"
-      className="bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8"
+      className="bg-[#FBFBFD] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8"
     >
       <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-end">
@@ -204,7 +204,7 @@ export default function ConnectivitySection({
           </div>
 
           {/* Interactive Dual-Pin Site & Head Office Map Frame */}
-          <div className="lg:col-span-6 rounded-[22px] sm:rounded-[24px] bg-[#111214] border-[1px] border-white/12 p-3 sm:p-4 flex flex-col justify-between shadow-[0_20px_50px_rgba(17,18,20,0.18)] min-h-[360px] sm:min-h-[420px]">
+          <div className="lg:col-span-6 rounded-[22px] sm:rounded-[24px] bg-[#0B0B0D] border-[1px] border-white/12 p-3 sm:p-4 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.22)] min-h-[360px] sm:min-h-[420px]">
             {/* Switcher Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 px-1">
               <div className="flex flex-wrap items-center gap-1.5 bg-[#181A1E] p-1 rounded-full border-[1px] border-white/12">

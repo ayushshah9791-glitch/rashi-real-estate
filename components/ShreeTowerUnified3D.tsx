@@ -10,7 +10,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { Footprints, Compass, RotateCcw } from "lucide-react";
+import { Footprints, Compass, RotateCcw, Droplets } from "lucide-react";
 import {
   BLOCK_CONFIG,
   SHREE_TOWER_UNITS,
@@ -23,6 +23,7 @@ import {
   type BuiltWingScene,
   type HouseData,
   type HouseRoom,
+  type InteriorFinishPreset,
 } from "@/lib/shreeUnifiedFloorBuilder";
 import ArchitecturalSkeleton from "@/components/ui/ArchitecturalSkeleton";
 
@@ -113,6 +114,10 @@ export default function ShreeTowerUnified3D({
   });
   const [playerMini, setPlayerMini] = useState({ x: 0, z: 0, yaw: 0 });
   const [isTouchViewport, setIsTouchViewport] = useState(false);
+  const [finishPreset, setFinishPreset] = useState<InteriorFinishPreset>("teak");
+  const [tapWaterOn, setTapWaterOn] = useState(false);
+  const [activeWalkRoomKind, setActiveWalkRoomKind] = useState<HouseRoom["kind"] | "corridor">("living");
+  const [activeWalkFaucetRoom, setActiveWalkFaucetRoom] = useState<{ unitId: string; roomId: string } | null>(null);
 
   const callbacksRef = useRef({
     onStopTour,
@@ -158,6 +163,8 @@ export default function ShreeTowerUnified3D({
     prevZoom: zoomLevel,
     prevReset: resetSignal,
     prevBuild: buildSignal,
+    finishPreset: "teak" as InteriorFinishPreset,
+    tapWaterOn: false,
     buildStartMs: 0,
     buildPlaying: true,
     planAnimT: 0,
@@ -704,6 +711,8 @@ export default function ShreeTowerUnified3D({
       });
       builtWingRef.current = built;
       builtWingBlockRef.current = blkKey;
+      built.applyFinishPreset(stateRef.current.finishPreset);
+      built.setAllFaucets(stateRef.current.tapWaterOn);
       wingContainer.add(built.root);
 
       // Generate exact SVG CAD Minimap paths directly from house.json walls!
@@ -808,11 +817,15 @@ export default function ShreeTowerUnified3D({
         const dims = `${c.widthM.toFixed(2)} m wide`;
         setWalkRoomTitle(title);
         setWalkRoomDims(dims);
+        setActiveWalkRoomKind("corridor");
+        setActiveWalkFaucetRoom(null);
         return;
       }
       if (pz > 11.8) {
         setWalkRoomTitle("Courtyard Reflecting Pool");
         setWalkRoomDims("Podium Garden Deck");
+        setActiveWalkRoomKind("balcony");
+        setActiveWalkFaucetRoom(null);
         return;
       }
       for (const r of blk.rooms) {
@@ -820,6 +833,12 @@ export default function ShreeTowerUnified3D({
           const title = `${r.unitId} · ${r.name}`;
           setWalkRoomTitle(title);
           setWalkRoomDims(r.dimensionsM);
+          setActiveWalkRoomKind(r.kind);
+          if (r.kind === "kitchen" || r.kind === "bath") {
+            setActiveWalkFaucetRoom({ unitId: r.unitId, roomId: r.id });
+          } else {
+            setActiveWalkFaucetRoom(null);
+          }
           return;
         }
       }
@@ -1085,6 +1104,8 @@ export default function ShreeTowerUnified3D({
         }
         setWalkRoomTitle(`${blk.name} · Central Corridor`);
         setWalkRoomDims(`${blk.corridor.widthM.toFixed(2)} m wide`);
+        setActiveWalkRoomKind("corridor");
+        setActiveWalkFaucetRoom(null);
         setPlayerMini({ x: cx, z: cz, yaw: 0 });
         callbacksRef.current.onWalkLocationChange?.(
           unitId,
@@ -1126,6 +1147,12 @@ export default function ShreeTowerUnified3D({
       walkInputRef.current.pitch = pose.pitch;
       setWalkRoomTitle(`${match.unitId} · ${match.name}`);
       setWalkRoomDims(match.dimensionsM);
+      setActiveWalkRoomKind(match.kind);
+      if (match.kind === "kitchen" || match.kind === "bath") {
+        setActiveWalkFaucetRoom({ unitId: match.unitId, roomId: match.id });
+      } else {
+        setActiveWalkFaucetRoom(null);
+      }
       setPlayerMini({ x: pose.sx, z: pose.sz, yaw: walkInputRef.current.yaw });
       const mappedBack = mapHouseRoomToUnitSpec(match);
       callbacksRef.current.onWalkLocationChange?.(
@@ -1302,8 +1329,30 @@ export default function ShreeTowerUnified3D({
     };
 
     const onClick = (e: MouseEvent) => {
-      if (stateRef.current.mode === "walk") return;
       if (Math.hypot(e.clientX - downX, e.clientY - downY) > 7) return;
+      if (stateRef.current.mode === "walk") {
+        if (builtWingRef.current && builtWingRef.current.faucets.length > 0) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointerNdc, camera);
+            const fHits = raycaster.intersectObjects(
+              builtWingRef.current.faucets.map((f) => f.hitMesh),
+              false
+            );
+            if (fHits.length > 0) {
+              const nextWater = !stateRef.current.tapWaterOn;
+              stateRef.current.tapWaterOn = nextWater;
+              setTapWaterOn(nextWater);
+              builtWingRef.current.setAllFaucets(nextWater);
+              stateRef.current.needsRender = true;
+              scheduleLoop();
+            }
+          }
+        }
+        return;
+      }
       const p = pick(e.clientX, e.clientY);
       if (!p) return;
       if (p.kind === "floor") {
@@ -1583,9 +1632,15 @@ export default function ShreeTowerUnified3D({
         if (built) {
           built.waterUniforms.uTime.value = nowMs * 0.001;
           built.waterUniforms.uClock.value = sr;
-          built.emissiveMaterials.forEach((m) => {
-            m.emissiveIntensity = 0.85 + sr * 1.15;
-          });
+          if (st.finishPreset !== "evening") {
+            built.emissiveMaterials.forEach((m) => {
+              m.emissiveIntensity = 0.85 + sr * 1.15;
+            });
+          }
+          if (st.tapWaterOn && built.faucets.some((f) => f.isOn)) {
+            keepAlive = true;
+            st.needsRender = true;
+          }
         }
 
         if (st.mode === "floorplan") {
@@ -1819,11 +1874,30 @@ export default function ShreeTowerUnified3D({
         };
       },
       teleportRoom: (unitId: string, roomId: string) => teleportWalkRef.current(unitId, roomId, false),
+      setFinish: (preset: InteriorFinishPreset) => {
+        stateRef.current.finishPreset = preset;
+        setFinishPreset(preset);
+        builtWingRef.current?.applyFinishPreset(preset);
+        stateRef.current.needsRender = true;
+        scheduleLoop();
+      },
+      toggleWater: (force?: boolean) => {
+        const next = typeof force === "boolean" ? force : !stateRef.current.tapWaterOn;
+        stateRef.current.tapWaterOn = next;
+        setTapWaterOn(next);
+        builtWingRef.current?.setAllFaucets(next);
+        stateRef.current.needsRender = true;
+        scheduleLoop();
+        return next;
+      },
       getStats: () => ({
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         wingBuilt: builtWingBlockRef.current,
         collidersCount: builtWingRef.current?.colliders.length || 0,
+        faucetsCount: builtWingRef.current?.faucets.length || 0,
+        waterOn: stateRef.current.tapWaterOn,
+        finishPreset: stateRef.current.finishPreset,
       }),
     };
 
@@ -1916,6 +1990,23 @@ export default function ShreeTowerUnified3D({
     [selectedBlock]
   );
 
+  const handleSelectFinish = (preset: InteriorFinishPreset) => {
+    stateRef.current.finishPreset = preset;
+    setFinishPreset(preset);
+    builtWingRef.current?.applyFinishPreset(preset);
+    stateRef.current.needsRender = true;
+    wakeRef.current();
+  };
+
+  const handleToggleTapWater = () => {
+    const next = !stateRef.current.tapWaterOn;
+    stateRef.current.tapWaterOn = next;
+    setTapWaterOn(next);
+    builtWingRef.current?.setAllFaucets(next);
+    stateRef.current.needsRender = true;
+    wakeRef.current();
+  };
+
   return (
     <div className="relative w-[100%] h-[100%] overflow-hidden bg-[#111214]">
       <div ref={mountRef} className="w-[100%] h-[100%]" />
@@ -1936,9 +2027,51 @@ export default function ShreeTowerUnified3D({
         </div>
       )}
 
+      {/* APPLE FINISH SWATCHES (ZERO-REBUILD MATERIAL TOGGLE IN FLOORPLAN & WALK) */}
+      {(mode === "floorplan" || mode === "walk") && sceneReady && (
+        <div
+          aria-label="Interior Finish Swatches"
+          className="pointer-events-auto hidden md:inline-flex items-center gap-1.5 absolute top-[242px] left-8 z-20 px-2.5 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/15 lg:backdrop-blur-xl shadow-lg"
+        >
+          <span className="text-[0.625rem] font-mono uppercase tracking-[0.14em] text-[#A1A1A6] pl-1 pr-0.5">
+            Finish
+          </span>
+          {(
+            [
+              { id: "teak", label: "Warm Teak", dot: "#B98F60" },
+              { id: "marble", label: "Carrara Ice", dot: "#F5F5F7" },
+              { id: "evening", label: "Titanium Dusk", dot: "#6B5642" },
+            ] as const
+          ).map((sw) => {
+            const active = finishPreset === sw.id;
+            return (
+              <button
+                key={sw.id}
+                type="button"
+                onClick={() => handleSelectFinish(sw.id)}
+                aria-pressed={active}
+                title={`${sw.label} Interior Finish`}
+                className={`inline-flex items-center gap-1.5 py-[0.3em] px-[0.65em] rounded-full text-[0.625rem] font-mono transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#FFFFFF] text-[#1D1D1F] font-semibold shadow-sm"
+                    : "text-[#F5F5F7]/80 hover:text-white"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="w-2.5 h-2.5 rounded-full border-[1px] border-black/25 shrink-0"
+                  style={{ backgroundColor: sw.dot }}
+                />
+                <span>{sw.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* FLOORPLAN FLOATING WALK CALLOUT */}
       {mode === "floorplan" && sceneReady && (
-        <div className="pointer-events-none hidden xl:flex items-center gap-2 absolute bottom-4 left-[48%] -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-[#111214]/90 border-[1px] border-white/20 backdrop-blur-xl shadow-xl whitespace-nowrap">
+        <div className="pointer-events-none hidden xl:flex items-center gap-2 absolute bottom-4 left-[48%] -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/15 backdrop-blur-xl shadow-xl whitespace-nowrap">
           <span className="text-[0.6875rem] font-mono text-white/85">
             Hover room to inspect · Click any room to walk inside
           </span>
@@ -1949,7 +2082,7 @@ export default function ShreeTowerUnified3D({
       {mode === "walk" && (
         <>
           {/* Live Room Status Pill (top-left inside canvas on mobile, top-center on desktop) */}
-          <div className="pointer-events-none absolute top-3 left-3 lg:top-[146px] lg:left-1/2 lg:-translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111214]/92 border-[1px] border-white/20 lg:backdrop-blur-xl shadow-xl max-w-[60%] lg:max-w-none">
+          <div className="pointer-events-none absolute top-3 left-3 lg:top-[146px] lg:left-1/2 lg:-translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/15 lg:backdrop-blur-xl shadow-xl max-w-[60%] lg:max-w-none">
             <span className="w-2 h-2 rounded-full bg-[#D4B483] shrink-0" />
             <span className="text-[0.6875rem] sm:text-xs font-semibold text-white truncate">{walkRoomTitle}</span>
             <span className="text-[0.625rem] sm:text-[0.6875rem] font-mono text-[#D4B483] shrink-0">{walkRoomDims}</span>
@@ -1957,13 +2090,13 @@ export default function ShreeTowerUnified3D({
 
           {/* Wall Collision Toast */}
           {wallToast && (
-            <div className="pointer-events-none absolute top-14 lg:top-[188px] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-[#111214]/92 border-[1px] border-[#D4B483]/60 text-[0.6875rem] font-mono text-[#E8D5B3] shadow-lg whitespace-nowrap">
+            <div className="pointer-events-none absolute top-14 lg:top-[188px] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-[#0B0B0D]/90 border-[1px] border-[#D4B483]/60 text-[0.6875rem] font-mono text-[#E8D5B3] shadow-lg whitespace-nowrap">
               SOLID PARTITION · USE DOORWAY
             </div>
           )}
 
           {/* Top-Right Live CAD Minimap (clears desktop Floor L1..L6 rail at lg:right-24) */}
-          <div className="pointer-events-none absolute top-3 right-3 lg:top-[152px] lg:right-24 z-20 w-[5.75rem] sm:w-[7.25rem] lg:w-[8.25rem] rounded-[12px] border-[1px] border-white/20 bg-[#111214]/92 lg:backdrop-blur-xl p-1.5 sm:p-2 shadow-2xl">
+          <div className="pointer-events-none absolute top-3 right-3 lg:top-[152px] lg:right-24 z-20 w-[5.75rem] sm:w-[7.25rem] lg:w-[8.25rem] rounded-[14px] border-[1px] border-white/15 bg-[#0B0B0D]/90 lg:backdrop-blur-xl p-1.5 sm:p-2 shadow-2xl">
             <svg viewBox={minimapPaths.viewBox} className="w-[100%] h-auto block">
               <path
                 d={minimapPaths.d}
@@ -1980,12 +2113,12 @@ export default function ShreeTowerUnified3D({
             </svg>
           </div>
 
-          {/* Quick Teleport Bar + Return to 3D Floorplan */}
+          {/* Quick Teleport Bar + Workable Faucet Water Toggle + Return to 3D Floorplan */}
           <div className="pointer-events-auto hidden md:flex items-center gap-1.5 absolute top-[196px] left-8 z-20">
             <button
               type="button"
               onClick={() => onModeChange?.("floorplan")}
-              className="py-[0.42em] px-[0.95em] rounded-full bg-[#111214]/92 border-[1px] border-white/25 hover:border-[#D4B483] text-[0.6875rem] font-mono text-white inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
+              className="py-[0.42em] px-[0.95em] rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/20 hover:border-[#D4B483] text-[0.6875rem] font-mono text-white inline-flex items-center gap-1.5 cursor-pointer shadow-lg"
             >
               <RotateCcw className="w-3.5 h-3.5 text-[#D4B483]" />
               <span>Lift to 3D Floorplan</span>
@@ -1993,19 +2126,49 @@ export default function ShreeTowerUnified3D({
             <button
               type="button"
               onClick={() => teleportWalkRef.current(activeBlockUnits[0]?.id || "Unit A", "__corridor", true)}
-              className="py-[0.42em] px-[0.85em] rounded-full bg-[#111214]/92 border-[1px] border-white/25 hover:border-[#D4B483] text-[0.6875rem] font-mono text-[#D4BE98] inline-flex items-center gap-1 cursor-pointer shadow-lg"
+              className="py-[0.42em] px-[0.85em] rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/20 hover:border-[#D4B483] text-[0.6875rem] font-mono text-[#D4BE98] inline-flex items-center gap-1 cursor-pointer shadow-lg"
             >
               <Compass className="w-3.5 h-3.5" />
               <span>Walk Corridor</span>
             </button>
+            {(activeWalkRoomKind === "kitchen" || activeWalkRoomKind === "bath" || activeWalkFaucetRoom) && (
+              <button
+                type="button"
+                onClick={handleToggleTapWater}
+                aria-pressed={tapWaterOn}
+                className={`py-[0.42em] px-[0.9em] rounded-full border-[1px] text-[0.6875rem] font-mono inline-flex items-center gap-1.5 cursor-pointer shadow-lg transition-colors ${
+                  tapWaterOn
+                    ? "bg-[#38BDF8] border-[#7DD3FC] text-[#082F49] font-bold"
+                    : "bg-[#0B0B0D]/90 border-white/20 text-[#BAE6FD] hover:border-[#38BDF8]"
+                }`}
+              >
+                <Droplets className="w-3.5 h-3.5" />
+                <span>{tapWaterOn ? "Tap Flowing · Turn Off" : "Check Tap Water"}</span>
+              </button>
+            )}
           </div>
 
-          {/* Mobile Quick Actions (Lift to Plan / Walk Corridor) */}
+          {/* Mobile Quick Actions (Tap Water / Lift to Plan / Walk Corridor) */}
           <div className="pointer-events-auto flex md:hidden items-center gap-1.5 absolute bottom-3 right-3 z-20">
+            {(activeWalkRoomKind === "kitchen" || activeWalkRoomKind === "bath" || activeWalkFaucetRoom) && (
+              <button
+                type="button"
+                onClick={handleToggleTapWater}
+                aria-pressed={tapWaterOn}
+                className={`py-[0.45em] px-[0.8em] rounded-full border-[1px] text-[0.6875rem] font-mono inline-flex items-center gap-1 cursor-pointer shadow-lg ${
+                  tapWaterOn
+                    ? "bg-[#38BDF8] border-[#7DD3FC] text-[#082F49] font-bold"
+                    : "bg-[#0B0B0D]/90 border-white/20 text-[#BAE6FD]"
+                }`}
+              >
+                <Droplets className="w-3.5 h-3.5" />
+                <span>{tapWaterOn ? "Tap On" : "Tap"}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => teleportWalkRef.current(activeBlockUnits[0]?.id || "Unit A", "__corridor", true)}
-              className="py-[0.45em] px-[0.85em] rounded-full bg-[#111214]/92 border-[1px] border-white/25 text-[0.6875rem] font-mono text-[#D4BE98] inline-flex items-center gap-1 cursor-pointer shadow-lg"
+              className="py-[0.45em] px-[0.85em] rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/20 text-[0.6875rem] font-mono text-[#D4BE98] inline-flex items-center gap-1 cursor-pointer shadow-lg"
             >
               <Compass className="w-3.5 h-3.5" />
               <span>Corridor</span>
@@ -2013,7 +2176,7 @@ export default function ShreeTowerUnified3D({
             <button
               type="button"
               onClick={() => onModeChange?.("floorplan")}
-              className="py-[0.45em] px-[0.85em] rounded-full bg-[#111214]/92 border-[1px] border-white/25 text-[0.6875rem] font-mono text-white inline-flex items-center gap-1 cursor-pointer shadow-lg"
+              className="py-[0.45em] px-[0.85em] rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/20 text-[0.6875rem] font-mono text-white inline-flex items-center gap-1 cursor-pointer shadow-lg"
             >
               <RotateCcw className="w-3.5 h-3.5 text-[#D4B483]" />
               <span>Plan</span>

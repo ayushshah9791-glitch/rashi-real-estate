@@ -12,7 +12,7 @@ export default function ReraDisclaimerPage() {
   const { shree_tower } = projects;
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-24">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-24">
       <SubPageMotionHeader
         eyebrow="Regulatory Disclosure"
         title="RERA Compliance & Disclaimer"
@@ -21,8 +21,8 @@ export default function ReraDisclaimerPage() {
       />
       <div className="w-[100%] max-w-4xl mx-auto px-5 sm:px-8 pt-14 space-y-8">
         <ArchitecturalReveal>
-          <div className="bg-[#111214] text-[#F6F3EC] border-[1px] border-[#D4BE98]/35 rounded-[24px] p-7 sm:p-9 space-y-5 shadow-[0_18px_46px_rgba(17,18,20,0.16)]">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181A1E] border-[1px] border-[#D4BE98]/40 text-[0.75rem] font-mono text-[#D4BE98]">
+          <div className="bg-[#0B0B0D] text-[#F6F3EC] border-[1px] border-[#D4BE98]/35 rounded-[24px] p-7 sm:p-9 space-y-5 shadow-[0_18px_46px_rgba(17,18,20,0.16)]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#161618] border-[1px] border-[#D4BE98]/40 text-[0.75rem] font-mono text-[#D4BE98]">
               <ShieldCheck className="w-4 h-4" />
               <span>{brand.rera_registration} · {brand.rera_status}</span>
             </div>
@@ -46,9 +46,9 @@ export default function ReraDisclaimerPage() {
         </ArchitecturalReveal>
 
         <ArchitecturalReveal delayIndex={1}>
-          <article className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-7 sm:p-11 rounded-[24px] space-y-6 text-[0.9375rem] text-[#484B52] leading-relaxed shadow-[0_12px_32px_rgba(17,18,20,0.06)]">
+          <article className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 sm:p-11 rounded-[24px] space-y-6 text-[0.9375rem] text-[#484B52] leading-relaxed shadow-[0_12px_32px_rgba(17,18,20,0.06)]">
             <section className="space-y-2">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 Official Regulatory Disclosure
               </h2>
               <p>
@@ -57,7 +57,7 @@ export default function ReraDisclaimerPage() {
             </section>
 
             <section className="space-y-2">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#111214]">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
                 3D Visualization &amp; Measurement Disclaimer
               </h2>
               <p>
@@ -65,7 +65,7 @@ export default function ReraDisclaimerPage() {
               </p>
             </section>
 
-            <div className="pt-4 border-t-[1px] border-[#111214]/10 flex flex-wrap gap-3">
+            <div className="pt-4 border-t-[1px] border-[#1D1D1F]/10 flex flex-wrap gap-3">
               <a
                 href="/api/brochure"
                 download="Shree-Tower-Official-Dossier.html"

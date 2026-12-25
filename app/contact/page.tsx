@@ -82,7 +82,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-20">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-20">
       <SubPageMotionHeader
         eyebrow="Direct Concierge Desk, Guwahati"
         title="Contact Sales & Visit Desk"
@@ -95,15 +95,15 @@ export default function ContactPage() {
           <div className="lg:col-span-5 space-y-4">
             <a
               href={`tel:+91${brand.contact.phone_primary}`}
-              className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-6 rounded-[22px] block hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
+              className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-6 rounded-[22px] block hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
             >
-              <div className="w-10 h-10 rounded-full bg-[#F6F3EC] border-[1px] border-[#111214]/10 flex items-center justify-center text-[#6E542B] mb-3">
+              <div className="w-10 h-10 rounded-full bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 flex items-center justify-center text-[#6E542B] mb-3">
                 <Phone className="w-4 h-4" />
               </div>
               <span className="text-[0.6875rem] font-mono uppercase tracking-wider text-[#6E542B] font-semibold block">
                 Primary &amp; Secondary Lines
               </span>
-              <span className="font-serif text-[1.5rem] font-normal text-[#111214] block mt-1">
+              <span className="font-serif text-[1.5rem] font-normal text-[#1D1D1F] block mt-1">
                 +91 {brand.contact.phone_primary}
               </span>
               <span className="text-[0.75rem] font-mono text-[#5A5D64] block mt-0.5">
@@ -113,24 +113,24 @@ export default function ContactPage() {
 
             <a
               href={`mailto:${brand.contact.email}`}
-              className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-6 rounded-[22px] block hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
+              className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-6 rounded-[22px] block hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
             >
-              <div className="w-10 h-10 rounded-full bg-[#F6F3EC] border-[1px] border-[#111214]/10 flex items-center justify-center text-[#6E542B] mb-3">
+              <div className="w-10 h-10 rounded-full bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 flex items-center justify-center text-[#6E542B] mb-3">
                 <Mail className="w-4 h-4" />
               </div>
               <span className="text-[0.6875rem] font-mono uppercase tracking-wider text-[#6E542B] font-semibold block">
                 Email Correspondence
               </span>
-              <span className="text-[1rem] font-semibold text-[#111214] block mt-1">
+              <span className="text-[1rem] font-semibold text-[#1D1D1F] block mt-1">
                 {brand.contact.email}
               </span>
             </a>
 
-            <div className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-6 rounded-[22px] space-y-2 shadow-[0_10px_28px_rgba(17,18,20,0.05)]">
-              <div className="w-10 h-10 rounded-full bg-[#F6F3EC] border-[1px] border-[#111214]/10 flex items-center justify-center text-[#6E542B] mb-2">
+            <div className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-6 rounded-[22px] space-y-2 shadow-[0_10px_28px_rgba(17,18,20,0.05)]">
+              <div className="w-10 h-10 rounded-full bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 flex items-center justify-center text-[#6E542B] mb-2">
                 <MapPin className="w-4 h-4" />
               </div>
-              <h2 className="text-[1rem] font-semibold text-[#111214]">Corporate Head Office</h2>
+              <h2 className="text-[1rem] font-semibold text-[#1D1D1F]">Corporate Head Office</h2>
               <address className="not-italic text-[0.875rem] text-[#5A5D64] leading-relaxed">
                 {brand.contact.address.full_address}
               </address>
@@ -140,10 +140,10 @@ export default function ContactPage() {
               href={directWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-5 rounded-[22px] bg-[#111214] text-[#F6F3EC] border-[1px] border-[#D4BE98]/35 hover:border-[#D4BE98] transition-all duration-300 hover:-translate-y-1 flex items-center justify-between shadow-[0_16px_40px_rgba(17,18,20,0.18)]"
+              className="p-5 rounded-[22px] bg-[#0B0B0D] text-[#F6F3EC] border-[1px] border-[#D4BE98]/35 hover:border-[#D4BE98] transition-all duration-300 hover:-translate-y-1 flex items-center justify-between shadow-[0_16px_40px_rgba(17,18,20,0.18)]"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#181A1E] border-[1px] border-[#D4BE98]/40 text-[#D4BE98] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full bg-[#161618] border-[1px] border-[#D4BE98]/40 text-[#D4BE98] flex items-center justify-center">
                   <MessageCircle className="w-5 h-5" />
                 </div>
                 <div>
@@ -159,14 +159,14 @@ export default function ContactPage() {
             </a>
           </div>
 
-          <div className="lg:col-span-7 bg-[#FFFFFF] border-[1px] border-[#111214]/10 p-7 sm:p-10 rounded-[28px] shadow-[0_18px_46px_rgba(17,18,20,0.06)]">
+          <div className="lg:col-span-7 bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 sm:p-10 rounded-[28px] shadow-[0_18px_46px_rgba(17,18,20,0.06)]">
             {!submitted ? (
               <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="border-b-[1px] border-[#111214]/10 pb-4">
+                <div className="border-b-[1px] border-[#1D1D1F]/10 pb-4">
                   <span className="text-[0.6875rem] font-mono uppercase tracking-[0.16em] text-[#8D7147] block">
                     Official Desk Form
                   </span>
-                  <h2 className="font-serif text-[1.75rem] font-normal text-[#111214] mt-1">
+                  <h2 className="font-serif text-[1.75rem] font-normal text-[#1D1D1F] mt-1">
                     Book Site Visit or Request Brochure
                   </h2>
                 </div>
@@ -308,7 +308,7 @@ export default function ContactPage() {
                   Inquiry Received
                 </h3>
                 {referenceId && (
-                  <p className="inline-block font-mono text-[0.75rem] uppercase tracking-wider px-3 py-1 rounded-full bg-[#F6F3EC] border-[1px] border-[#B59461]/40 text-[#6E542B]">
+                  <p className="inline-block font-mono text-[0.75rem] uppercase tracking-wider px-3 py-1 rounded-full bg-[#FBFBFD] border-[1px] border-[#B59461]/40 text-[#6E542B]">
                     Ref: {referenceId}
                   </p>
                 )}

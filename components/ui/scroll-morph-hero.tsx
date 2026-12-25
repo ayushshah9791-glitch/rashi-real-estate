@@ -242,7 +242,7 @@ export function IntroAnimation({
     <section
       ref={wrapperRef}
       aria-label="Shree Tower Interactive 3D Perspective Carousel"
-      className="relative w-[100%] h-[118vh] sm:h-[175vh] bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10"
+      className="relative w-[100%] h-[118vh] sm:h-[175vh] bg-[#FBFBFD] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10"
     >
       <div
         ref={stageRef}
@@ -340,14 +340,14 @@ export function IntroAnimation({
                             {card.title}
                           </p>
                         </div>
-                        <span className="shrink-0 w-7 h-7 rounded-full bg-white/15 backdrop-blur-md border-[1px] border-white/25 inline-flex items-center justify-center text-[#E5D2AA]">
+                        <span className="shrink-0 w-7 h-7 rounded-full bg-[#0B0B0D]/65 lg:bg-white/15 lg:backdrop-blur-md border-[1px] border-white/25 inline-flex items-center justify-center text-[#E5D2AA]">
                           <Rotate3D className="w-3.5 h-3.5" />
                         </span>
                       </div>
                     </div>
 
                     <div
-                      className="absolute inset-0 h-[100%] w-[100%] overflow-hidden rounded-[22px] shadow-[0_28px_68px_rgba(17,18,20,0.42)] bg-[#111214] text-[#F6F3EC] flex flex-col items-center justify-center p-6 text-center border-[1px] border-[#D4BE98]/65"
+                      className="absolute inset-0 h-[100%] w-[100%] overflow-hidden rounded-[22px] shadow-[0_28px_68px_rgba(0,0,0,0.42)] bg-[#0B0B0D] text-[#F5F5F7] flex flex-col items-center justify-center p-6 text-center border-[1px] border-[#D4BE98]/65"
                       style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
                     >
                       <span className="text-[0.6875rem] font-mono text-[#E5D2AA] uppercase tracking-[0.24em] mb-2">

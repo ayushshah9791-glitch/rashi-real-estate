@@ -157,7 +157,7 @@ export default function GalleryPage() {
   const sampleRoom = sampleUnit.rooms.find((r) => r.id === activeRoomId) || sampleUnit.rooms[0];
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-24">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-24">
       <SubPageMotionHeader
         eyebrow="Architectural Visual Vault"
         title="Gallery & 360° Space Tour"
@@ -182,7 +182,7 @@ export default function GalleryPage() {
 
       <div className="w-[100%] max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-8 sm:pt-12 space-y-6 sm:space-y-10">
         {/* Filter Capsule Rail */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b-[1px] border-[#111214]/12 pb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b-[1px] border-[#1D1D1F]/12 pb-6">
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter gallery by category">
             {tabs.map((tab) => {
               const active = activeCat === tab.id;
@@ -195,8 +195,8 @@ export default function GalleryPage() {
                   onClick={() => setActiveCat(tab.id)}
                   className={`py-[0.55em] px-[1.35em] rounded-full text-[0.75rem] font-mono uppercase tracking-wider border-[1px] transition-all cursor-pointer ${
                     active
-                      ? "bg-[#111214] text-[#F6F3EC] border-[#111214]"
-                      : "bg-[#FFFFFF] text-[#484B52] border-[#111214]/15 hover:border-[#B59461]"
+                      ? "bg-[#0B0B0D] text-[#F6F3EC] border-[#1D1D1F]"
+                      : "bg-[#FFFFFF] text-[#484B52] border-[#1D1D1F]/15 hover:border-[#B59461]"
                   }`}
                 >
                   {tab.label}
@@ -217,9 +217,9 @@ export default function GalleryPage() {
               <button
                 type="button"
                 onClick={() => setLightbox(item)}
-                className="group w-[100%] bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[22px] overflow-hidden text-left shadow-[0_12px_32px_rgba(17,18,20,0.06)] hover:border-[#B59461] transition-all cursor-pointer"
+                className="group w-[100%] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 rounded-[22px] overflow-hidden text-left shadow-[0_12px_32px_rgba(17,18,20,0.06)] hover:border-[#B59461] transition-all cursor-pointer"
               >
-                <div className="relative w-[100%] h-[200px] sm:h-[240px] bg-[#111214] overflow-hidden">
+                <div className="relative w-[100%] h-[200px] sm:h-[240px] bg-[#0B0B0D] overflow-hidden">
                   <Image
                     src={item.src}
                     alt={item.title}
@@ -228,15 +228,15 @@ export default function GalleryPage() {
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#111214]/75 via-transparent to-transparent" />
-                  <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#111214]/85 text-[#D4BE98] text-[0.625rem] font-mono uppercase tracking-wider border-[1px] border-white/15">
+                  <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#0B0B0D]/85 text-[#D4BE98] text-[0.625rem] font-mono uppercase tracking-wider border-[1px] border-white/15">
                     {item.category}
                   </span>
-                  <span className="absolute bottom-3 right-3 p-2 rounded-full bg-white/90 text-[#111214] opacity-85 group-hover:opacity-100 transition-opacity">
+                  <span className="absolute bottom-3 right-3 p-2 rounded-full bg-white/90 text-[#1D1D1F] opacity-85 group-hover:opacity-100 transition-opacity">
                     <Maximize2 className="w-3.5 h-3.5" />
                   </span>
                 </div>
                 <div className="p-5 space-y-1">
-                  <h2 className="font-serif text-[1.25rem] text-[#111214] leading-snug">
+                  <h2 className="font-serif text-[1.25rem] text-[#1D1D1F] leading-snug">
                     {item.title}
                   </h2>
                   <p className="text-[0.8125rem] text-[#5A5D64]">{item.subtitle}</p>
@@ -253,7 +253,7 @@ export default function GalleryPage() {
           role="dialog"
           aria-modal="true"
           aria-label={lightbox.title}
-          className="fixed inset-0 z-[110] bg-[#111214]/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 gap-4"
+          className="fixed inset-0 z-[110] bg-[#0B0B0D]/95 lg:backdrop-blur-xl flex flex-col items-center justify-center p-4 gap-4"
           onClick={() => setLightbox(null)}
         >
           <button

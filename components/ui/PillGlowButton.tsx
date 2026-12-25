@@ -63,8 +63,8 @@ export default function PillGlowButton({
       : normalized === "champagne"
       ? "bg-[#D9C7A3] text-[#111214] border-[1px] border-[#E8DAC0] hover:bg-[#E4D5B8] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)]"
       : normalized === "glass"
-      ? "bg-[#111214]/45 backdrop-blur-xl text-[#F6F3EC] border-[1px] border-white/30 hover:bg-[#FFFFFF] hover:text-[#111214] hover:border-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]"
-      : "bg-[#111214] text-[#F6F3EC] border-[1px] border-[#111214]/90 hover:bg-[#23252A] shadow-[0_10px_24px_-10px_rgba(17,18,20,0.45)]";
+      ? "bg-[#0B0B0D]/80 lg:bg-[#0B0B0D]/50 lg:backdrop-blur-xl text-[#F5F5F7] border-[1px] border-white/25 hover:bg-[#FFFFFF] hover:text-[#1D1D1F] hover:border-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]"
+      : "bg-[#1D1D1F] text-[#F5F5F7] border-[1px] border-[#1D1D1F]/90 hover:bg-[#2C2C2E] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.4)]";
 
   const baseCls = `group relative inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-full px-[1.6em] py-[0.72em] font-medium uppercase tracking-[0.14em] transition-[background-color,color,border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4BE98] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111214] cursor-pointer ${toneCls} ${className}`;
 

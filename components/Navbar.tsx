@@ -74,10 +74,10 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed top-0 left-0 right-0 z-[96] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isSolidAlabaster
-            ? "bg-[#F6F3EC]/98 lg:bg-[#F6F3EC]/95 lg:backdrop-blur-2xl border-b-[1px] border-[#111214]/[0.12] py-2.5 sm:py-3 shadow-[0_6px_28px_rgba(17,18,20,0.08)]"
-            : "bg-[#111214]/95 lg:bg-[#111214]/90 lg:backdrop-blur-xl border-b-[1px] border-white/[0.12] py-3 sm:py-4 shadow-[0_8px_28px_rgba(0,0,0,0.28)]"
+            ? "bg-[#FBFBFD]/95 lg:bg-[#FBFBFD]/90 lg:backdrop-blur-2xl lg:backdrop-saturate-[180%] border-b-[1px] border-[#1D1D1F]/[0.08] py-2 sm:py-2.5 shadow-[0_6px_28px_rgba(0,0,0,0.06)]"
+            : "bg-[#0B0B0D]/95 lg:bg-[#0B0B0D]/80 lg:backdrop-blur-2xl lg:backdrop-saturate-[180%] border-b-[1px] border-white/[0.1] py-2.5 sm:py-3.5 shadow-[0_8px_28px_rgba(0,0,0,0.3)]"
         }`}
       >
         <div className="w-[94%] max-w-[90rem] mx-auto flex items-center justify-between gap-3 sm:gap-4">
@@ -192,8 +192,8 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
               onClick={() => setMobileMenuOpen((v) => !v)}
               className={`inline-flex lg:hidden items-center justify-center p-[0.65em] rounded-full border-[1px] transition-colors cursor-pointer ${
                 isSolidAlabaster
-                  ? "border-[#111214]/20 bg-[#F6F3EC] text-[#111214] hover:border-[#111214]"
-                  : "border-white/30 bg-[#111214]/55 backdrop-blur-md text-[#F6F3EC] hover:border-white"
+                  ? "border-[#1D1D1F]/20 bg-[#FFFFFF] text-[#1D1D1F] hover:border-[#1D1D1F]"
+                  : "border-white/25 bg-[#161618] text-[#F5F5F7] hover:border-white"
               }`}
               aria-label={mobileMenuOpen ? "Close Menu" : "Open Menu"}
               aria-expanded={mobileMenuOpen}
@@ -228,7 +228,7 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Site Directory"
-          className="fixed inset-0 z-40 bg-[#111214]/96 backdrop-blur-xl pt-20 px-6 pb-8 flex flex-col justify-between lg:hidden border-t-[1px] border-[#D4BE98]/25 overflow-y-auto h-[100svh]"
+          className="fixed inset-0 z-[95] bg-[#0B0B0D] pt-20 px-6 pb-8 flex flex-col justify-between lg:hidden border-t-[1px] border-white/10 overflow-y-auto h-[100svh]"
         >
           <div className="space-y-0.5 max-w-md w-[100%] mx-auto">
             <div className="mb-3 pb-2 border-b-[1px] border-white/10">

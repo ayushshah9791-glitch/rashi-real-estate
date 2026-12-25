@@ -400,7 +400,7 @@ export default function BuildingFloorCanvasHover({
             }`}
           />
           <span
-            className={`font-jost font-light text-base sm:text-lg text-[#FFFFFF] tracking-wide px-2.5 py-0.5 rounded-full bg-[#111214]/92 backdrop-blur-md border-[1px] shadow-lg whitespace-nowrap ${
+            className={`font-jost font-light text-base sm:text-lg text-[#FFFFFF] tracking-wide px-2.5 py-0.5 rounded-full bg-[#111214]/90 backdrop-blur-md border-[1px] shadow-lg whitespace-nowrap ${
               isBlockA ? "border-[#D4BE98]/60" : "border-[#94B8D8]/60"
             }`}
           >

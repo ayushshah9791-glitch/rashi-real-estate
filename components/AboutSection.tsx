@@ -82,7 +82,7 @@ export default function AboutSection() {
   return (
     <section
       id="about"
-      className="bg-[#F6F3EC] text-[#111214] border-t-[1px] border-[#111214]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8"
+      className="bg-[#FBFBFD] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8"
     >
       <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12">
         {/* Asymmetric Editorial Header */}
@@ -140,15 +140,15 @@ export default function AboutSection() {
             const Icon = card.icon;
             const colSpan =
               idx === 0
-                ? "lg:col-span-5 bg-[#111214] text-[#F6F3EC] border-[#111214]"
+                ? "lg:col-span-5 bg-[#0B0B0D] text-[#F5F5F7] border-white/12"
                 : idx === 1
-                ? "lg:col-span-7 bg-[#FFFFFF] text-[#111214] border-[#111214]/10"
-                : "lg:col-span-6 bg-[#FFFFFF] text-[#111214] border-[#111214]/10";
+                ? "lg:col-span-7 bg-[#F5F5F7] text-[#1D1D1F] border-[#1D1D1F]/10"
+                : "lg:col-span-6 bg-[#FFFFFF] text-[#1D1D1F] border-[#1D1D1F]/10";
 
             return (
               <div
                 key={card.title}
-                className={`about-bento-card ${colSpan} rounded-2xl border-[1px] p-6 sm:p-8 flex flex-col justify-between shadow-[0_8px_28px_rgba(15,14,12,0.05)] hover:border-[#A67C52]/60 hover:-translate-y-0.5 transition-[border-color,transform] duration-300`}
+                className={`about-bento-card ${colSpan} rounded-[22px] border-[1px] p-6 sm:p-8 flex flex-col justify-between shadow-[0_12px_32px_rgba(0,0,0,0.06)] hover:border-[#8D7147]/60 hover:-translate-y-0.5 transition-[border-color,transform] duration-300`}
               >
                 <div className="flex items-start justify-between gap-4 mb-6">
                   <div>

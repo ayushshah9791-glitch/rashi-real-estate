@@ -128,7 +128,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
         />
       </head>
-      <body className="bg-[#F6F3EC] text-[#111214] font-sans min-h-screen antialiased selection:bg-[#D4BE98] selection:text-[#111214]">
+      <body className="bg-[#FBFBFD] text-[#1D1D1F] font-sans min-h-screen antialiased selection:bg-[#D4BE98] selection:text-[#0B0B0D]">
         <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
       </body>
     </html>

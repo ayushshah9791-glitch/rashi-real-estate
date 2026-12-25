@@ -178,7 +178,7 @@ export default function ShreeTowerScrollShowcase({
     <section
       id="story"
       aria-label="Shree Tower Keypoints & Architectural Spaces"
-      className="relative w-[100vw] bg-[#111214] text-[#F6F3EC] border-t-[1px] border-white/10"
+      className="relative w-[100vw] bg-[#0B0B0D] text-[#F5F5F7] border-t-[1px] border-white/10"
     >
       {/* Part 1: Structured Architectural Keypoints Row (Zero Walls of Boring Text) */}
       <div className="w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-12 sm:pt-24 pb-10 sm:pb-16 border-b-[1px] border-white/10 space-y-8 sm:space-y-12">
@@ -209,7 +209,7 @@ export default function ShreeTowerScrollShowcase({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-10%" }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className="group rounded-[16px] bg-[#181A1E] border-[1px] border-white/10 hover:border-[#D4BE98]/50 p-4 sm:p-6 space-y-3 sm:space-y-4 transition-colors duration-300"
+              className="group rounded-[22px] bg-[#161618] border-[1px] border-white/12 hover:border-[#D4BE98]/55 p-4 sm:p-6 space-y-3 sm:space-y-4 transition-colors duration-300 shadow-[0_14px_40px_rgba(0,0,0,0.35)]"
             >
               <div className="flex items-center justify-between">
                 <Icon

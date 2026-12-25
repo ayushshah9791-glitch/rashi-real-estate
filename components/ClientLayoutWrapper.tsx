@@ -36,7 +36,7 @@ export default function ClientLayoutWrapper({
       <main
         id="main-content"
         key={pathname}
-        className="relative z-10 min-h-screen bg-[#F6F3EC] text-[#111214] route-fade-only"
+        className="relative z-10 min-h-screen bg-[#FBFBFD] text-[#1D1D1F] route-fade-only"
       >
         {children}
       </main>

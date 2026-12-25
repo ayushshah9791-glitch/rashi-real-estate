@@ -53,7 +53,7 @@ export default function AmenitiesPage() {
   ];
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-24">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-24">
       <SubPageMotionHeader
         eyebrow={`${brand.rera_registration} · Shree Tower Campus`}
         title="Amenities & Structural Specs"
@@ -79,12 +79,12 @@ export default function AmenitiesPage() {
       <div className="w-[100%] max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 space-y-12 sm:space-y-20">
         {/* Three Signature Campus Spaces */}
         <section className="space-y-8">
-          <ArchitecturalReveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b-[1px] border-[#111214]/12 pb-6">
+          <ArchitecturalReveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b-[1px] border-[#1D1D1F]/12 pb-6">
             <div>
               <span className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#8D7147] block">
                 01 / Outdoor &amp; Community Life
               </span>
-              <h2 className="font-serif text-[2rem] sm:text-[2.75rem] font-normal text-[#111214] mt-1">
+              <h2 className="font-serif text-[2rem] sm:text-[2.75rem] font-normal text-[#1D1D1F] mt-1">
                 Campus Shared Spaces
               </h2>
             </div>
@@ -98,8 +98,8 @@ export default function AmenitiesPage() {
               const Icon = item.icon;
               return (
                 <ArchitecturalReveal key={item.title} delayIndex={idx} variant="scale">
-                  <div className="h-[100%] bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[22px] overflow-hidden shadow-[0_14px_38px_rgba(17,18,20,0.06)] hover:border-[#B59461] transition-all flex flex-col">
-                    <div className="relative w-[100%] h-[220px] bg-[#111214] overflow-hidden">
+                  <div className="h-[100%] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 rounded-[22px] overflow-hidden shadow-[0_14px_38px_rgba(17,18,20,0.06)] hover:border-[#B59461] transition-all flex flex-col">
+                    <div className="relative w-[100%] h-[220px] bg-[#0B0B0D] overflow-hidden">
                       <Image
                         src={item.img}
                         alt={item.title}
@@ -115,7 +115,7 @@ export default function AmenitiesPage() {
                           </span>
                           <Icon className="w-4 h-4 text-[#B59461]" />
                         </div>
-                        <h3 className="font-serif text-[1.5rem] text-[#111214] leading-snug">
+                        <h3 className="font-serif text-[1.5rem] text-[#1D1D1F] leading-snug">
                           {item.title}
                         </h3>
                         <p className="text-[0.875rem] text-[#484B52] leading-relaxed">
@@ -133,9 +133,9 @@ export default function AmenitiesPage() {
         {/* Indoor vs Society Amenity Bento */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <ArchitecturalReveal variant="rise">
-            <div className="h-[100%] bg-[#111214] text-[#F6F3EC] border-[1px] border-white/12 rounded-[26px] p-7 sm:p-10 space-y-6 shadow-[0_20px_54px_rgba(17,18,20,0.18)]">
+            <div className="h-[100%] bg-[#0B0B0D] text-[#F6F3EC] border-[1px] border-white/12 rounded-[26px] p-7 sm:p-10 space-y-6 shadow-[0_20px_54px_rgba(17,18,20,0.18)]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#181A1E] border-[1px] border-[#D4BE98]/35 flex items-center justify-center text-[#D4BE98]">
+                <div className="w-10 h-10 rounded-full bg-[#161618] border-[1px] border-[#D4BE98]/35 flex items-center justify-center text-[#D4BE98]">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
@@ -163,16 +163,16 @@ export default function AmenitiesPage() {
           </ArchitecturalReveal>
 
           <ArchitecturalReveal variant="rise" delayIndex={1}>
-            <div className="h-[100%] bg-[#FFFFFF] text-[#111214] border-[1px] border-[#111214]/10 rounded-[26px] p-7 sm:p-10 space-y-6 shadow-[0_14px_38px_rgba(17,18,20,0.06)]">
+            <div className="h-[100%] bg-[#FFFFFF] text-[#1D1D1F] border-[1px] border-[#1D1D1F]/10 rounded-[26px] p-7 sm:p-10 space-y-6 shadow-[0_14px_38px_rgba(17,18,20,0.06)]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#F6F3EC] border-[1px] border-[#111214]/10 flex items-center justify-center text-[#6E542B]">
+                <div className="w-10 h-10 rounded-full bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 flex items-center justify-center text-[#6E542B]">
                   <Compass className="w-5 h-5" />
                 </div>
                 <div>
                   <span className="text-[0.6875rem] font-mono uppercase tracking-[0.2em] text-[#6E542B] font-semibold block">
                     03 / Society &amp; Estate Services
                   </span>
-                  <h2 className="font-serif text-[1.75rem] font-normal text-[#111214]">
+                  <h2 className="font-serif text-[1.75rem] font-normal text-[#1D1D1F]">
                     Community Infrastructure
                   </h2>
                 </div>
@@ -182,7 +182,7 @@ export default function AmenitiesPage() {
                 {shree_tower.amenities.society.map((item) => (
                   <li
                     key={item}
-                    className="flex items-start gap-2.5 text-[0.875rem] text-[#484B52] p-3 rounded-[14px] bg-[#F6F3EC] border-[1px] border-[#111214]/10"
+                    className="flex items-start gap-2.5 text-[0.875rem] text-[#484B52] p-3 rounded-[14px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10"
                   >
                     <Zap className="w-4 h-4 text-[#B59461] shrink-0 mt-0.5" />
                     <span>{item}</span>
@@ -195,11 +195,11 @@ export default function AmenitiesPage() {
 
         {/* Full Engineering Specifications Ledger */}
         <section className="space-y-8">
-          <ArchitecturalReveal className="border-b-[1px] border-[#111214]/12 pb-6">
+          <ArchitecturalReveal className="border-b-[1px] border-[#1D1D1F]/12 pb-6">
             <span className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#8D7147] block">
               04 / Technical Materiality
             </span>
-            <h2 className="font-serif text-[2rem] sm:text-[2.75rem] font-normal text-[#111214] mt-1">
+            <h2 className="font-serif text-[2rem] sm:text-[2.75rem] font-normal text-[#1D1D1F] mt-1">
               Engineering &amp; Finish Schedule
             </h2>
           </ArchitecturalReveal>
@@ -220,7 +220,7 @@ export default function AmenitiesPage() {
                 <ArchitecturalReveal
                   key={key}
                   delayIndex={idx % 4}
-                  className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[20px] p-6 space-y-3 shadow-[0_8px_26px_rgba(17,18,20,0.04)]"
+                  className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 rounded-[20px] p-6 space-y-3 shadow-[0_8px_26px_rgba(17,18,20,0.04)]"
                 >
                   <span className="text-[0.6875rem] font-mono uppercase tracking-[0.16em] text-[#6E542B] font-semibold block">
                     0{idx + 1} · {title}

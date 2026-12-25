@@ -7,32 +7,27 @@ import { ArrowUpRight, Phone, Mail, MapPin, ShieldCheck } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="relative z-10 w-[100%] bg-[#111214] text-[#F6F3EC] border-t-[1px] border-white/10 overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="w-[100%] h-[1px] bg-gradient-to-r from-transparent via-[#D4BE98]/40 to-transparent"
-      />
-
-      <div className="relative w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-12 sm:pt-20 pb-10 sm:pb-12">
-        {/* Oversized Editorial Wordmark */}
-        <div className="pb-8 sm:pb-14 border-b-[1px] border-[#F7F5F0]/10 flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-8">
+    <footer className="relative z-10 w-[100%] bg-[#F5F5F7] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10 overflow-hidden">
+      <div className="relative w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-16 pb-10 sm:pb-12">
+        {/* Apple-Style Top Specification & RERA Footnote Strip */}
+        <div className="pb-8 sm:pb-12 border-b-[1px] border-[#1D1D1F]/10 flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-8">
           <div>
-            <p className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] sm:tracking-[0.26em] text-[#D4B483] mb-2 sm:mb-3">
-              Rashi Real Estate · Guwahati, Assam
+            <p className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] sm:tracking-[0.26em] text-[#6E542B] mb-2 sm:mb-3">
+              Rashi Real Estate · Odalbakra, Guwahati
             </p>
-            <h2 className="font-serif text-[2.375rem] sm:text-[5rem] lg:text-[6.25rem] leading-[0.92] tracking-[-0.02em] font-semibold text-[#F7F5F0]">
-              SHREE <span className="text-[#D4B483]">TOWER</span>
+            <h2 className="font-serif text-[2.375rem] sm:text-[4.5rem] lg:text-[5.5rem] leading-[0.94] tracking-[-0.03em] font-semibold text-[#1D1D1F]">
+              SHREE <span className="text-[#8D7147]">TOWER</span>
             </h2>
           </div>
 
           <div className="flex flex-col items-start lg:items-end gap-3 sm:gap-4">
-            <span className="inline-flex items-center gap-2 border-[1px] border-[#D4B483]/35 px-3 py-1.5 text-[0.6875rem] font-mono uppercase tracking-[0.12em] text-[#D4B483]">
-              <ShieldCheck className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/12 px-3.5 py-1.5 text-[0.6875rem] font-mono uppercase tracking-[0.12em] text-[#1D1D1F] shadow-[0_4px_14px_rgba(0,0,0,0.04)]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#8D7147]" />
               {siteData.brand.rera_registration}
             </span>
             <Link
               href="/schedule-site-visit"
-              className="btn-bronze-rect text-[0.6875rem]"
+              className="btn-emerald-rect text-[0.6875rem]"
             >
               <span>Book Private Site Visit</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -40,14 +35,14 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* 4 Clean Architectural Directory & Address Columns */}
-        <div className="py-8 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-10 border-b-[1px] border-[#F7F5F0]/10">
+        {/* 4 Clean Apple-Grade Directory Columns */}
+        <div className="py-8 sm:py-12 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-10 border-b-[1px] border-[#1D1D1F]/10">
           {/* Column 1: Residences & Architecture */}
           <div>
-            <h3 className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#D4B483] mb-5">
+            <h3 className="text-[0.6875rem] font-mono uppercase tracking-[0.18em] text-[#1D1D1F] font-semibold mb-4">
               Architecture &amp; 3D
             </h3>
-            <ul className="space-y-3 text-[0.9375rem] text-[#F7F5F0]/80">
+            <ul className="space-y-2.5 text-[0.875rem] text-[#424245]">
               {[
                 { label: "Home", href: "/" },
                 { label: "Shree Tower 3D Explorer", href: "/shree-tower" },
@@ -58,10 +53,10 @@ export default function Footer() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="group inline-flex items-center gap-2 hover:text-[#D4B483] transition-colors"
+                    className="group inline-flex items-center gap-1.5 hover:text-[#1D1D1F] transition-colors"
                   >
                     <span>{item.label}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-[#D4B483]" />
+                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-[#8D7147]" />
                   </Link>
                 </li>
               ))}
@@ -70,10 +65,10 @@ export default function Footer() {
 
           {/* Column 2: Company & Legal */}
           <div>
-            <h3 className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#D4B483] mb-5">
+            <h3 className="text-[0.6875rem] font-mono uppercase tracking-[0.18em] text-[#1D1D1F] font-semibold mb-4">
               Company &amp; Policies
             </h3>
-            <ul className="space-y-3 text-[0.9375rem] text-[#F7F5F0]/80">
+            <ul className="space-y-2.5 text-[0.875rem] text-[#424245]">
               {[
                 { label: "About Rashi Real Estate", href: "/about" },
                 { label: "Leadership & Testimonials", href: "/team" },
@@ -88,10 +83,10 @@ export default function Footer() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="group inline-flex items-center gap-2 hover:text-[#D4B483] transition-colors"
+                    className="group inline-flex items-center gap-1.5 hover:text-[#1D1D1F] transition-colors"
                   >
                     <span>{item.label}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-[#D4B483]" />
+                    <ArrowUpRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-[#8D7147]" />
                   </Link>
                 </li>
               ))}
@@ -99,23 +94,23 @@ export default function Footer() {
           </div>
 
           {/* Column 3: Guwahati Addresses */}
-          <div className="space-y-6">
-            <h3 className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#D4B483]">
+          <div className="space-y-5">
+            <h3 className="text-[0.6875rem] font-mono uppercase tracking-[0.18em] text-[#1D1D1F] font-semibold">
               Guwahati Addresses
             </h3>
-            <div className="flex items-start gap-3 text-[0.9375rem] text-[#F7F5F0]/80 leading-relaxed">
-              <MapPin className="w-4 h-4 text-[#D4B483] shrink-0 mt-1" />
+            <div className="flex items-start gap-2.5 text-[0.875rem] text-[#424245] leading-relaxed">
+              <MapPin className="w-4 h-4 text-[#8D7147] shrink-0 mt-1" />
               <div>
-                <p className="text-[0.6875rem] font-mono uppercase tracking-[0.14em] text-[#D4B483]/85 mb-1">
+                <p className="text-[0.625rem] font-mono uppercase tracking-[0.14em] text-[#6E542B] mb-1">
                   Corporate Office
                 </p>
                 <p>{siteData.brand.contact.address.full_address}</p>
               </div>
             </div>
-            <div className="flex items-start gap-3 text-[0.9375rem] text-[#F7F5F0]/80 leading-relaxed">
-              <MapPin className="w-4 h-4 text-[#D4B483] shrink-0 mt-1" />
+            <div className="flex items-start gap-2.5 text-[0.875rem] text-[#424245] leading-relaxed">
+              <MapPin className="w-4 h-4 text-[#8D7147] shrink-0 mt-1" />
               <div>
-                <p className="text-[0.6875rem] font-mono uppercase tracking-[0.14em] text-[#D4B483]/85 mb-1">
+                <p className="text-[0.625rem] font-mono uppercase tracking-[0.14em] text-[#6E542B] mb-1">
                   Project Site
                 </p>
                 <p>
@@ -128,33 +123,33 @@ export default function Footer() {
           </div>
 
           {/* Column 4: Direct Channels */}
-          <div className="space-y-5">
-            <h3 className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#D4B483]">
+          <div className="space-y-4">
+            <h3 className="text-[0.6875rem] font-mono uppercase tracking-[0.18em] text-[#1D1D1F] font-semibold">
               Direct Channels
             </h3>
-            <div className="space-y-3 text-[0.9375rem]">
+            <div className="space-y-2.5 text-[0.875rem]">
               <a
                 href={`tel:+91${siteData.brand.contact.phone_primary}`}
-                className="flex items-center gap-3 text-[#F7F5F0]/85 hover:text-[#D4B483] transition-colors"
+                className="flex items-center gap-2.5 text-[#1D1D1F] hover:text-[#8D7147] transition-colors font-medium"
               >
-                <Phone className="w-4 h-4 text-[#D4B483]" />
-                <span>+91 {siteData.brand.contact.phone_primary}</span>
+                <Phone className="w-4 h-4 text-[#8D7147]" />
+                <span className="tabular-nums">+91 {siteData.brand.contact.phone_primary}</span>
               </a>
               <a
                 href={`mailto:${siteData.brand.contact.email}`}
-                className="flex items-center gap-3 text-[#F7F5F0]/85 hover:text-[#D4B483] transition-colors"
+                className="flex items-center gap-2.5 text-[#424245] hover:text-[#1D1D1F] transition-colors"
               >
-                <Mail className="w-4 h-4 text-[#D4B483]" />
+                <Mail className="w-4 h-4 text-[#8D7147]" />
                 <span>{siteData.brand.contact.email}</span>
               </a>
             </div>
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="pt-2 flex flex-wrap gap-2.5">
               {siteData.brand.social_links.facebook && (
                 <a
                   href={siteData.brand.social_links.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-hairline-rect text-[0.625rem]"
+                  className="btn-hairline-dark text-[0.625rem]"
                 >
                   Facebook
                 </a>
@@ -164,7 +159,7 @@ export default function Footer() {
                   href={siteData.brand.social_links.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-hairline-rect text-[0.625rem]"
+                  className="btn-hairline-dark text-[0.625rem]"
                 >
                   Instagram
                 </a>
@@ -173,22 +168,22 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom Copyright & Legal Row */}
-        <div className="pt-8 pr-0 sm:pr-16 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[0.75rem] text-[#F7F5F0]/60">
+        {/* Bottom Apple Legal & Copyright Row */}
+        <div className="pt-7 pr-0 sm:pr-16 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[0.75rem] text-[#6E6E73]">
           <p>
-            © {new Date().getFullYear()} {siteData.brand.company_name}. All rights reserved.
+            Copyright © {new Date().getFullYear()} {siteData.brand.company_name}. All rights reserved.
           </p>
-          <div className="flex flex-wrap items-center gap-6">
-            <Link href="/privacy-policy" className="hover:text-[#D4B483] transition-colors">
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/privacy-policy" className="hover:text-[#1D1D1F] transition-colors">
               Privacy Policy
             </Link>
-            <Link href="/terms-and-conditions" className="hover:text-[#D4B483] transition-colors">
+            <Link href="/terms-and-conditions" className="hover:text-[#1D1D1F] transition-colors">
               Terms &amp; Conditions
             </Link>
-            <Link href="/rera-disclaimer" className="hover:text-[#D4B483] transition-colors">
+            <Link href="/rera-disclaimer" className="hover:text-[#1D1D1F] transition-colors">
               RERA Disclaimer
             </Link>
-            <Link href="/contact" className="hover:text-[#D4B483] transition-colors">
+            <Link href="/contact" className="hover:text-[#1D1D1F] transition-colors">
               Contact Desk
             </Link>
           </div>

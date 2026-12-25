@@ -34,7 +34,7 @@ export default function BlogPage() {
   }, [blog_posts, debouncedQuery, activeCategory]);
 
   return (
-    <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-20">
+    <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-20">
       <SubPageMotionHeader
         eyebrow="Editorial Journal"
         title="Notes & Homeowner Guides"
@@ -43,7 +43,7 @@ export default function BlogPage() {
       />
       <div className="w-[100%] max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-14 space-y-10">
         {/* Debounced Search + Category Filters */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-[1px] border-[#111214]/10 pb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-[1px] border-[#1D1D1F]/10 pb-6">
           <div className="relative w-[100%] md:w-[44%]">
             <Search className="w-4 h-4 text-[#6E542B] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
@@ -52,7 +52,7 @@ export default function BlogPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search blog articles"
               placeholder="Search articles (Odalbakra, RERA, SBUA, Dispur)..."
-              className="w-[100%] pl-11 pr-4 py-3 rounded-full bg-[#FFFFFF] border-[1px] border-[#111214]/15 text-[0.875rem] text-[#111214] focus:border-[#B59461] focus:outline-none shadow-[0_4px_14px_rgba(17,18,20,0.04)]"
+              className="w-[100%] pl-11 pr-4 py-3 rounded-full bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/15 text-[0.875rem] text-[#1D1D1F] focus:border-[#B59461] focus:outline-none shadow-[0_4px_14px_rgba(17,18,20,0.04)]"
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -65,8 +65,8 @@ export default function BlogPage() {
                   onClick={() => setActiveCategory(cat)}
                   className={`rounded-full text-[0.75rem] font-mono py-[0.45em] px-[1.05em] border-[1px] transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#111214] text-[#F6F3EC] border-[#111214]"
-                      : "bg-[#FFFFFF] text-[#484B52] border-[#111214]/15 hover:border-[#B59461]"
+                      ? "bg-[#0B0B0D] text-[#F6F3EC] border-[#1D1D1F]"
+                      : "bg-[#FFFFFF] text-[#484B52] border-[#1D1D1F]/15 hover:border-[#B59461]"
                   }`}
                 >
                   {cat}
@@ -77,11 +77,11 @@ export default function BlogPage() {
         </div>
 
         {filteredPosts.length === 0 ? (
-          <div className="rounded-[24px] border-[1px] border-[#111214]/12 bg-[#FFFFFF] p-10 text-center space-y-4 shadow-[0_12px_30px_rgba(17,18,20,0.05)]">
-            <div className="w-12 h-12 mx-auto rounded-full bg-[#F6F3EC] border-[1px] border-[#B59461]/40 flex items-center justify-center text-[#6E542B]">
+          <div className="rounded-[24px] border-[1px] border-[#1D1D1F]/12 bg-[#FFFFFF] p-10 text-center space-y-4 shadow-[0_12px_30px_rgba(17,18,20,0.05)]">
+            <div className="w-12 h-12 mx-auto rounded-full bg-[#FBFBFD] border-[1px] border-[#B59461]/40 flex items-center justify-center text-[#6E542B]">
               <SearchX className="w-5 h-5" />
             </div>
-            <h2 className="font-serif text-[1.5rem] text-[#111214]">
+            <h2 className="font-serif text-[1.5rem] text-[#1D1D1F]">
               No Matching Articles
             </h2>
             <p className="text-[0.875rem] text-[#5A5D64] max-w-md mx-auto">
@@ -93,7 +93,7 @@ export default function BlogPage() {
                 setSearchQuery("");
                 setActiveCategory("All");
               }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#111214] text-[#F6F3EC] text-[0.75rem] font-mono py-[0.55em] px-[1.3em] cursor-pointer hover:bg-[#6E542B] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0B0B0D] text-[#F6F3EC] text-[0.75rem] font-mono py-[0.55em] px-[1.3em] cursor-pointer hover:bg-[#6E542B] transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Filters</span>
@@ -105,9 +105,9 @@ export default function BlogPage() {
               const imgPath = getAssetUrl(post.featured_image.local_path);
               return (
                 <ArchitecturalReveal key={post.slug} delayIndex={i} variant="scale" className="flex">
-                  <article className="bg-[#FFFFFF] border-[1px] border-[#111214]/10 w-[100%] rounded-[22px] overflow-hidden flex flex-col justify-between hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 group shadow-[0_12px_30px_rgba(17,18,20,0.05)]">
+                  <article className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 w-[100%] rounded-[22px] overflow-hidden flex flex-col justify-between hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 group shadow-[0_12px_30px_rgba(17,18,20,0.05)]">
                     <div className="space-y-4">
-                      <div className="relative w-[100%] h-[220px] overflow-hidden border-b-[1px] border-[#111214]/10">
+                      <div className="relative w-[100%] h-[220px] overflow-hidden border-b-[1px] border-[#1D1D1F]/10">
                         <Image
                           src={imgPath}
                           alt={post.title}
@@ -130,7 +130,7 @@ export default function BlogPage() {
                           </span>
                         </div>
 
-                        <h2 className="font-serif text-[1.375rem] font-normal text-[#111214] leading-snug group-hover:text-[#6E542B] transition-colors">
+                        <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F] leading-snug group-hover:text-[#6E542B] transition-colors">
                           {post.title}
                         </h2>
 
@@ -140,10 +140,10 @@ export default function BlogPage() {
                       </div>
                     </div>
 
-                    <div className="px-6 pb-6 pt-4 mt-4 border-t-[1px] border-[#111214]/10">
+                    <div className="px-6 pb-6 pt-4 mt-4 border-t-[1px] border-[#1D1D1F]/10">
                       <Link
                         href={`/blog/${post.slug}`}
-                        className="inline-flex items-center gap-2 text-[0.75rem] font-mono font-semibold uppercase tracking-wider text-[#111214] hover:text-[#6E542B] transition-colors"
+                        className="inline-flex items-center gap-2 text-[0.75rem] font-mono font-semibold uppercase tracking-wider text-[#1D1D1F] hover:text-[#6E542B] transition-colors"
                       >
                         <span>Read Article</span>
                         <ArrowRight className="w-3.5 h-3.5" />

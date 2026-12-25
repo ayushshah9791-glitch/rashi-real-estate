@@ -1460,7 +1460,7 @@ export default function ShreeTowerReelStage({
             role="dialog"
             aria-modal="true"
             aria-label={refPhotoModal.title}
-            className="fixed inset-0 z-[110] bg-black/88 backdrop-blur-xl flex items-center justify-center p-4"
+            className="fixed inset-0 z-[110] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
             onClick={() => setRefPhotoModal(null)}
           >
             <div
