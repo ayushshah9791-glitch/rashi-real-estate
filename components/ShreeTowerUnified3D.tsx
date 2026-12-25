@@ -186,6 +186,7 @@ export default function ShreeTowerUnified3D({
   const houseDataRef = useRef<HouseData | null>(null);
   const builtWingRef = useRef<BuiltWingScene | null>(null);
   const builtWingBlockRef = useRef<BlockId | null>(null);
+  const pendingExactHouseRoomRef = useRef<{ unitId: string; roomId: string } | null>(null);
   const teleportWalkRef = useRef<(unitId: string, roomId: string, flySmooth?: boolean) => void>(
     () => {}
   );
@@ -292,7 +293,9 @@ export default function ShreeTowerUnified3D({
 
     const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.0 : 1.5);
     renderer.setPixelRatio(dpr);
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -795,11 +798,12 @@ export default function ShreeTowerUnified3D({
     };
 
     const updateWalkRoomIndicator = (px: number, pz: number) => {
+      if (stateRef.current.camFlyT > 0.05) return;
       const hd = houseDataRef.current;
       const blk = hd?.blocks[stateRef.current.selectedBlock];
       if (!blk) return;
       const c = blk.corridor;
-      if (px >= c.x0 && px <= c.x1 && pz >= c.z0 && pz <= c.z1) {
+      if (px >= c.x0 + 0.05 && px <= c.x1 - 0.05 && pz >= c.z0 + 0.05 && pz <= c.z1 - 0.05) {
         const title = `${blk.name} · Central Corridor`;
         const dims = `${c.widthM.toFixed(2)} m wide`;
         setWalkRoomTitle(title);
@@ -812,13 +816,253 @@ export default function ShreeTowerUnified3D({
         return;
       }
       for (const r of blk.rooms) {
-        if (px >= r.x0 && px <= r.x1 && pz >= r.z0 && pz <= r.z1) {
+        if (px >= r.x0 + 0.05 && px <= r.x1 - 0.05 && pz >= r.z0 + 0.05 && pz <= r.z1 - 0.05) {
           const title = `${r.unitId} · ${r.name}`;
           setWalkRoomTitle(title);
           setWalkRoomDims(r.dimensionsM);
           return;
         }
       }
+    };
+
+    const rayWallClearance = (
+      ox: number,
+      oz: number,
+      yawRad: number,
+      walls: HouseData["blocks"]["Block A"]["walls"]
+    ) => {
+      const fx = -Math.sin(yawRad);
+      const fz = -Math.cos(yawRad);
+      let nearestAny = 999;
+      let nearestSolid = 999;
+      let hitOpening = false;
+      for (let i = 0; i < walls.length; i++) {
+        const w = walls[i];
+        const dx = w.x2 - w.x1;
+        const dz = w.z2 - w.z1;
+        const det = fx * -dz - fz * -dx;
+        if (Math.abs(det) < 1e-6) continue;
+        const rx = w.x1 - ox;
+        const rz = w.z1 - oz;
+        const t = (rx * -dz - rz * -dx) / det;
+        const u = (fx * rz - fz * rx) / det;
+        if (t <= 0.08 || u < -0.02 || u > 1.02) continue;
+
+        let isOpening = false;
+        if (w.openings && w.openings.length > 0) {
+          for (let j = 0; j < w.openings.length; j++) {
+            const op = w.openings[j];
+            if (u >= op.t0 - 0.02 && u <= op.t1 + 0.02) {
+              isOpening = true;
+              break;
+            }
+          }
+        }
+        if (t < nearestAny) nearestAny = t;
+        if (isOpening) {
+          if (t < nearestAny + 0.05) hitOpening = true;
+        } else if (t < nearestSolid) {
+          nearestSolid = t;
+        }
+      }
+      return { nearestAny, nearestSolid, hitOpening };
+    };
+
+    const computeBestRoomPose = (
+      blk: HouseData["blocks"]["Block A"],
+      match: HouseRoom
+    ): { sx: number; sz: number; yaw: number; pitch: number } => {
+      const clampX = (v: number) =>
+        Math.max(match.x0 + 0.24, Math.min(match.x1 - 0.24, v));
+      const clampZ = (v: number) =>
+        Math.max(match.z0 + 0.24, Math.min(match.z1 - 0.24, v));
+
+      if (match.kind === "balcony") {
+        const longAlongX = match.widthM >= match.depthM;
+        const candidates: Array<[number, number]> = longAlongX
+          ? [
+              [clampX(match.cx - match.widthM * 0.28), clampZ(match.cz)],
+              [clampX(match.cx + match.widthM * 0.28), clampZ(match.cz)],
+              [clampX(match.cx), clampZ(match.cz)],
+            ]
+          : [
+              [clampX(match.cx), clampZ(match.cz - match.depthM * 0.28)],
+              [clampX(match.cx), clampZ(match.cz + match.depthM * 0.28)],
+              [clampX(match.cx), clampZ(match.cz)],
+            ];
+        let sx = match.cx;
+        let sz = match.cz;
+        for (const [cxTry, czTry] of candidates) {
+          if (!checkBlocked(cxTry, czTry)) {
+            sx = cxTry;
+            sz = czTry;
+            break;
+          }
+        }
+        const adjRoom =
+          blk.rooms.find(
+            (r) =>
+              r.unitId === match.unitId &&
+              (r.kind === "living" || r.kind === "bedroom" || r.kind === "dining")
+          ) || match;
+        const oppX = longAlongX ? match.cx + (match.cx - sx) * 0.9 : match.cx;
+        const oppZ = longAlongX ? match.cz : match.cz + (match.cz - sz) * 0.9;
+        const lookX = oppX * 0.62 + adjRoom.cx * 0.38;
+        const lookZ = oppZ * 0.62 + adjRoom.cz * 0.38;
+        const yaw = Math.atan2(-(lookX - sx), -(lookZ - sz));
+        return { sx, sz, yaw, pitch: -0.15 };
+      }
+
+      if (match.kind === "kitchen") {
+        const targetX = match.cx;
+        const targetZ = match.cz - match.depthM * 0.30;
+        const kitchenAnchors: Array<[number, number]> = [
+          [
+            clampX(match.cx + (match.widthM >= 2.0 ? match.widthM * 0.18 : 0)),
+            clampZ(match.cz + match.depthM * 0.32),
+          ],
+          [clampX(match.cx + match.widthM * 0.22), clampZ(match.cz + match.depthM * 0.26)],
+          [clampX(match.cx - match.widthM * 0.22), clampZ(match.cz + match.depthM * 0.26)],
+          [clampX(match.cx), clampZ(match.cz + match.depthM * 0.24)],
+        ];
+        let sx = kitchenAnchors[0][0];
+        let sz = kitchenAnchors[0][1];
+        for (const [ax, az] of kitchenAnchors) {
+          if (checkBlocked(ax, az)) continue;
+          const tryYaw = Math.atan2(-(targetX - ax), -(targetZ - az));
+          const clr = rayWallClearance(ax, az, tryYaw, blk.walls);
+          if (clr.nearestSolid >= 0.45) {
+            sx = ax;
+            sz = az;
+            break;
+          }
+        }
+        const yaw = Math.atan2(-(targetX - sx), -(targetZ - sz));
+        return { sx, sz, yaw, pitch: -0.20 };
+      }
+
+      if (match.kind === "bath") {
+        const targetX = match.cx;
+        const targetZ = match.cz - match.depthM * 0.26;
+        const wideBath = match.widthM > match.depthM * 1.35;
+        const bathAnchors: Array<[number, number]> = wideBath
+          ? [
+              [
+                clampX(match.cx - Math.min(1.15, match.widthM * 0.32)),
+                clampZ(match.cz + Math.min(0.24, match.depthM * 0.22)),
+              ],
+              [
+                clampX(match.cx + Math.min(1.15, match.widthM * 0.32)),
+                clampZ(match.cz + Math.min(0.24, match.depthM * 0.22)),
+              ],
+              [clampX(match.cx), clampZ(match.cz + Math.min(0.28, match.depthM * 0.24))],
+            ]
+          : [
+              [clampX(match.cx - match.widthM * 0.12), clampZ(match.cz + match.depthM * 0.32)],
+              [clampX(match.cx + match.widthM * 0.12), clampZ(match.cz + match.depthM * 0.32)],
+              [clampX(match.cx), clampZ(match.cz + match.depthM * 0.32)],
+            ];
+        let sx = bathAnchors[0][0];
+        let sz = bathAnchors[0][1];
+        for (const [ax, az] of bathAnchors) {
+          if (!checkBlocked(ax, az)) {
+            sx = ax;
+            sz = az;
+            break;
+          }
+        }
+        const yaw = Math.atan2(-(targetX - sx), -(targetZ - sz));
+        return { sx, sz, yaw, pitch: -0.14 };
+      }
+
+      if (match.kind === "puja") {
+        const targetX = match.cx;
+        const targetZ = match.cz;
+        const clampPujaX = (v: number) =>
+          Math.max(match.x0 + 0.16, Math.min(match.x1 - 0.16, v));
+        const clampPujaZ = (v: number) =>
+          Math.max(match.z0 + 0.16, Math.min(match.z1 - 0.16, v));
+        const pujaAnchors: Array<[number, number]> = [
+          [clampPujaX(match.cx), clampPujaZ(match.cz + match.depthM * 0.44)],
+          [clampPujaX(match.cx + match.widthM * 0.44), clampPujaZ(match.cz)],
+          [clampPujaX(match.cx - match.widthM * 0.44), clampPujaZ(match.cz)],
+          [clampPujaX(match.cx), clampPujaZ(match.cz - match.depthM * 0.44)],
+        ];
+        let sx = pujaAnchors[0][0];
+        let sz = pujaAnchors[0][1];
+        for (const [ax, az] of pujaAnchors) {
+          if (!checkBlocked(ax, az)) {
+            sx = ax;
+            sz = az;
+            break;
+          }
+        }
+        const dist = Math.max(0.38, Math.hypot(targetX - sx, targetZ - sz));
+        const yaw = Math.atan2(-(targetX - sx), -(targetZ - sz));
+        const pitch = -Math.min(0.68, Math.atan2(EYE_HEIGHT - 0.92, dist));
+        return { sx, sz, yaw, pitch };
+      }
+
+      const anchors: Array<[number, number]> = [[clampX(match.cx), clampZ(match.cz)]];
+      if (match.widthM >= match.depthM) {
+        anchors.push(
+          [clampX(match.cx - match.widthM * 0.22), clampZ(match.cz)],
+          [clampX(match.cx + match.widthM * 0.22), clampZ(match.cz)]
+        );
+      } else {
+        anchors.push(
+          [clampX(match.cx), clampZ(match.cz - match.depthM * 0.22)],
+          [clampX(match.cx), clampZ(match.cz + match.depthM * 0.22)]
+        );
+      }
+      if (match.kind === "living") {
+        anchors.unshift([clampX(match.cx - match.widthM * 0.08), clampZ(match.cz)]);
+      } else if (match.kind === "bedroom") {
+        anchors.unshift([clampX(match.cx + match.widthM * 0.07), clampZ(match.cz)]);
+      }
+
+      const validAnchors = anchors.filter(([ax, az]) => !checkBlocked(ax, az));
+      if (validAnchors.length === 0) {
+        validAnchors.push([match.cx, match.cz]);
+      }
+
+      const authoredYaw = match.entryYawRad ?? 0;
+      const baseClear = rayWallClearance(
+        validAnchors[0][0],
+        validAnchors[0][1],
+        authoredYaw,
+        blk.walls
+      );
+
+      const needsReframe = baseClear.nearestSolid < 1.55;
+
+      let bestSx = validAnchors[0][0];
+      let bestSz = validAnchors[0][1];
+      let bestYaw = authoredYaw;
+
+      if (needsReframe) {
+        let bestScore = -1e9;
+        for (const [ax, az] of validAnchors) {
+          for (let i = 0; i < 16; i++) {
+            const yawTry = (i * Math.PI) / 8;
+            const res = rayWallClearance(ax, az, yawTry, blk.walls);
+            const clearSpan = Math.min(4.2, res.nearestSolid);
+            const openingBonus = res.hitOpening ? 0.65 : 0;
+            const wallPenalty = res.nearestAny < 0.72 && !res.hitOpening ? -2.2 : 0;
+            const authoredTie = res.nearestSolid >= 1.5 ? 0.32 * Math.cos(yawTry - authoredYaw) : 0;
+            const score = clearSpan + openingBonus + wallPenalty + authoredTie;
+            if (score > bestScore) {
+              bestScore = score;
+              bestSx = ax;
+              bestSz = az;
+              bestYaw = yawTry;
+            }
+          }
+        }
+      }
+
+      const pitch = match.kind === "dining" ? -0.08 : -0.05;
+      return { sx: bestSx, sz: bestSz, yaw: bestYaw, pitch };
     };
 
     teleportWalkRef.current = (unitId: string, roomId: string, flySmooth = false) => {
@@ -852,39 +1096,44 @@ export default function ShreeTowerUnified3D({
         scheduleLoop();
         return;
       }
+
+      const pending = pendingExactHouseRoomRef.current;
+      const effectiveRoomId =
+        pending && pending.unitId === unitId ? pending.roomId : roomId;
+      pendingExactHouseRoomRef.current = null;
+
       match =
-        blk.rooms.find((r) => r.unitId === unitId && r.id === roomId) ||
+        blk.rooms.find((r) => r.unitId === unitId && r.id === effectiveRoomId) ||
+        blk.rooms.find(
+          (r) =>
+            r.unitId === unitId &&
+            (effectiveRoomId.startsWith("balcony") ? r.kind === "balcony" : false)
+        ) ||
         blk.rooms.find((r) => r.unitId === unitId) ||
         blk.rooms[0];
       if (!match) return;
 
-      let sx = match.cx;
-      let sz = match.cz;
-      if (match.kind === "living") sx -= Math.min(0.28, match.widthM * 0.08);
-      if (match.kind === "bedroom") sx += Math.min(0.22, match.widthM * 0.07);
-      if (match.kind === "kitchen" || match.kind === "bath") sz += Math.min(0.26, match.depthM * 0.12);
-      if (checkBlocked(sx, sz)) {
-        for (const [ox, oz] of [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22], [0.35, 0.35]]) {
-          if (!checkBlocked(match.cx + ox, match.cz + oz)) {
-            sx = match.cx + ox;
-            sz = match.cz + oz;
-            break;
-          }
-        }
-      }
+      const pose = computeBestRoomPose(blk, match);
       if (flySmooth) {
         walkInputRef.current.flyFromPos.copy(camera.position);
+        stateRef.current.camFlyT = 1.0;
       } else {
-        camera.position.set(sx, EYE_HEIGHT, sz);
+        camera.position.set(pose.sx, EYE_HEIGHT, pose.sz);
       }
-      walkInputRef.current.x = sx;
-      walkInputRef.current.z = sz;
-      walkInputRef.current.yaw = match.entryYawRad ?? 0;
-      walkInputRef.current.pitch = -0.04;
+      walkInputRef.current.x = pose.sx;
+      walkInputRef.current.z = pose.sz;
+      walkInputRef.current.yaw = pose.yaw;
+      walkInputRef.current.pitch = pose.pitch;
       setWalkRoomTitle(`${match.unitId} · ${match.name}`);
       setWalkRoomDims(match.dimensionsM);
-      setPlayerMini({ x: sx, z: sz, yaw: walkInputRef.current.yaw });
-      callbacksRef.current.onWalkLocationChange?.(match.unitId, match.id, match.name, match.dimensionsM);
+      setPlayerMini({ x: pose.sx, z: pose.sz, yaw: walkInputRef.current.yaw });
+      const mappedBack = mapHouseRoomToUnitSpec(match);
+      callbacksRef.current.onWalkLocationChange?.(
+        match.unitId,
+        mappedBack ? mappedBack.room.id : match.id,
+        match.name,
+        match.dimensionsM
+      );
       stateRef.current.needsRender = true;
       scheduleLoop();
     };
@@ -903,12 +1152,18 @@ export default function ShreeTowerUnified3D({
     const mapHouseRoomToUnitSpec = (r: HouseRoom): { unit: UnitSpec3D; room: RoomSpec3D } | null => {
       const unit = SHREE_TOWER_UNITS.find((u) => u.id === r.unitId);
       if (!unit) return null;
-      const room = unit.rooms.find((rm) => rm.id === r.id) || unit.rooms[0];
+      const room =
+        unit.rooms.find((rm) => rm.id === r.id) ||
+        (r.id.startsWith("balcony")
+          ? unit.rooms.find((rm) => rm.kind === "balcony" || rm.id === "balcony")
+          : unit.rooms.find((rm) => rm.kind === r.kind)) ||
+        unit.rooms[0];
       return { unit, room };
     };
 
     const pick = (clientX: number, clientY: number) => {
       const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNdc, camera);
@@ -1056,6 +1311,10 @@ export default function ShreeTowerUnified3D({
       } else {
         const mapped = mapHouseRoomToUnitSpec(p.rz.room);
         if (mapped) {
+          pendingExactHouseRoomRef.current = {
+            unitId: p.rz.room.unitId,
+            roomId: p.rz.room.id,
+          };
           callbacksRef.current.onSelectRoom?.(mapped.unit, mapped.room, true);
         }
       }
@@ -1521,16 +1780,24 @@ export default function ShreeTowerUnified3D({
     wakeRef.current = scheduleLoop;
 
     const onResize = () => {
-      const w = container.clientWidth || 1280;
-      const h = container.clientHeight || 720;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (!w || !h) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(w, h, false);
+      renderer.domElement.style.width = "100%";
+      renderer.domElement.style.height = "100%";
       composer?.setSize(w, h);
       stateRef.current.needsRender = true;
       scheduleLoop();
     };
     window.addEventListener("resize", onResize);
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => onResize())
+        : null;
+    resizeObserver?.observe(container);
 
     // Expose debug hook for automated QA & zero-lag telemetry
     (window as unknown as Record<string, unknown>).__shreeUnifiedDebug = {
@@ -1565,6 +1832,7 @@ export default function ShreeTowerUnified3D({
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       if (toastTimer) window.clearTimeout(toastTimer);
+      resizeObserver?.disconnect();
       window.removeEventListener("resize", onResize);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);

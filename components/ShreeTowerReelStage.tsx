@@ -495,7 +495,7 @@ export default function ShreeTowerReelStage({
         {show3DEngine && (
           <div className={`${showUnifiedCanvas ? "pointer-events-none lg:absolute lg:inset-0" : "relative w-[100%] h-[100%] flex flex-col lg:block"}`}>
             {viewMode === "floorplan" && (
-              <div className="pointer-events-auto relative z-30 mt-2 mb-1 self-center lg:mt-0 lg:mb-0 lg:absolute lg:top-[196px] lg:left-8 inline-flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl lg:backdrop-blur-xl">
+              <div className="pointer-events-auto hidden lg:inline-flex lg:absolute lg:top-[196px] lg:left-8 z-30 items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl lg:backdrop-blur-xl">
                 <button
                   type="button"
                   onClick={() => setFloorDisplayMode("unified")}
@@ -803,7 +803,7 @@ export default function ShreeTowerReelStage({
             className={`py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors ${
               viewMode === "exterior"
                 ? "bg-[#FFFFFF] text-[#111214] font-bold"
-                : "text-white/85 hover:text-white"
+                : "text-[#F6F3EC] hover:text-white"
             }`}
           >
             Tower (6 Floors)
@@ -1309,6 +1309,9 @@ export default function ShreeTowerReelStage({
                         setSelectedRoomId(rm.id);
                         setFloorDisplayMode("unified");
                         setViewMode("firstPersonRoom");
+                        if (typeof window !== "undefined" && window.innerWidth < 1024 && window.scrollY > 40) {
+                          stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }
                       }}
                       className={`py-[0.35em] px-[0.7em] rounded-md text-[10px] font-mono transition-colors cursor-pointer border-[1px] ${
                         isActiveRm
@@ -1330,10 +1333,22 @@ export default function ShreeTowerReelStage({
                   setFloorDisplayMode("unified");
                   setViewMode((m) => (m === "firstPersonRoom" ? "floorplan" : "firstPersonRoom"));
                 }}
-                className="flex-1 btn-bronze text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 min-w-0 btn-bronze text-[11px] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Footprints className="w-3.5 h-3.5" />
-                <span>{viewMode === "firstPersonRoom" ? "3D Floorplan" : "Walk Inside 3D"}</span>
+                <Footprints className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {viewMode === "firstPersonRoom" ? (
+                    <>
+                      <span className="sm:hidden">3D Plan</span>
+                      <span className="hidden sm:inline">3D Floorplan</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="sm:hidden">Walk 3D</span>
+                      <span className="hidden sm:inline">Walk Inside 3D</span>
+                    </>
+                  )}
+                </span>
               </button>
               <button
                 onClick={() => enterFirstPersonRoom(activeUnit.id, activeRoom.id, "room")}

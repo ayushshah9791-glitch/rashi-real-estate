@@ -664,7 +664,7 @@ export function buildRealWingModel(
       ceilBatch.pushBox("ceiling", r.widthM + 0.18, 0.08, r.depthM + 0.18, r.cx, wallH + 0.04, r.cz);
     }
 
-    // Room Hit Plane & Architectural Floor Zone Outline
+    // Room Floor Highlight + 3D Oblique-Safe Raycast Volume
     const fillMat = new THREE.MeshBasicMaterial({
       color: r.unitId === activeUnitId ? 0xd4b483 : 0xffffff,
       transparent: true,
@@ -672,10 +672,22 @@ export function buildRealWingModel(
       depthWrite: false,
     });
     createdMaterials.push(fillMat);
-    const hitGeo = new THREE.PlaneGeometry(Math.max(0.5, r.widthM - 0.1), Math.max(0.5, r.depthM - 0.1));
-    hitGeo.rotateX(-Math.PI / 2);
-    const hitPlane = new THREE.Mesh(hitGeo, fillMat);
-    hitPlane.position.set(r.cx, 0.015, r.cz);
+    const floorFillGeo = new THREE.PlaneGeometry(Math.max(0.5, r.widthM - 0.1), Math.max(0.5, r.depthM - 0.1));
+    floorFillGeo.rotateX(-Math.PI / 2);
+    const floorFillMesh = new THREE.Mesh(floorFillGeo, fillMat);
+    floorFillMesh.position.set(r.cx, 0.015, r.cz);
+    floorGroup.add(floorFillMesh);
+
+    const hitMat = new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0,
+    });
+    createdMaterials.push(hitMat);
+    const hitGeo = new THREE.BoxGeometry(Math.max(0.55, r.widthM - 0.06), 1.15, Math.max(0.55, r.depthM - 0.06));
+    const hitPlane = new THREE.Mesh(hitGeo, hitMat);
+    hitPlane.position.set(r.cx, 0.58, r.cz);
     floorGroup.add(hitPlane);
 
     const outlineMat = new THREE.LineBasicMaterial({

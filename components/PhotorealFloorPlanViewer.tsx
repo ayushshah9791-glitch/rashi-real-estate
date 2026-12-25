@@ -60,14 +60,18 @@ const UNIT_BROCHURE_REGIONS: Record<string, UnitRegionRect> = {
   "Unit L": { x: 60.2, y: 54.0, w: 19.2, h: 31.5 },
 };
 
-// Staggered pin slots inside the selected unit box so 01..06 never overlap
+// Staggered pin slots inside the selected unit box covering all rooms (01..10)
 const ROOM_SLOT_OFFSETS: ReadonlyArray<[number, number]> = [
-  [0.24, 0.25],
-  [0.74, 0.25],
-  [0.24, 0.52],
-  [0.74, 0.52],
-  [0.26, 0.78],
-  [0.74, 0.78],
+  [0.24, 0.2],
+  [0.74, 0.2],
+  [0.24, 0.42],
+  [0.74, 0.42],
+  [0.24, 0.64],
+  [0.74, 0.64],
+  [0.26, 0.84],
+  [0.74, 0.84],
+  [0.5, 0.16],
+  [0.5, 0.88],
 ];
 
 export default function PhotorealFloorPlanViewer({
@@ -201,10 +205,10 @@ export default function PhotorealFloorPlanViewer({
             );
           })}
 
-          {/* Numbered Interactive Room Dive Pins Inside the Active Flat */}
+          {/* Numbered Interactive Room Dive Pins Inside the Active Flat (All Rooms Incl. Balcony) */}
           {activeUnit &&
             activeRegion &&
-            activeUnit.rooms.slice(0, 6).map((room, idx) => {
+            activeUnit.rooms.slice(0, ROOM_SLOT_OFFSETS.length).map((room, idx) => {
               const slot = ROOM_SLOT_OFFSETS[idx] || [0.5, 0.5];
               const leftPct = activeRegion.x + slot[0] * activeRegion.w;
               const topPct = activeRegion.y + slot[1] * activeRegion.h;
@@ -224,8 +228,8 @@ export default function PhotorealFloorPlanViewer({
                     left: `${leftPct}%`,
                     top: `${topPct}%`,
                   }}
-                  title={`${room.name} — 360° Panorama`}
-                  aria-label={`Open 360 panorama of ${room.name} in ${activeUnit.id}`}
+                  title={`${room.name} — Walk Inside 3D`}
+                  aria-label={`Walk inside ${room.name} in ${activeUnit.id}`}
                   className={`group/pin absolute -translate-x-1/2 -translate-y-1/2 ${
                     isRoomSel ? "z-30" : "z-20 hover:z-30 focus-visible:z-30"
                   } ${
