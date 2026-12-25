@@ -4,13 +4,16 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { siteData, getAssetUrl } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import EditorialReveal from "@/components/ui/EditorialReveal";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { ChevronDown, ArrowRight, BookOpen } from "lucide-react";
 
 export default function FaqAndBlogSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const { faqs, blog_posts } = siteData;
+  const ctx = useSiteData();
+  const faqs = ctx?.cms.faqs && ctx.cms.faqs.length > 0 ? ctx.cms.faqs : siteData.faqs;
+  const { blog_posts } = siteData;
 
   const featuredPost = blog_posts[0];
   const featuredImg = getAssetUrl(featuredPost.featured_image.local_path);

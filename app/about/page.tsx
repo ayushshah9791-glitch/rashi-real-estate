@@ -3,19 +3,41 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { siteData } from "@/lib/data";
+import { siteData, getAssetUrl } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import { ArrowRight, Compass, Target } from "lucide-react";
 
 export default function AboutPage() {
+  const ctx = useSiteData();
   const { brand, team } = siteData;
+  const leadershipMembers =
+    ctx?.cms.teamConfig?.leadershipMembers && ctx.cms.teamConfig.leadershipMembers.length > 0
+      ? ctx.cms.teamConfig.leadershipMembers.map((m) => ({
+          name: m.name,
+          role: m.role,
+          photoSrc: m.photoUrl,
+        }))
+      : team.map((m) => ({
+          name: m.name,
+          role: m.role,
+          photoSrc: getAssetUrl(m.photo_local),
+        }));
+  const companyName = ctx?.cms.brand.company_name || brand.company_name;
+  const reraReg = ctx?.cms.brand.rera_registration || brand.rera_registration;
+  const reraStatus = ctx?.cms.brand.rera_status || brand.rera_status;
+  const aboutSubtitle =
+    ctx?.cms.pages?.aboutSubtitle ||
+    `${brand.tagline}. Based on Lokhra Road in Guwahati, we build residential apartments defined by honest paperwork, seismic-safe RCC engineering, and direct customer transparency.`;
+  const aboutMission = ctx?.cms.pages?.aboutMission || brand.mission;
+  const aboutVision = ctx?.cms.pages?.aboutVision || brand.vision;
 
   return (
     <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-20">
       <SubPageMotionHeader
-        eyebrow={`${brand.rera_registration} · ${brand.rera_status}`}
-        title={brand.company_name}
-        subtitle={`${brand.tagline}. Based on Lokhra Road in Guwahati, we build residential apartments defined by honest paperwork, seismic-safe RCC engineering, and direct customer transparency.`}
+        eyebrow={`${reraReg} · ${reraStatus}`}
+        title={companyName}
+        subtitle={aboutSubtitle}
         backHref="/"
       >
         <Link href="/shree-tower" className="btn-bronze-rect text-[0.75rem]">
@@ -37,7 +59,7 @@ export default function AboutPage() {
             </span>
             <h2 className="font-serif text-[1.625rem] font-normal text-[#FFFFFF]">Built for Generations</h2>
             <p className="text-[0.9375rem] text-[#F6F3EC]/75 leading-relaxed">
-              {brand.mission}
+              {aboutMission}
             </p>
           </div>
 
@@ -52,7 +74,7 @@ export default function AboutPage() {
               Raising Assam Residential Standards
             </h2>
             <p className="text-[0.9375rem] text-[#484B52] leading-relaxed">
-              {brand.vision}
+              {aboutVision}
             </p>
           </div>
         </div>
@@ -111,7 +133,7 @@ export default function AboutPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {team.map((member) => (
+          {leadershipMembers.map((member) => (
             <div
               key={member.name}
               className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 rounded-[24px] text-center space-y-4 hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 group shadow-[0_12px_32px_rgba(17,18,20,0.05)]"
@@ -119,9 +141,10 @@ export default function AboutPage() {
               <div className="relative w-32 h-32 mx-auto rounded-full overflow-hidden border-[2px] border-[#B59461]/55 p-1 bg-[#F5F5F7]">
                 <div className="relative w-[100%] h-[100%] rounded-full overflow-hidden">
                   <Image
-                    src={member.photo_local.replace("./public", "")}
-                    alt={member.name}
+                    src={member.photoSrc}
+                    alt={`${member.name} — ${member.role}`}
                     fill
+                    loading="lazy"
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>

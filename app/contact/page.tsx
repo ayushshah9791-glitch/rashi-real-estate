@@ -2,21 +2,36 @@
 
 import React, { useState } from "react";
 import { siteData } from "@/lib/data";
+import { SHREE_TOWER_UNITS } from "@/lib/shreeTower3DData";
+import { useSiteData } from "@/components/SiteDataProvider";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { Phone, Mail, MapPin, MessageCircle, Send, CheckCircle2, ExternalLink } from "lucide-react";
 
 export default function ContactPage() {
+  const ctx = useSiteData();
   const { brand } = siteData;
+  const companyName = ctx?.cms.brand.company_name || brand.company_name;
+  const phonePrimary = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
+  const phoneSecondary = ctx?.cms.brand.phone_secondary || brand.contact.phone_secondary;
+  const email = ctx?.cms.brand.email || brand.contact.email;
+  const officeAddress = ctx?.cms.brand.office_address || brand.contact.address.full_address;
+  const whatsappUrl = ctx?.cms.brand.whatsapp || brand.social_links.whatsapp;
+  const contactIntro =
+    ctx?.cms.bookingConfig?.contactIntro ||
+    "Reach our Arindam Building office on Lokhra Road for verified floor availability, payment slabs, or a guided tour of Shree Tower at Chandra Path, Odalbakra.";
+  const showDepartmentSelector = ctx?.cms.bookingConfig?.showDepartmentSelector ?? true;
+  const showWhatsappDirect = ctx?.cms.bookingConfig?.showWhatsappDirect ?? true;
 
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
     mobile: "",
     email: "",
-    unitPreference: "Unit A/B - 2 BHK (1,045 Sq. Ft.)",
+    unitPreference: "Block A · Unit A - 2 BHK (1,045 Sq. Ft.)",
     requirement: "Schedule Site Visit",
     message: "",
+    consentAccepted: false,
   });
 
   const [submitted, setSubmitted] = useState(false);
@@ -24,8 +39,8 @@ export default function ContactPage() {
   const [referenceId, setReferenceId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const directWhatsAppUrl = `${brand.social_links.whatsapp}?text=${encodeURIComponent(
-    `Hello Rashi Real Estate! I want to inquire about Shree Tower, Odalbakra.\nName: ${formData.firstName} ${formData.lastName}\nPhone: ${formData.mobile}\nPreference: ${formData.unitPreference}${referenceId ? `\nRef: ${referenceId}` : ""}`
+  const directWhatsAppUrl = `${whatsappUrl}?text=${encodeURIComponent(
+    `Hello ${companyName}! I want to inquire about Shree Tower, Odalbakra.\nName: ${formData.firstName} ${formData.lastName}\nPhone: ${formData.mobile}\nPreference: ${formData.unitPreference}${referenceId ? `\nRef: ${referenceId}` : ""}`
   )}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -39,6 +54,10 @@ export default function ContactPage() {
     }
     if (digits.length < 10) {
       setSubmitError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+    if (!formData.consentAccepted) {
+      setSubmitError("Please acknowledge consent under India DPDP Act 2023 before submitting.");
       return;
     }
 
@@ -63,6 +82,9 @@ export default function ContactPage() {
           phone: formData.mobile,
           email: formData.email,
           unitPreference: formData.unitPreference,
+          requirement: formData.requirement,
+          department: formData.requirement.includes("Technical") ? "technical" : "sales",
+          consentAccepted: formData.consentAccepted,
           notes: `${formData.requirement}: ${formData.message}`.trim(),
         }),
       });
@@ -86,7 +108,7 @@ export default function ContactPage() {
       <SubPageMotionHeader
         eyebrow="Direct Concierge Desk, Guwahati"
         title="Contact Sales & Visit Desk"
-        subtitle="Reach our Arindam Building office on Lokhra Road for verified floor availability, payment slabs, or a guided tour of Shree Tower at Chandra Path, Odalbakra."
+        subtitle={contactIntro}
         backHref="/"
       />
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-14 space-y-14">
@@ -94,7 +116,7 @@ export default function ContactPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 space-y-4">
             <a
-              href={`tel:+91${brand.contact.phone_primary}`}
+              href={`tel:+91${phonePrimary}`}
               className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-6 rounded-[22px] block hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
             >
               <div className="w-10 h-10 rounded-full bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 flex items-center justify-center text-[#6E542B] mb-3">
@@ -104,15 +126,15 @@ export default function ContactPage() {
                 Primary &amp; Secondary Lines
               </span>
               <span className="font-serif text-[1.5rem] font-normal text-[#1D1D1F] block mt-1">
-                +91 {brand.contact.phone_primary}
+                +91 {phonePrimary}
               </span>
               <span className="text-[0.75rem] font-mono text-[#5A5D64] block mt-0.5">
-                Alt: +91 {brand.contact.phone_secondary}
+                Alt: +91 {phoneSecondary}
               </span>
             </a>
 
             <a
-              href={`mailto:${brand.contact.email}`}
+              href={`mailto:${email}`}
               className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-6 rounded-[22px] block hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
             >
               <div className="w-10 h-10 rounded-full bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 flex items-center justify-center text-[#6E542B] mb-3">
@@ -122,7 +144,7 @@ export default function ContactPage() {
                 Email Correspondence
               </span>
               <span className="text-[1rem] font-semibold text-[#1D1D1F] block mt-1">
-                {brand.contact.email}
+                {email}
               </span>
             </a>
 
@@ -132,36 +154,38 @@ export default function ContactPage() {
               </div>
               <h2 className="text-[1rem] font-semibold text-[#1D1D1F]">Corporate Head Office</h2>
               <address className="not-italic text-[0.875rem] text-[#5A5D64] leading-relaxed">
-                {brand.contact.address.full_address}
+                {officeAddress}
               </address>
             </div>
 
-            <a
-              href={directWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-5 rounded-[22px] bg-[#0B0B0D] text-[#F6F3EC] border-[1px] border-[#D4BE98]/35 hover:border-[#D4BE98] transition-all duration-300 hover:-translate-y-1 flex items-center justify-between shadow-[0_16px_40px_rgba(17,18,20,0.18)]"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#161618] border-[1px] border-[#D4BE98]/40 text-[#D4BE98] flex items-center justify-center">
-                  <MessageCircle className="w-5 h-5" />
+            {showWhatsappDirect && (
+              <a
+                href={directWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-5 rounded-[22px] bg-[#0B0B0D] text-[#F6F3EC] border-[1px] border-[#D4BE98]/35 hover:border-[#D4BE98] transition-all duration-300 hover:-translate-y-1 flex items-center justify-between shadow-[0_16px_40px_rgba(17,18,20,0.18)]"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[#161618] border-[1px] border-[#D4BE98]/40 text-[#D4BE98] flex items-center justify-center">
+                    <MessageCircle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-[0.9375rem] font-semibold text-[#FFFFFF]">
+                      WhatsApp Direct Line
+                    </h3>
+                    <p className="text-[0.75rem] font-mono text-[#F6F3EC]/65">
+                      +91 {phonePrimary}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-[0.9375rem] font-semibold text-[#FFFFFF]">
-                    WhatsApp Direct Line
-                  </h3>
-                  <p className="text-[0.75rem] font-mono text-[#F6F3EC]/65">
-                    +91 {brand.contact.phone_primary}
-                  </p>
-                </div>
-              </div>
-              <span className="text-[0.75rem] font-mono text-[#D4BE98]">Online</span>
-            </a>
+                <span className="text-[0.75rem] font-mono text-[#D4BE98]">Online</span>
+              </a>
+            )}
           </div>
 
           <div className="lg:col-span-7 bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 sm:p-10 rounded-[28px] shadow-[0_18px_46px_rgba(17,18,20,0.06)]">
             {!submitted ? (
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit} noValidate className="space-y-5">
                 <div className="border-b-[1px] border-[#1D1D1F]/10 pb-4">
                   <span className="text-[0.6875rem] font-mono uppercase tracking-[0.16em] text-[#8D7147] block">
                     Official Desk Form
@@ -219,7 +243,7 @@ export default function ContactPage() {
                     </label>
                     <input
                       type="email"
-                      placeholder="name@example.com"
+                      placeholder="yourname@domain.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
@@ -237,27 +261,36 @@ export default function ContactPage() {
                       onChange={(e) => setFormData({ ...formData, unitPreference: e.target.value })}
                       className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     >
-                      <option value="Unit A/B - 2 BHK (1,045 Sq. Ft.)">Unit A/B - 2 BHK (1,045 Sq. Ft.)</option>
-                      <option value="Unit C/H - 2 BHK (1,031 Sq. Ft.)">Unit C/H - 2 BHK (1,031 Sq. Ft.)</option>
-                      <option value="Unit D/G - 2 BHK (1,039 Sq. Ft.)">Unit D/G - 2 BHK (1,039 Sq. Ft.)</option>
-                      <option value="Unit E/F - 3 BHK (1,005 Sq. Ft.)">Unit E/F - 3 BHK (1,005 Sq. Ft.)</option>
-                      <option value="Block B - 3 BHK (1,247 - 1,414 Sq. Ft.)">Block B - 3 BHK (1,247 - 1,414 Sq. Ft.)</option>
+                      {SHREE_TOWER_UNITS.map((u) => {
+                        const label = `${u.block} · ${u.id} - ${u.bhk} (${u.sbuaSqFt.toLocaleString()} Sq. Ft.)`;
+                        return (
+                          <option key={u.id} value={label}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                      <option value="4 BHK Penthouse Residence (2,076 Sq. Ft.)">
+                        4 BHK Penthouse Residence (2,076 Sq. Ft.)
+                      </option>
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
-                      Inquiry Purpose
-                    </label>
-                    <select
-                      value={formData.requirement}
-                      onChange={(e) => setFormData({ ...formData, requirement: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
-                    >
-                      <option value="Schedule Site Visit">Schedule Site Visit</option>
-                      <option value="Price Quotation">Request Price Quotation</option>
-                      <option value="Bank Loan Support">Bank Loan Assistance</option>
-                    </select>
-                  </div>
+                  {showDepartmentSelector && (
+                    <div>
+                      <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                        Inquiry Purpose
+                      </label>
+                      <select
+                        value={formData.requirement}
+                        onChange={(e) => setFormData({ ...formData, requirement: e.target.value })}
+                        className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      >
+                        <option value="Schedule Site Visit">Schedule Site Visit (Sales Desk)</option>
+                        <option value="Price Quotation">Request Price &amp; Carpet Area Sheet (Sales Desk)</option>
+                        <option value="Bank Loan Support">Bank Loan Assistance (Sales Desk)</option>
+                        <option value="Website Technical Support / Bug Report">Website Technical Support / Bug Report (Technical Desk)</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -278,6 +311,22 @@ export default function ContactPage() {
                     {submitError}
                   </p>
                 )}
+
+                <label className="flex items-start gap-2.5 text-[0.75rem] text-[#424245] leading-relaxed cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.consentAccepted}
+                    onChange={(e) => setFormData({ ...formData, consentAccepted: e.target.checked })}
+                    className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
+                  />
+                  <span>
+                    I consent to Rashi Real Estate processing my inquiry under the{" "}
+                    <a href="/privacy-policy" target="_blank" className="text-[#6E542B] underline underline-offset-2">
+                      DPDP Act 2023 Privacy Notice
+                    </a>
+                    .
+                  </span>
+                </label>
 
                 <div className="space-y-3 pt-1">
                   <MagneticButton

@@ -23,14 +23,14 @@ import {
   RefreshCw,
   Play,
   Box,
+  CheckCircle2,
+  Clock,
   Hammer,
+  Move3d,
   PanelRightClose,
   PanelRightOpen,
   Footprints,
 } from "lucide-react";
-import BuildingFloorCanvasHover, {
-  type ExteriorCameraAngle,
-} from "@/components/BuildingFloorCanvasHover";
 import PhotorealFloorPlanViewer from "@/components/PhotorealFloorPlanViewer";
 import PhotoSphere360Modal, {
   type SphereSpecialSpace,
@@ -39,8 +39,7 @@ import {
   BLOCK_CONFIG,
   EXTERIOR_FLOOR_BANDS,
   SHREE_TOWER_UNITS,
-  getSampleUnitInquiryStatus,
-  getFloorPreviewCounts,
+  getFloorConfigurationSummary,
   type BlockId,
   type ExteriorFloorBand,
   type ExteriorLevelId,
@@ -48,14 +47,25 @@ import {
   type UnitSpec3D,
 } from "@/lib/shreeTower3DData";
 import { siteData } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 
 const ShreeTowerUnified3D = dynamic(
   () => import("@/components/ShreeTowerUnified3D"),
   {
     ssr: false,
     loading: () => (
-      <div className="w-[100%] h-[100%] bg-[#0B0B0D] flex items-center justify-center text-[#D4BE98] text-[0.75rem] font-mono uppercase tracking-[0.2em]">
-        Initializing Shree Tower 3D…
+      <div className="relative w-[100%] h-[100%] bg-[#0B0B0D] flex items-center justify-center overflow-hidden px-6">
+        <img
+          src="/assets/reel/shree-tower-sides-day.webp"
+          alt="Shree Tower elevation preview while 3D workspace initializes"
+          className="absolute inset-0 w-[100%] h-[100%] object-cover opacity-40"
+        />
+        <div className="relative z-10 max-w-md w-[100%] rounded-[20px] border-[1px] border-white/15 bg-[#0B0B0D]/80 backdrop-blur-xl p-6 text-center space-y-2">
+          <span className="text-[0.625rem] font-mono uppercase tracking-[0.22em] text-[#D4BE98] block">
+            Preparing 3D Workspace
+          </span>
+          <p className="text-[0.875rem] text-[#FFFFFF]">Loading Shree Tower Twin Residences...</p>
+        </div>
       </div>
     ),
   }
@@ -100,11 +110,13 @@ export default function ShreeTowerReelStage({
   onOpenModal,
   defaultView = "exterior",
 }: ShreeTowerReelStageProps) {
+  const ctx = useSiteData();
+  const reraRegistration =
+    ctx?.cms.brand.rera_registration || siteData.brand.rera_registration;
   const stageRef = useRef<HTMLDivElement>(null);
 
-  // 3-Stage Workflow State: Exterior -> Isolated Block 3D Floorplan -> First-Person 360 Room
+  // 3-Stage Workflow State: Exterior 3D Tower -> Isolated Block 3D Floorplan -> First-Person 360 Room
   const [viewMode, setViewMode] = useState<StageViewMode>(defaultView);
-  const [cameraAngle, setCameraAngle] = useState<ExteriorCameraAngle>("aerial");
   const [selectedBlock, setSelectedBlock] = useState<BlockId>("Block A");
   const [selectedFloor, setSelectedFloor] = useState<1 | 2 | 3 | 4 | 5 | 6>(3);
   const [hoveredExteriorLevel, setHoveredExteriorLevel] = useState<ExteriorLevelId | null>(null);
@@ -136,12 +148,13 @@ export default function ShreeTowerReelStage({
   const [autoOrbit, setAutoOrbit] = useState<boolean>(false);
 
   // Unified Stage 1 Default: Real Sculpted Blender Exterior -> Unified 3D Plan -> Eye-Level Walk
-  const [exteriorRenderMode, setExteriorRenderMode] = useState<"orbit3d" | "photo">("orbit3d");
   const [orbitCameraFocus, setOrbitCameraFocus] = useState<"tower" | "arrival">("tower");
   const [orbitColorMode, setOrbitColorMode] = useState<"model" | "status">("model");
   const [orbitBuildTick, setOrbitBuildTick] = useState<number>(0);
   const [orbitTourActive, setOrbitTourActive] = useState<boolean>(false);
   const [floorPanelCollapsed, setFloorPanelCollapsed] = useState<boolean>(false);
+  const [webglFallbackError, setWebglFallbackError] = useState<boolean>(false);
+  const [webglRetryTick, setWebglRetryTick] = useState<number>(0);
 
   // Optional OpenHiggsfield GPU-rendered Real-Photo Orbit Video Slot
   const [reelVideoAvailable, setReelVideoAvailable] = useState<boolean>(false);
@@ -183,6 +196,15 @@ export default function ShreeTowerReelStage({
     };
   }, []);
 
+  useEffect(() => {
+    if (!refPhotoModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRefPhotoModal(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [refPhotoModal]);
+
   const blockUnits = useMemo(
     () => SHREE_TOWER_UNITS.filter((u) => u.block === selectedBlock),
     [selectedBlock]
@@ -196,7 +218,7 @@ export default function ShreeTowerReelStage({
     return activeUnit.rooms.find((r) => r.id === selectedRoomId) || activeUnit.rooms[0];
   }, [activeUnit, selectedRoomId]);
 
-  // Wing-Specific Entrance Animations: Block A zooms leftward; Block B sweeps rightward
+  // Seamless 3D transition: skip DOM wrapper transform thrashing when WebGL Canvas handles camera/cutaway directly
   const transitionToView = (
     nextView: StageViewMode,
     action?: () => void,
@@ -207,8 +229,10 @@ export default function ShreeTowerReelStage({
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isNativeWebGL =
+      nextView === "floorplan" || nextView === "firstPersonRoom" || nextView === "exterior";
 
-    if (!el || reduced) {
+    if (!el || reduced || isNativeWebGL) {
       action?.();
       setViewMode(nextView);
       return;
@@ -219,8 +243,8 @@ export default function ShreeTowerReelStage({
 
     gsap.to(el, {
       opacity: 0.68,
-      x: nextView === "exterior" ? 0 : exitX,
-      scale: nextView === "exterior" ? 0.985 : 1.03,
+      x: exitX,
+      scale: 1.03,
       duration: 0.22,
       ease: "power2.in",
       onComplete: () => {
@@ -230,8 +254,8 @@ export default function ShreeTowerReelStage({
           el,
           {
             opacity: 0.72,
-            x: nextView === "exterior" ? 0 : enterX,
-            scale: nextView === "exterior" ? 1.02 : 0.96,
+            x: enterX,
+            scale: 0.96,
           },
           {
             opacity: 1,
@@ -254,11 +278,6 @@ export default function ShreeTowerReelStage({
       setSelectedRoomId(first.rooms[0]?.id || "living");
     }
     setHoveredRoomInfo(null);
-  };
-
-  const handleExteriorHover = (_blk: BlockId | null, lv: ExteriorLevelId | null) => {
-    // Only update hovered floor highlight — NEVER hijack user's explicitly selected Block A / Block B tab
-    setHoveredExteriorLevel(lv);
   };
 
   const handleSelectExteriorTarget = (blk: BlockId, band: ExteriorFloorBand) => {
@@ -290,9 +309,12 @@ export default function ShreeTowerReelStage({
   };
 
   const handleFloorNumberSelect = (flr: 1 | 2 | 3 | 4 | 5 | 6) => {
+    setHoveredExteriorLevel(null);
     setSelectedFloor(flr);
     setFloorDropdownOpen(false);
     if (viewMode === "exterior") {
+      setOrbitCameraFocus("tower");
+      setFloorDisplayMode("unified");
       transitionToView("floorplan", undefined, selectedBlock);
     }
   };
@@ -321,9 +343,9 @@ export default function ShreeTowerReelStage({
     );
   }, [hoveredExteriorLevel, selectedFloor]);
 
-  const floorPreviewCounts = useMemo(
-    () => getFloorPreviewCounts(selectedBlock, selectedFloor),
-    [selectedBlock, selectedFloor]
+  const floorConfigSummary = useMemo(
+    () => getFloorConfigurationSummary(selectedBlock),
+    [selectedBlock]
   );
 
   const clockFormatted = useMemo(() => {
@@ -343,7 +365,7 @@ export default function ShreeTowerReelStage({
 
   const show3DEngine = viewMode === "floorplan" || viewMode === "firstPersonRoom";
   const showUnifiedCanvas =
-    (viewMode === "exterior" && exteriorRenderMode === "orbit3d" && !reelVideoActive) ||
+    (viewMode === "exterior" && !reelVideoActive) ||
     (show3DEngine && (viewMode === "firstPersonRoom" || floorDisplayMode === "unified"));
   const unifiedMode: "exterior" | "floorplan" | "walk" =
     viewMode === "firstPersonRoom"
@@ -374,12 +396,29 @@ export default function ShreeTowerReelStage({
         {showUnifiedCanvas && (
           <div className="relative w-[100%] h-[100%]">
             <WebGL3DErrorBoundary
+              key={webglRetryTick}
               onFallback={() => {
-                setExteriorRenderMode("photo");
-                setViewMode("exterior");
+                setWebglFallbackError(true);
               }}
             >
-              <ShreeTowerUnified3D
+              {webglFallbackError ? (
+                <div className="w-[100%] h-[100%] bg-[#0B0B0D] flex flex-col items-center justify-center p-6 text-center space-y-3">
+                  <p className="text-[0.875rem] text-[#F6F3EC]">
+                    3D WebGL context interrupted on this device.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWebglFallbackError(false);
+                      setWebglRetryTick((t) => t + 1);
+                    }}
+                    className="py-[0.5em] px-[1.2em] rounded-full bg-[#D4BE98] text-[#111214] text-[0.75rem] font-semibold cursor-pointer"
+                  >
+                    Reload 3D Tower Viewer
+                  </button>
+                </div>
+              ) : (
+                <ShreeTowerUnified3D
                 mode={unifiedMode}
                 selectedBlock={selectedBlock}
                 selectedFloor={selectedFloor}
@@ -424,6 +463,7 @@ export default function ShreeTowerReelStage({
                   } else setViewMode("exterior");
                 }}
               />
+              )}
             </WebGL3DErrorBoundary>
 
             {/* Exterior Compact Bar (Model / Build / Tour / Arrival Gate) */}
@@ -450,7 +490,7 @@ export default function ShreeTowerReelStage({
                         : "text-white/85 hover:text-white"
                     }`}
                   >
-                    Sample Status
+                    BHK Wings
                   </button>
                 </div>
 
@@ -494,8 +534,8 @@ export default function ShreeTowerReelStage({
           </div>
         )}
 
-        {/* OPTIONAL PHOTO / VIDEO MODES FOR EXTERIOR COMPARISON */}
-        {viewMode === "exterior" && (reelVideoAvailable && reelVideoActive ? (
+        {/* OPTIONAL REEL VIDEO OVERLAY */}
+        {viewMode === "exterior" && reelVideoAvailable && reelVideoActive && (
           <div className="relative w-[100%] h-[100%] bg-[#0A0908] flex items-center justify-center overflow-hidden">
             <video
               src="/assets/reel/shree-tower-orbit.mp4"
@@ -510,20 +550,10 @@ export default function ShreeTowerReelStage({
               onClick={() => setReelVideoActive(false)}
               className="absolute bottom-4 left-4 z-20 py-[0.42em] px-[0.95em] rounded-full bg-[#0E231D]/90 border-[1px] border-white/25 text-xs font-mono text-white hover:border-[#D4B483] cursor-pointer"
             >
-              Back to Interactive Tower
+              Back to 3D Tower
             </button>
           </div>
-        ) : exteriorRenderMode === "photo" ? (
-          <BuildingFloorCanvasHover
-            cameraAngle={cameraAngle}
-            selectedBlock={selectedBlock}
-            activeLevel={hoveredExteriorLevel ?? selectedFloor}
-            hoveredLevel={hoveredExteriorLevel}
-            sunRatio={sunRatio}
-            onHoverTarget={handleExteriorHover}
-            onSelectTarget={handleSelectExteriorTarget}
-          />
-        ) : null)}
+        )}
 
         {/* STAGE 2: UNIFIED 3D FLOORPLAN TOGGLE & OPTIONAL BROCHURE 2D/3D PLATE */}
         {show3DEngine && (
@@ -581,7 +611,7 @@ export default function ShreeTowerReelStage({
             {/* Stage 2 Live Hover Room Tooltip (Exact Room Name + Dimensions) */}
             {hoveredRoomInfo && viewMode === "floorplan" && (
               <div className="pointer-events-none hidden md:flex fixed top-[186px] left-1/2 -translate-x-1/2 z-40 items-center gap-3 px-4 py-2 rounded-full bg-[#111214]/95 border-[1px] border-[#D4BE98]/60 backdrop-blur-xl shadow-2xl">
-                <span className="w-2 h-2 rounded-full bg-[#D4B483] animate-ping" />
+                <Move3d className="w-3.5 h-3.5 text-[#D4B483] shrink-0" />
                 <span className="text-xs font-mono text-[#D4B483]">
                   {hoveredRoomInfo.unit.id}
                 </span>
@@ -599,15 +629,20 @@ export default function ShreeTowerReelStage({
 
         {/* AUTHENTIC 2D CAD METRIC BLUEPRINT VIEW (BLOCK A vs BLOCK B STRICTLY SEPARATED) */}
         {viewMode === "cad" && (
-          <div className="relative w-[100%] h-[100%] bg-[#f4efe4] flex flex-col items-center justify-center p-6 sm:p-16 pt-28 gap-4">
+          <div className="relative w-[100%] h-[100%] bg-[#f4efe4] flex flex-col items-center justify-center px-6 sm:px-14 pt-24 pb-36 lg:pb-44 gap-4">
             <img
               src={BLOCK_CONFIG[selectedBlock].plan2DSrc}
               alt={`${selectedBlock} Authentic Metric CAD Floor Plan`}
-              className="max-w-[94%] max-h-[68vh] object-contain shadow-2xl rounded-lg border-[1px] border-black/15"
+              loading="lazy"
+              decoding="async"
+              className="max-w-[92%] max-h-[50vh] object-contain shadow-2xl rounded-lg border-[1px] border-black/15"
             />
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3 z-20">
               <button
-                onClick={() => transitionToView("floorplan")}
+                onClick={() => {
+                  setFloorDisplayMode("unified");
+                  transitionToView("floorplan");
+                }}
               className="btn-bronze text-xs cursor-pointer"
             >
               Open {selectedBlock} Custom 3D Model
@@ -631,14 +666,16 @@ export default function ShreeTowerReelStage({
 
       {/* REAL LEVEL-1 PODIUM COURTYARD, BADMINTON COURT & TEMPLE */}
       {viewMode === "podium" && (
-        <div className="relative w-[100%] h-[100%] bg-[#0E231D] flex items-center justify-center pt-20 pb-20 px-4">
+        <div className="relative w-[100%] h-[100%] bg-[#0E231D] flex items-center justify-center pt-20 pb-28 sm:pb-32 px-4">
           <div className="relative w-[100%] max-w-5xl h-[100%] rounded-2xl overflow-hidden border-[1px] border-white/15 shadow-2xl">
             <img
               src="/assets/projects/terrace-garden.webp"
               alt="Shree Tower Real Level-1 Podium Courtyard & Badminton Court"
+              loading="lazy"
+              decoding="async"
               className="w-[100%] h-[100%] object-contain bg-[#090807]"
             />
-            <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-center justify-between gap-3 bg-[#0E231D]/90 backdrop-blur-xl p-4 rounded-xl border-[1px] border-white/15">
+            <div className="absolute bottom-4 sm:bottom-6 left-4 right-4 sm:left-6 sm:right-6 flex flex-wrap items-center justify-between gap-3 bg-[#0E231D]/95 backdrop-blur-xl p-4 rounded-xl border-[1px] border-white/15">
               <div>
                 <span className="text-[10px] font-mono uppercase text-[#D4B483] block">
                   Real Project Photo · Between Block A & Block B
@@ -691,14 +728,16 @@ export default function ShreeTowerReelStage({
 
       {/* REAL FLOOR 6+ ROOFTOP TURF & WALKWAYS */}
       {viewMode === "rooftop" && (
-        <div className="relative w-[100%] h-[100%] bg-[#111214] flex items-center justify-center pt-20 pb-20 px-4">
+        <div className="relative w-[100%] h-[100%] bg-[#111214] flex items-center justify-center pt-20 pb-28 sm:pb-32 px-4">
           <div className="relative w-[100%] max-w-5xl h-[100%] rounded-2xl overflow-hidden border-[1px] border-white/15 shadow-2xl">
             <img
               src="/assets/projects/aeirial-view.webp"
               alt="Shree Tower Real Rooftop Turf Lawns & Concrete Walkways"
+              loading="lazy"
+              decoding="async"
               className="w-[100%] h-[100%] object-contain bg-[#090807]"
             />
-            <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-center justify-between gap-3 bg-[#111214]/95 backdrop-blur-xl p-4 rounded-xl border-[1px] border-white/15">
+            <div className="absolute bottom-4 sm:bottom-6 left-4 right-4 sm:left-6 sm:right-6 flex flex-wrap items-center justify-between gap-3 bg-[#111214]/95 backdrop-blur-xl p-4 rounded-xl border-[1px] border-white/15">
               <div>
                 <span className="text-[10px] font-mono uppercase text-[#D4B483] block">
                   Real Project Photo · Above Floor 6
@@ -756,11 +795,10 @@ export default function ShreeTowerReelStage({
                 type="button"
                 onClick={() => {
                   setReelVideoActive(false);
-                  setExteriorRenderMode("orbit3d");
                   setOrbitCameraFocus("tower");
                 }}
                 className={`py-[0.36em] px-[0.8em] rounded-full text-[11px] font-mono transition-colors cursor-pointer inline-flex items-center gap-1 ${
-                  !reelVideoActive && exteriorRenderMode === "orbit3d"
+                  !reelVideoActive
                     ? "bg-[#FFFFFF] text-[#111214] font-bold"
                     : "text-[#E5D2AA] hover:text-white"
                 }`}
@@ -768,29 +806,6 @@ export default function ShreeTowerReelStage({
                 <Box className="w-3 h-3" />
                 <span>3D Tower</span>
               </button>
-              {(
-                [
-                  { id: "aerial", label: "Aerial" },
-                  { id: "front", label: "Elevation" },
-                  { id: "wide", label: "Roadside" },
-                ] as const
-              ).map((cam) => (
-                <button
-                  key={cam.id}
-                  onClick={() => {
-                    setReelVideoActive(false);
-                    setExteriorRenderMode("photo");
-                    setCameraAngle(cam.id);
-                  }}
-                  className={`py-[0.36em] px-[0.8em] rounded-full text-[11px] font-mono transition-colors cursor-pointer ${
-                    !reelVideoActive && exteriorRenderMode === "photo" && cameraAngle === cam.id
-                      ? "bg-[#D4B483] text-[#1F190E] font-bold"
-                      : "text-white/75 hover:text-white"
-                  }`}
-                >
-                  {cam.label}
-                </button>
-              ))}
               {reelVideoAvailable && (
                 <button
                   type="button"
@@ -899,8 +914,8 @@ export default function ShreeTowerReelStage({
             onClick={() => transitionToView("podium")}
             className={`py-[0.42em] px-[0.75em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors hidden md:inline-block ${
               viewMode === "podium"
-                ? "bg-white text-[#0c1521] font-bold"
-                : "text-white/75 hover:text-white"
+                ? "bg-[#D4B483] text-[#1F190E] font-bold"
+                : "text-[#F6F3EC]/85 hover:bg-white/10 hover:text-white"
             }`}
           >
             Courtyard
@@ -910,8 +925,8 @@ export default function ShreeTowerReelStage({
             onClick={() => transitionToView("rooftop")}
             className={`py-[0.42em] px-[0.75em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors hidden md:inline-block ${
               viewMode === "rooftop"
-                ? "bg-white text-[#0c1521] font-bold"
-                : "text-white/75 hover:text-white"
+                ? "bg-[#D4B483] text-[#1F190E] font-bold"
+                : "text-[#F6F3EC]/85 hover:bg-white/10 hover:text-white"
             }`}
           >
             Rooftop
@@ -1031,14 +1046,40 @@ export default function ShreeTowerReelStage({
                   | 4
                   | 5
                   | 6;
-                setHoveredExteriorLevel(lv);
+                setHoveredExteriorLevel(null);
                 setSelectedFloor(lv);
               }}
               aria-label="Choose Shree Tower floor 1 to 6"
               className="w-[100%] tower-floor-slider"
             />
-            <div className="flex justify-between text-[11px] font-mono text-white/65">
+            <div className="flex justify-between items-center text-[11px] font-mono text-white/65">
               <span>Floor 1 (Podium)</span>
+              <div className="inline-flex items-center gap-1">
+                {[
+                  { label: "Day", val: 0 },
+                  { label: "Dusk", val: 0.6538 },
+                  { label: "Night", val: 1 },
+                ].map((p) => {
+                  const activeL =
+                    (p.val === 0 && sunRatio < 0.25) ||
+                    (p.val === 1 && sunRatio >= 0.85) ||
+                    (p.val === 0.6538 && sunRatio >= 0.25 && sunRatio < 0.85);
+                  return (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => setSunRatio(p.val)}
+                      className={`py-[0.2em] px-[0.55em] rounded-full text-[10px] border-[1px] transition-colors cursor-pointer ${
+                        activeL
+                          ? "bg-[#D4B483] text-[#1F190E] border-[#D4B483] font-bold"
+                          : "border-white/20 text-white/75 hover:text-white"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
               <span>Floor 6 (Top)</span>
             </div>
           </div>
@@ -1052,7 +1093,7 @@ export default function ShreeTowerReelStage({
                   type="button"
                   key={flr}
                   onClick={() => {
-                    setHoveredExteriorLevel(flr);
+                    setHoveredExteriorLevel(null);
                     setSelectedFloor(flr);
                   }}
                   className={`py-[0.38em] px-[0.25em] rounded-md text-[11px] font-mono font-semibold border-[1px] transition-colors cursor-pointer ${
@@ -1067,20 +1108,20 @@ export default function ShreeTowerReelStage({
             })}
           </div>
 
-          {/* Sample Unit Matrix Strip on Selected Floor */}
+          {/* Floor Configuration Unit Strip (Verified Real BHK Mix) */}
           <div className="space-y-1.5 pt-1 border-t-[1px] border-white/12">
-            <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-white/65">
+            <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-white/75">
               <span>
-                {selectedBlock} Floor 0{selectedFloor} Units
+                {selectedBlock} Floor 0{selectedFloor}
               </span>
-              <span className="text-[#459C73] font-semibold">
-                {floorPreviewCounts.openCount}/{floorPreviewCounts.total} Open
+              <span className="text-[#D4B483] font-semibold">
+                {floorConfigSummary.bhk2Count}× 2 BHK · {floorConfigSummary.bhk3Count}× 3 BHK
               </span>
             </div>
             <div className="flex flex-wrap gap-1">
               {blockUnits.map((u) => {
-                const st = getSampleUnitInquiryStatus(selectedBlock, selectedFloor, u.shortCode);
                 const activeU = activeUnit.id === u.id;
+                const is3Bhk = u.bhk === "3 BHK";
                 return (
                   <button
                     type="button"
@@ -1092,11 +1133,11 @@ export default function ShreeTowerReelStage({
                     className={`py-[0.28em] px-[0.55em] rounded text-[10px] font-mono border-[1px] transition-colors cursor-pointer ${
                       activeU
                         ? "bg-white text-[#0E231D] border-white font-bold"
-                        : st === "open"
-                        ? "bg-[#2F6B4F]/35 text-[#CDE7D8] border-[#2F6B4F]/60 hover:border-white/50"
-                        : "bg-white/[0.04] text-white/55 border-white/12 hover:text-white"
+                        : is3Bhk
+                        ? "bg-[#8D7147]/35 text-[#F6E6C6] border-[#D4BE98]/50 hover:border-white/50"
+                        : "bg-[#2F6B4F]/35 text-[#CDE7D8] border-[#2F6B4F]/60 hover:border-white/50"
                     }`}
-                    title={`${u.id} (${u.bhk}, ${u.sbuaSqFt} Sq. Ft.) - ${st === "open" ? "Open to Enquire (Sample)" : "Check Desk Allocation (Sample)"}`}
+                    title={`${u.id} (${u.bhk}, ${u.sbuaSqFt} Sq. Ft. SBUA) — Enquire with Sales Desk for live availability`}
                   >
                     {u.shortCode}
                   </button>
@@ -1165,15 +1206,11 @@ export default function ShreeTowerReelStage({
                             {band?.typeLabel}
                           </span>
                         </div>
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            band?.status === "reserved"
-                              ? "bg-amber-400"
-                              : band?.status === "limited"
-                              ? "bg-rose-400"
-                              : "bg-emerald-400"
-                          }`}
-                        />
+                        {flr >= 5 ? (
+                          <Clock className={`w-3.5 h-3.5 shrink-0 ${isSel ? "text-[#2a2414]" : "text-[#D4BE98]"}`} />
+                        ) : (
+                          <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${isSel ? "text-[#2a2414]" : "text-[#D4BE98]"}`} />
+                        )}
                       </button>
                     );
                   })}
@@ -1405,7 +1442,7 @@ export default function ShreeTowerReelStage({
               </button>
             </div>
           </aside>
-        ) : viewMode === "exterior" && exteriorRenderMode === "orbit3d" ? (
+        ) : viewMode === "exterior" ? (
           <div className="hidden lg:block" />
         ) : (
           <div className="pointer-events-none hidden lg:block max-w-md space-y-1 px-4 py-2.5 rounded-xl bg-[#111214]/95 backdrop-blur-xl border-[1px] border-white/20 shadow-xl">
@@ -1416,7 +1453,7 @@ export default function ShreeTowerReelStage({
               Shree Tower (2 Towers, 92 Units)
             </h2>
             <p className="text-xs text-[rgba(245,241,234,0.92)]">
-              Block A (56 Flats) &amp; Block B (36 Flats), 6 Floors + Stilt Parking, {siteData.brand.rera_registration}
+              Block A (56 Flats) &amp; Block B (36 Flats), 6 Floors + Stilt Parking, {reraRegistration}
             </p>
           </div>
         )}
@@ -1494,7 +1531,7 @@ export default function ShreeTowerReelStage({
             role="dialog"
             aria-modal="true"
             aria-label={refPhotoModal.title}
-            className="fixed inset-0 z-[110] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
+            className="fixed inset-0 z-[150] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
             onClick={() => setRefPhotoModal(null)}
           >
             <div
@@ -1515,6 +1552,8 @@ export default function ShreeTowerReelStage({
                 <img
                   src={refPhotoModal.src}
                   alt={refPhotoModal.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-[100%] h-[100%] object-contain"
                 />
               </div>

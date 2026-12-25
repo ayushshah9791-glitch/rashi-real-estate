@@ -3,6 +3,7 @@
 import React from "react";
 import { usePathname } from "next/navigation";
 import { siteData } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import { MessageCircle } from "lucide-react";
 
 interface FloatingWidgetsProps {
@@ -11,17 +12,19 @@ interface FloatingWidgetsProps {
 
 export default function FloatingWidgets(_props: FloatingWidgetsProps) {
   const pathname = usePathname();
-  const { social_links } = siteData.brand;
+  const ctx = useSiteData();
+  const whatsappUrl = ctx?.cms.brand.whatsapp || siteData.brand.social_links.whatsapp;
+  const showFab = ctx?.cms.featureVisibility?.showWhatsAppFab ?? true;
 
-  // Hide global WhatsApp widget on /shree-tower full-viewport 3D explorer to prevent mobile HUD overlap
-  if (pathname?.startsWith("/shree-tower")) {
+  // Hide global WhatsApp widget on /shree-tower full-viewport 3D explorer or when disabled in Superadmin
+  if (!showFab || pathname?.startsWith("/shree-tower")) {
     return null;
   }
 
   return (
     <div className="fixed bottom-4 right-4 z-40">
       <a
-        href={social_links.whatsapp}
+        href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp with Rashi Real Estate"

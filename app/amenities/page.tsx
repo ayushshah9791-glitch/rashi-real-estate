@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { siteData, getAssetUrl } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
 import ScheduleVisitModal from "@/components/ScheduleVisitModal";
@@ -20,9 +21,19 @@ import {
 } from "lucide-react";
 
 export default function AmenitiesPage() {
+  const ctx = useSiteData();
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const { projects, brand } = siteData;
   const { shree_tower } = projects;
+  const reraReg = ctx?.cms.brand.rera_registration || brand.rera_registration;
+  const indoorAmenities =
+    ctx?.cms.shree_tower?.amenities_indoor?.length
+      ? ctx.cms.shree_tower.amenities_indoor
+      : shree_tower.amenities.indoor;
+  const societyAmenities =
+    ctx?.cms.shree_tower?.amenities_society?.length
+      ? ctx.cms.shree_tower.amenities_society
+      : shree_tower.amenities.society;
   const specsList = Object.entries(shree_tower.specifications);
 
   const campusHighlights = [
@@ -55,10 +66,10 @@ export default function AmenitiesPage() {
   return (
     <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-24">
       <SubPageMotionHeader
-        eyebrow={`${brand.rera_registration} · Shree Tower Campus`}
+        eyebrow={`${reraReg} · Shree Tower Campus`}
         title="Amenities & Structural Specs"
         subtitle="Designed for multi-generational Guwahati families with seismic-safe RCC engineering, twin lift lobbies, rooftop gardens, and sacred courtyard spaces."
-        backHref="/shree-tower"
+        backHref="/"
       >
         <div className="flex flex-wrap gap-3">
           <Link href="/shree-tower" className="btn-bronze-rect text-[0.75rem]">
@@ -149,7 +160,7 @@ export default function AmenitiesPage() {
               </div>
 
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-                {shree_tower.amenities.indoor.map((item) => (
+                {indoorAmenities.map((item) => (
                   <li
                     key={item}
                     className="flex items-start gap-2.5 text-[0.875rem] text-[#F6F3EC]/85 p-3 rounded-[14px] bg-white/[0.04] border-[1px] border-white/10"
@@ -179,7 +190,7 @@ export default function AmenitiesPage() {
               </div>
 
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-                {shree_tower.amenities.society.map((item) => (
+                {societyAmenities.map((item) => (
                   <li
                     key={item}
                     className="flex items-start gap-2.5 text-[0.875rem] text-[#484B52] p-3 rounded-[14px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10"

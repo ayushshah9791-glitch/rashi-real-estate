@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SHREE_TOWER_UNITS } from "@/lib/shreeTower3DData";
+import { queryIndexedUnits } from "@/lib/shreeTower3DData";
 import {
   checkRateLimit,
   getClientIp,
+  getOrCreateTraceparent,
   logStructured,
   recordApiLatency,
   withServerCache,
@@ -13,6 +14,7 @@ export async function GET(req: NextRequest) {
   const start = performance.now();
   const route = "/api/units";
   const ip = getClientIp(req);
+  const traceparent = getOrCreateTraceparent(req);
 
   const rl = checkRateLimit(`${route}:${ip}`, 60, 60_000);
   if (!rl.allowed) {
@@ -35,21 +37,20 @@ export async function GET(req: NextRequest) {
     const sp = req.nextUrl.searchParams;
     const blockParam = sp.get("block")?.trim() || "";
     const bhkParam = sp.get("bhk")?.trim() || "";
+    const sortParam = sp.get("sort")?.trim();
+    const sort = sortParam === "sbua-desc" || sortParam === "sbua-asc" ? sortParam : "default";
     const q = (sp.get("q") || "").trim().toLowerCase().slice(0, 80);
     const page = Math.max(1, Number.parseInt(sp.get("page") || "1", 10) || 1);
     const limit = Math.min(20, Math.max(1, Number.parseInt(sp.get("limit") || "6", 10) || 6));
 
-    const cacheKey = `units:v1:${blockParam}:${bhkParam}:${q}:${page}:${limit}`;
+    const cacheKey = `units:v2:${blockParam}:${bhkParam}:${sort}:${q}:${page}:${limit}`;
     const { value, cached, backend } = await withTimeout(
       withServerCache(cacheKey, 60_000, () => {
-        const filtered = SHREE_TOWER_UNITS.filter((u) => {
-          if (blockParam && u.block !== blockParam) return false;
-          if (bhkParam && u.bhk !== bhkParam) return false;
-          if (q) {
-            const hay = `${u.id} ${u.block} ${u.bhk} ${u.facing} ${u.tag} ${u.description}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
+        const filtered = queryIndexedUnits({
+          block: blockParam,
+          bhk: bhkParam,
+          q,
+          sort,
         });
 
         const total = filtered.length;
@@ -92,6 +93,7 @@ export async function GET(req: NextRequest) {
           "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
           "X-RateLimit-Limit": String(rl.limit),
           "X-RateLimit-Remaining": String(rl.remaining),
+          traceparent,
         },
       }
     );

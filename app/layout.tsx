@@ -11,83 +11,105 @@ import "@fontsource/jetbrains-mono/latin-600.css";
 import "./globals.css";
 import ClientLayoutWrapper from "@/components/ClientLayoutWrapper";
 import { siteData } from "@/lib/data";
+import { getCmsData } from "@/lib/cms";
+import { getCanonicalSiteOrigin } from "@/lib/site-origin";
 
-const SITE_ORIGIN =
-  process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : process.env.NEXT_PUBLIC_SITE_URL || "https://rashi-real-estate.vercel.app";
+const SITE_ORIGIN = getCanonicalSiteOrigin();
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_ORIGIN),
-  alternates: {
-    canonical: "/",
-  },
-  keywords: [
-    "Rashi Real Estate",
-    "Shree Tower Guwahati",
-    "Flats in Odalbakra Guwahati",
-    "2 BHK Apartment Guwahati",
-    "3 BHK Apartment Odalbakra",
-    "Assam RERA Approved Flats",
-    "RERAA KM 183 OF 2023-2024",
-    "Lokhra Road Real Estate",
-  ],
-  title: {
-    default: `${siteData.brand.company_name} | Shree Tower Residences, Guwahati`,
-    template: `%s | ${siteData.brand.company_name}`,
-  },
-  description: `RERA Approved 2 & 3 BHK luxury residences across Block A & B at Shree Tower, Odalbakra, Guwahati (5 km from Dispur). Interactive 3D walkthroughs & floor plans.`,
-  icons: {
-    icon: "/assets/branding/favicon.png",
-    shortcut: "/assets/branding/favicon.png",
-    apple: "/assets/branding/favicon.png",
-  },
-  openGraph: {
-    title: `${siteData.brand.company_name} — Shree Tower, Odalbakra, Guwahati`,
-    description: `RERA Approved 2 & 3 BHK residences (RERAA KM 183 OF 2023-2024), just 5 km from Dispur. Explore interactive 3D floor plans, room views, and book your site visit.`,
-    url: SITE_ORIGIN,
-    siteName: siteData.brand.company_name,
-    images: [
-      {
-        url: `${SITE_ORIGIN}/assets/og-shree-tower.jpg`,
-        secureUrl: `${SITE_ORIGIN}/assets/og-shree-tower.jpg`,
-        width: 1200,
-        height: 630,
-        type: "image/jpeg",
-        alt: "Shree Tower Twin Residences by Rashi Real Estate, Odalbakra, Guwahati",
-      },
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+function toAbsoluteUrl(urlOrPath: string): string {
+  if (!urlOrPath) return `${SITE_ORIGIN}/assets/og-shree-tower.jpg`;
+  if (/^https?:\/\//i.test(urlOrPath)) return urlOrPath;
+  return `${SITE_ORIGIN}${urlOrPath.startsWith("/") ? "" : "/"}${urlOrPath}`;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getCmsData();
+  const faviconUrl = cms.brand.favicon_url || "/assets/branding/favicon.png";
+  const bannerUrl = toAbsoluteUrl(cms.brand.share_banner_url || "/assets/og-shree-tower.jpg");
+  const title = cms.seo.meta_title || `${cms.brand.company_name} | Shree Tower Residences, Guwahati`;
+  const description =
+    cms.seo.meta_description ||
+    "RERA Approved 2 & 3 BHK luxury residences across Block A & B at Shree Tower, Odalbakra, Guwahati (5 km from Dispur).";
+
+  return {
+    metadataBase: new URL(SITE_ORIGIN),
+    alternates: {
+      canonical: "/",
+    },
+    keywords: [
+      "Rashi Real Estate",
+      "Shree Tower Guwahati",
+      "Flats in Odalbakra Guwahati",
+      "2 BHK Apartment Guwahati",
+      "3 BHK Apartment Odalbakra",
+      "Assam RERA Approved Flats",
+      cms.brand.rera_registration,
+      "Lokhra Road Real Estate",
     ],
-    locale: "en_IN",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${siteData.brand.company_name} — Shree Tower, Guwahati`,
-    description: `RERA Approved 2 & 3 BHK apartments in Odalbakra (5 km from Dispur) with live 3D floor plans & walkthroughs.`,
-    images: [`${SITE_ORIGIN}/assets/og-shree-tower.jpg`],
-  },
-};
+    title: {
+      default: title,
+      template: `%s | ${cms.brand.company_name}`,
+    },
+    description,
+    icons: {
+      icon: faviconUrl,
+      shortcut: faviconUrl,
+      apple: faviconUrl,
+    },
+    openGraph: {
+      title: `${cms.brand.company_name} — Shree Tower, Odalbakra, Guwahati`,
+      description,
+      url: SITE_ORIGIN,
+      siteName: cms.brand.company_name,
+      images: [
+        {
+          url: bannerUrl,
+          secureUrl: bannerUrl,
+          width: 1200,
+          height: 630,
+          alt: `${cms.brand.company_name} — Shree Tower Twin Residences, Guwahati`,
+        },
+      ],
+      locale: "en_IN",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${cms.brand.company_name} — Shree Tower, Guwahati`,
+      description,
+      images: [bannerUrl],
+    },
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const { brand, projects } = siteData;
+  const cms = await getCmsData();
   const orgJsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "RealEstateAgent",
-        "@id": "https://rashirealestate.com/#organization",
-        name: brand.company_name,
-        url: "https://rashirealestate.com",
-        logo: "https://rashirealestate.com/assets/branding/logo.png",
-        telephone: `+91-${brand.contact.phone_primary}`,
-        email: brand.contact.email,
+        "@id": `${SITE_ORIGIN}/#organization`,
+        name: cms.brand.company_name,
+        url: SITE_ORIGIN,
+        logo: `${SITE_ORIGIN}/assets/branding/logo.png`,
+        telephone: `+91-${cms.brand.phone_primary}`,
+        email: cms.brand.email,
         address: {
           "@type": "PostalAddress",
-          streetAddress: `${brand.contact.address.building}, ${brand.contact.address.street}`,
+          streetAddress: cms.brand.office_address,
           addressLocality: "Guwahati",
           addressRegion: "Assam",
           postalCode: brand.contact.address.pincode,
@@ -98,8 +120,8 @@ export default function RootLayout({
       {
         "@type": "ApartmentComplex",
         name: projects.shree_tower.name,
-        description: projects.shree_tower.overview,
-        url: "https://rashirealestate.com/shree-tower",
+        description: cms.shree_tower.overview,
+        url: `${SITE_ORIGIN}/shree-tower`,
         address: {
           "@type": "PostalAddress",
           streetAddress: `${projects.shree_tower.location.area}, ${projects.shree_tower.location.landmark}`,
@@ -114,22 +136,29 @@ export default function RootLayout({
           longitude: 91.7528,
         },
       },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_ORIGIN },
+          { "@type": "ListItem", position: 2, name: "Shree Tower", item: `${SITE_ORIGIN}/shree-tower` },
+          { "@type": "ListItem", position: 3, name: "Privacy Rights", item: `${SITE_ORIGIN}/privacy-rights` },
+        ],
+      },
     ],
   };
 
   return (
     <html lang="en" data-astryx-theme="neutral" data-theme="light">
       <head>
-        <link rel="icon" href="/assets/branding/favicon.png" sizes="any" />
         <link rel="preload" as="image" href="/assets/branding/logo.png" />
         <link rel="preload" as="image" href="/assets/reel/shree-tower-sides-day.webp" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(orgJsonLd) }}
         />
       </head>
       <body className="bg-[#FBFBFD] text-[#1D1D1F] font-sans min-h-screen antialiased selection:bg-[#D4BE98] selection:text-[#0B0B0D]">
-        <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
+        <ClientLayoutWrapper initialCms={cms}>{children}</ClientLayoutWrapper>
       </body>
     </html>
   );

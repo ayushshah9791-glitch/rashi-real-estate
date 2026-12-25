@@ -5,16 +5,31 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { siteData, getAssetUrl } from "@/lib/data";
-import { Phone, ArrowUpRight } from "lucide-react";
+import { useSiteData } from "@/components/SiteDataProvider";
+import { Phone, ArrowUpRight, ChevronDown } from "lucide-react";
 
 interface NavbarProps {
   onOpenScheduleModal?: () => void;
 }
 
+function warmPrefetchShreeTower3D() {
+  if (typeof window === "undefined") return;
+  const w = window as unknown as { __shree3DWarmed?: boolean };
+  if (w.__shree3DWarmed) return;
+  w.__shree3DWarmed = true;
+  fetch("/models/shree-tower-exterior-v3.glb?v=20261229", { priority: "low" } as RequestInit).catch(() => {});
+  fetch("/walkthrough/house.json", { priority: "low" } as RequestInit).catch(() => {});
+}
+
 export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
+  const ctx = useSiteData();
+  const companyName = ctx?.cms.brand.company_name || siteData.brand.company_name;
+  const phonePrimary = ctx?.cms.brand.phone_primary || siteData.brand.contact.phone_primary;
+  const vis = ctx?.cms.featureVisibility;
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const isSolidAlabaster = isScrolled;
 
@@ -41,17 +56,28 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
     };
   }, [mobileMenuOpen]);
 
-  // Complete dedicated multi-page site navigation (no hash-scroll shortcuts)
+  // Complete dedicated multi-page site navigation respecting Superadmin visibility toggles
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Shree Tower", href: "/shree-tower" },
     { name: "Projects", href: "/projects" },
     { name: "Amenities", href: "/amenities" },
-    { name: "Gallery", href: "/gallery" },
+    ...(vis?.showGallery360 !== false ? [{ name: "Gallery", href: "/gallery" }] : []),
+    ...(vis?.showEmiCalculator !== false ? [{ name: "EMI Calculator", href: "/emi-calculator" }] : []),
+    ...(vis?.showReraLedger !== false ? [{ name: "RERA", href: "/rera-disclaimer" }] : []),
     { name: "About", href: "/about" },
-    { name: "FAQs", href: "/faqs" },
-    { name: "Blog", href: "/blog" },
     { name: "Contact", href: "/contact" },
+  ];
+
+  const moreLinks = [
+    ...(vis?.showBlogJournal !== false ? [{ name: "Real Estate Journal", href: "/blog" }] : []),
+    { name: "Leadership & Reviews", href: "/team" },
+    { name: "Buyer FAQs", href: "/faqs" },
+    { name: "Schedule Site Visit", href: "/schedule-site-visit" },
+    { name: "DPDP Privacy Rights", href: "/privacy-rights" },
+    { name: "Cookie Notice", href: "/cookies" },
+    { name: "Privacy Policy", href: "/privacy-policy" },
+    { name: "Terms & Conditions", href: "/terms-and-conditions" },
   ];
 
   const allDrawerLinks = [
@@ -59,22 +85,25 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
     { name: "Shree Tower 3D Explorer", href: "/shree-tower" },
     { name: "Projects Overview", href: "/projects" },
     { name: "Amenities & Engineering", href: "/amenities" },
-    { name: "Visual Gallery & 360°", href: "/gallery" },
+    ...(vis?.showGallery360 !== false ? [{ name: "Visual Gallery & 360°", href: "/gallery" }] : []),
+    ...(vis?.showEmiCalculator !== false ? [{ name: "Home Loan EMI Calculator", href: "/emi-calculator" }] : []),
+    ...(vis?.showReraLedger !== false ? [{ name: "RERA & Disclaimer", href: "/rera-disclaimer" }] : []),
     { name: "About Rashi Real Estate", href: "/about" },
     { name: "Leadership & Reviews", href: "/team" },
     { name: "Buyer FAQs", href: "/faqs" },
-    { name: "Real Estate Journal", href: "/blog" },
+    ...(vis?.showBlogJournal !== false ? [{ name: "Real Estate Journal", href: "/blog" }] : []),
     { name: "Schedule Site Visit", href: "/schedule-site-visit" },
     { name: "Contact Desk", href: "/contact" },
+    { name: "DPDP Privacy Rights", href: "/privacy-rights" },
+    { name: "Cookie Notice", href: "/cookies" },
     { name: "Privacy Policy", href: "/privacy-policy" },
     { name: "Terms & Conditions", href: "/terms-and-conditions" },
-    { name: "RERA & Disclaimer", href: "/rera-disclaimer" },
   ];
 
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-[96] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed top-0 left-0 right-0 z-[126] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isSolidAlabaster
             ? "bg-[#FBFBFD]/95 lg:bg-[#FBFBFD]/90 lg:backdrop-blur-2xl lg:backdrop-saturate-[180%] border-b-[1px] border-[#1D1D1F]/[0.08] py-2 sm:py-2.5 shadow-[0_6px_28px_rgba(0,0,0,0.06)]"
             : "bg-[#0B0B0D]/95 lg:bg-[#0B0B0D]/80 lg:backdrop-blur-2xl lg:backdrop-saturate-[180%] border-b-[1px] border-white/[0.1] py-2.5 sm:py-3.5 shadow-[0_8px_28px_rgba(0,0,0,0.3)]"
@@ -88,13 +117,12 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
                 isSolidAlabaster ? "border-[#111214]/15" : "border-white/30"
               }`}
             >
-              <Image
-                src={getAssetUrl(siteData.brand.logo)}
-                alt={siteData.brand.company_name}
+              <img
+                src={ctx?.cms.brand.logo_url || getAssetUrl(siteData.brand.logo)}
+                alt={ctx?.cms.imageAlts.brand_logo || companyName}
                 width={32}
                 height={32}
-                className="object-contain"
-                priority
+                className="w-8 h-8 object-contain"
               />
             </div>
             <div className="flex flex-col leading-none">
@@ -130,7 +158,10 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`group relative py-1 text-[0.75rem] font-mono uppercase tracking-[0.11em] transition-colors whitespace-nowrap ${
+                  onMouseEnter={() => {
+                    if (link.href === "/shree-tower") warmPrefetchShreeTower3D();
+                  }}
+                  className={`group relative py-1 text-[0.75rem] font-mono uppercase tracking-[0.11em] transition-colors whitespace-nowrap active:scale-[0.98] ${
                     isSolidAlabaster
                       ? isActive
                         ? "text-[#111214] font-semibold"
@@ -153,38 +184,84 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
                 </Link>
               );
             })}
+
+            {/* Desktop More Dropdown (Hover-Activated & Zero Pointer Gap) */}
+            <div
+              className="relative"
+              onMouseEnter={() => setMoreOpen(true)}
+              onMouseLeave={() => setMoreOpen(false)}
+            >
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                className={`inline-flex items-center gap-1 py-1.5 text-[0.75rem] font-mono uppercase tracking-[0.11em] transition-colors cursor-pointer ${
+                  isSolidAlabaster
+                    ? "text-[#484B52] hover:text-[#111214]"
+                    : "text-[#F6F3EC]/95 hover:text-[#E5D2AA]"
+                }`}
+              >
+                <span>More</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
+              </button>
+              {moreOpen && (
+                <div className="absolute right-0 top-full pt-2 w-56 z-[130]">
+                  <div
+                    role="menu"
+                    className="rounded-[18px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/12 shadow-[0_18px_42px_rgba(17,18,20,0.16)] p-2"
+                  >
+                    {moreLinks.map((m) => (
+                      <Link
+                        key={m.href}
+                        href={m.href}
+                        prefetch={false}
+                        role="menuitem"
+                        onClick={() => setMoreOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-[10px] text-[0.75rem] font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors"
+                      >
+                        <span>{m.name}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 text-[#8D7147]" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </nav>
 
           {/* Right: Phone (2xl+) + CTA Pill + 3-Line Mobile Hamburger */}
           <div className="flex items-center gap-3 shrink-0">
             <a
-              href={`tel:+91${siteData.brand.contact.phone_primary}`}
+              href={`tel:+91${phonePrimary}`}
               className={`hidden 2xl:inline-flex items-center gap-1.5 text-[0.75rem] font-mono tracking-[0.06em] transition-colors whitespace-nowrap ${
                 isSolidAlabaster
                   ? "text-[#484B52] hover:text-[#111214]"
                   : "text-[#F6F3EC]/95 hover:text-[#E5D2AA]"
               }`}
-              aria-label={`Call +91 ${siteData.brand.contact.phone_primary}`}
+              aria-label={`Call +91 ${phonePrimary}`}
             >
               <Phone
                 className={`w-3.5 h-3.5 ${
                   isSolidAlabaster ? "text-[#6E542B]" : "text-[#E5D2AA]"
                 }`}
               />
-              <span>+91 {siteData.brand.contact.phone_primary}</span>
+              <span className="tabular-nums">+91 {phonePrimary}</span>
             </a>
 
-            <button
-              type="button"
-              onClick={onOpenScheduleModal}
-              className={`hidden sm:inline-flex text-[0.625rem] xl:text-[0.6875rem] whitespace-nowrap cursor-pointer ${
-                isSolidAlabaster
-                  ? "btn-emerald-rect"
-                  : "rounded-full bg-[#FFFFFF] text-[#111214] hover:bg-[#F3EFE6] px-[1.35em] py-[0.62em] font-medium uppercase tracking-[0.12em] transition-all duration-300 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)]"
-              }`}
-            >
-              <span>Schedule Visit</span>
-            </button>
+            {vis?.showScheduleVisitCta !== false && (
+              <button
+                type="button"
+                onClick={onOpenScheduleModal}
+                className={`hidden sm:inline-flex text-[0.625rem] xl:text-[0.6875rem] whitespace-nowrap cursor-pointer ${
+                  isSolidAlabaster
+                    ? "btn-emerald-rect"
+                    : "rounded-full bg-[#FFFFFF] text-[#111214] hover:bg-[#F3EFE6] px-[1.35em] py-[0.62em] font-medium uppercase tracking-[0.12em] transition-all duration-300 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)]"
+                }`}
+              >
+                <span>Schedule Visit</span>
+              </button>
+            )}
 
             {/* Mobile 3-Line Hamburger Toggle (shows below lg) */}
             <button
@@ -228,7 +305,7 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Site Directory"
-          className="fixed inset-0 z-[95] bg-[#0B0B0D] pt-20 px-6 pb-8 flex flex-col justify-between lg:hidden border-t-[1px] border-white/10 overflow-y-auto h-[100svh]"
+          className="fixed inset-0 z-[125] bg-[#0B0B0D] pt-20 px-6 pb-8 flex flex-col justify-between lg:hidden border-t-[1px] border-white/10 overflow-y-auto h-[100svh]"
         >
           <div className="space-y-0.5 max-w-md w-[100%] mx-auto">
             <div className="mb-3 pb-2 border-b-[1px] border-white/10">
@@ -242,6 +319,7 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
                 <Link
                   key={link.name}
                   href={link.href}
+                  prefetch={false}
                   onClick={() => setMobileMenuOpen(false)}
                   style={{ animationDelay: `${Math.min(360, idx * 35)}ms` }}
                   className={`mobile-nav-stagger flex items-center justify-between py-2.5 border-b-[1px] border-[#F7F5F0]/10 font-serif text-[1.375rem] transition-colors ${
@@ -257,11 +335,11 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
 
           <div className="space-y-3 pt-5 border-t-[1px] border-[#F7F5F0]/15 max-w-md w-[100%] mx-auto">
             <a
-              href={`tel:+91${siteData.brand.contact.phone_primary}`}
+              href={`tel:+91${phonePrimary}`}
               className="w-[100%] btn-hairline-rect text-[0.75rem]"
             >
               <Phone className="w-4 h-4 text-[#D4B483]" />
-              <span>+91 {siteData.brand.contact.phone_primary}</span>
+              <span>+91 {phonePrimary}</span>
             </a>
             <button
               type="button"

@@ -13,6 +13,7 @@ import {
 import {
   ArrowRight,
   BrickWall,
+  CheckCircle2,
   Compass,
   MapPin,
   ShieldCheck,
@@ -272,6 +273,8 @@ export default function ShreeTowerScrollShowcase({
           <img
             src={activeSpace.image}
             alt={activeSpace.alt}
+            loading="lazy"
+            decoding="async"
             className="w-[100%] h-[100%] object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#111214]/80 via-transparent to-transparent" />
@@ -286,7 +289,7 @@ export default function ShreeTowerScrollShowcase({
         <ul className="space-y-1.5 pt-1">
           {activeSpace.points.map((pt) => (
             <li key={pt} className="flex items-center gap-2 text-[0.8125rem] text-[#F6F3EC]/85">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D4BE98] shrink-0" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#D4BE98] shrink-0" />
               <span>{pt}</span>
             </li>
           ))}
@@ -366,7 +369,7 @@ export default function ShreeTowerScrollShowcase({
                   key={pt}
                   className="flex items-center gap-2.5 text-[0.875rem] text-[#F6F3EC]/80"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#D4BE98] shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#D4BE98] shrink-0" />
                   <span>{pt}</span>
                 </li>
               ))}

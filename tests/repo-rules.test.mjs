@@ -51,7 +51,6 @@ export function findInvalidTailwindOpacityTokens(source, filename) {
 test("Exterior lighting components use real cutout overlays with zero synthetic glow blobs", () => {
   const targets = [
     "components/TowerHeroInteractive.tsx",
-    "components/BuildingFloorCanvasHover.tsx",
   ];
   for (const rel of targets) {
     const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -61,6 +60,15 @@ test("Exterior lighting components use real cutout overlays with zero synthetic 
       `${rel} must import EXTERIOR_LIGHTING_ASSETS from lib/exteriorLighting.ts`
     );
   }
+  assert.ok(
+    !fs.existsSync(path.join(ROOT, "components/BuildingFloorCanvasHover.tsx")),
+    "Picture-based floor selector BuildingFloorCanvasHover.tsx must remain removed"
+  );
+  const stageSrc = fs.readFileSync(path.join(ROOT, "components/ShreeTowerReelStage.tsx"), "utf8");
+  assert.ok(
+    !stageSrc.includes("BuildingFloorCanvasHover"),
+    "ShreeTowerReelStage.tsx must keep only the 3D Tower floor selector"
+  );
 });
 
 test("Real light cutout WebP assets referenced by EXTERIOR_LIGHTING_ASSETS exist on disk", () => {
@@ -218,4 +226,304 @@ test("All 6 floors of both Block A & Block B illuminate uniformly (>=78% of brig
 
   // Proof against past missing-window night cutout (where Block A F02 was < 70% of F05)
   assert.ok(checkFloorUniformityRatios([8703, 8662, 6913, 8392, 6020, 8589]).length > 0);
+});
+
+test("3D Walkthrough preserves upright horizon (camera.rotation.z = 0, fov <= 60) and botanical leaf PBR maps exist", () => {
+  const src = fs.readFileSync(path.join(ROOT, "components/ShreeTowerUnified3D.tsx"), "utf8");
+  assert.ok(
+    src.includes("camera.rotation.z = 0"),
+    "ShreeTowerUnified3D walk loop must explicitly lock camera.rotation.z = 0 to avoid viewpoint tilt"
+  );
+  assert.ok(
+    src.includes("camera.fov = 58"),
+    "ShreeTowerUnified3D walk loop must use calibrated architectural interior fov = 58"
+  );
+  assert.ok(
+    src.includes("alphaTest = 0.42") && src.includes("PalmFrondAlpha"),
+    "ShreeTowerUnified3D must configure alphaTest=0.42 and DoubleSide for foliage alpha-cutouts"
+  );
+
+  for (const rel of [
+    "public/textures/pbr/tree_bark/diff.webp",
+    "public/textures/pbr/palm_frond/diff.webp",
+    "public/textures/pbr/foliage_leaf/diff.webp",
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing real tree PBR asset: ${rel}`);
+  }
+});
+
+test("Superadmin portal, admin subdomain middleware, SEO/AEO routes, and DPDP compliance files exist", () => {
+  for (const rel of [
+    "middleware.ts",
+    "lib/superadmin-url.ts",
+    "lib/edge-session.ts",
+    "lib/cms.ts",
+    "app/superadmin/page.tsx",
+    "app/superadmin/portal/page.tsx",
+    "app/api/auth/captcha/route.ts",
+    "app/api/superadmin/auth/login/route.ts",
+    "app/api/superadmin/cms/route.ts",
+    "app/api/privacy-rights/route.ts",
+    "app/api/health/live/route.ts",
+    "app/privacy-rights/page.tsx",
+    "app/cookies/page.tsx",
+    "app/llms.txt/route.ts",
+    "app/llms-full.txt/route.ts",
+    "app/agent-permissions.json/route.ts",
+    "app/manifest.ts",
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing required route/module: ${rel}`);
+  }
+});
+
+test("Image alt compliance: zero empty alt=\"\" strings in app/ and components/", () => {
+  const files = [...listTsxFiles("app"), ...listTsxFiles("components")];
+  const bad = [];
+  for (const rel of files) {
+    const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    if (/alt\s*=\s*""/.test(src)) {
+      bad.push(`${rel}: empty alt="" found`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+export function findCmsPropagationViolations({ layoutSrc, cmsSrc, cmsRouteSrc, portalSrc }) {
+  const issues = [];
+  if (!/export\s+const\s+dynamic\s*=\s*["']force-dynamic["']/.test(layoutSrc)) {
+    issues.push("app/layout.tsx must export dynamic = 'force-dynamic' so published CMS edits never freeze at build time.");
+  }
+  if (!/export\s+const\s+revalidate\s*=\s*0\b/.test(layoutSrc)) {
+    issues.push("app/layout.tsx must export revalidate = 0.");
+  }
+  if (!/revalidatePath\s*\(\s*["']\/["']\s*,\s*["']layout["']\s*\)/.test(cmsRouteSrc)) {
+    issues.push("app/api/superadmin/cms/route.ts must call revalidatePath('/', 'layout') on save, rollback, and reset.");
+  }
+  if (/withServerCache\s*\(\s*["']cms:/.test(cmsSrc) || !/getLocalCacheEntry/.test(cmsSrc)) {
+    issues.push("lib/cms.ts must use synchronous L1 cache (getLocalCacheEntry/setLocalCacheEntry), never 30s withServerCache Redis double-caching.");
+  }
+  if (!/didInitRef/.test(portalSrc) || /\},\s*\[\s*loadStudioData\s*,\s*siteCtx\s*\]/.test(portalSrc)) {
+    issues.push("app/superadmin/portal/page.tsx must guard initial hydration with didInitRef and never depend on siteCtx in loadStudioData.");
+  }
+  if (/setInterval\s*\([^)]*\/api\/superadmin\/cms/.test(portalSrc)) {
+    issues.push("app/superadmin/portal/page.tsx must never poll /api/superadmin/cms inside setInterval.");
+  }
+  return issues;
+}
+
+test("CMS live propagation, single-mount Studio hydration, and zero continuous polling invariants hold", () => {
+  const layoutSrc = fs.readFileSync(path.join(ROOT, "app/layout.tsx"), "utf8");
+  const cmsSrc = fs.readFileSync(path.join(ROOT, "lib/cms.ts"), "utf8");
+  const cmsRouteSrc = fs.readFileSync(path.join(ROOT, "app/api/superadmin/cms/route.ts"), "utf8");
+  const portalSrc = fs.readFileSync(path.join(ROOT, "app/superadmin/portal/page.tsx"), "utf8");
+
+  assert.deepEqual(
+    findCmsPropagationViolations({ layoutSrc, cmsSrc, cmsRouteSrc, portalSrc }),
+    []
+  );
+
+  // Guardrail failure proofs on exact past regression bugs
+  const frozenStaticLayout = `export default async function RootLayout() { return null; }`;
+  const doubleCachedCms = `return withServerCache("cms:state:v1", 30_000, async () => readRedisKey(REDIS_CMS_KEY));`;
+  const unguardedRevalidatingPortal = `useEffect(() => { setInterval(() => fetch('/api/superadmin/cms'), 2000); }, [loadStudioData, siteCtx]);`;
+  const staleRoute = `export async function PATCH() { return NextResponse.json({ ok: true }); }`;
+
+  const pastFailures = findCmsPropagationViolations({
+    layoutSrc: frozenStaticLayout,
+    cmsSrc: doubleCachedCms,
+    cmsRouteSrc: staleRoute,
+    portalSrc: unguardedRevalidatingPortal,
+  });
+  assert.ok(
+    pastFailures.length >= 5,
+    `Expected >=5 violations on historical CMS regression snippet, got ${pastFailures.length}`
+  );
+});
+
+test("Public interactive UI components consume useSiteData CMS overrides", () => {
+  const requiredCmsConsumers = [
+    "components/TowerHeroInteractive.tsx",
+    "components/FloorUnitChoiceExplorer.tsx",
+    "components/FloatingWidgets.tsx",
+    "components/Navbar.tsx",
+    "components/ScheduleVisitModal.tsx",
+    "components/ConnectivitySection.tsx",
+    "components/AboutSection.tsx",
+  ];
+  for (const rel of requiredCmsConsumers) {
+    const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    assert.ok(
+      src.includes("useSiteData"),
+      `${rel} must consume useSiteData() so published Admin Studio edits take effect immediately`
+    );
+  }
+});
+
+export function findDecorativeDotSlop(source, filename) {
+  const issues = [];
+  if (/(?:w-(?:1\.5|2|2\.5)\s+h-(?:1\.5|2|2\.5)\s+rounded-full|rounded-full[^"]*animate-ping|animate-ping[^"]*rounded-full)/.test(source)) {
+    issues.push(
+      `${filename}: decorative status dot or pulsing dot detected. Use an explanatory lucide-react icon (CheckCircle2, Compass, Sofa, etc.) instead.`
+    );
+  }
+  return issues;
+}
+
+test("Public pages and components contain zero decorative colored dots or pulsing bullet dots", () => {
+  const files = [...listTsxFiles("app"), ...listTsxFiles("components")].filter(
+    (rel) => !rel.includes("admin") && !rel.includes("ArchitecturalSkeleton")
+  );
+  const violations = [];
+  for (const rel of files) {
+    const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    violations.push(...findDecorativeDotSlop(src, rel));
+  }
+  assert.deepEqual(violations, []);
+
+  // Guardrail proof on past AI-slop dot snippets
+  const pastRoomDot = `<span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: rm.color }} />`;
+  const pastPingDot = `<span className="w-2 h-2 rounded-full bg-[#D4B483] animate-ping" />`;
+  assert.equal(findDecorativeDotSlop(pastRoomDot, "PastFloorExplorer.tsx").length, 1);
+  assert.equal(findDecorativeDotSlop(pastPingDot, "PastReelStage.tsx").length, 1);
+});
+
+test("CRM automations APIs, EMI/RERA CMS bindings, hover Navbar More menu, bot-only sitemaps, and HD board photos hold", () => {
+  for (const rel of [
+    "components/admin/StudioPagesAndConfigPanel.tsx",
+    "components/admin/StudioCrmAutomationsPanel.tsx",
+    "lib/server/automations.ts",
+    "app/api/superadmin/automations/route.ts",
+    "app/api/webhooks/n8n/route.ts",
+    "docs/n8n/PROD-WA-LeadIntake-QualifyAndLog-v1.0.json",
+    "docs/RASHI_AUTOMATION_SETUP_GUIDE.md",
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing module: ${rel}`);
+  }
+
+  const preloaderSrc = fs.readFileSync(path.join(ROOT, "components/ui/ArchitecturalPreloader.tsx"), "utf8");
+  assert.ok(
+    preloaderSrc.includes("scale: 1.16") && preloaderSrc.includes("0.77, 0, 0.175, 1"),
+    "ArchitecturalPreloader must implement fast zoom-out curtain reveal curve [0.77, 0, 0.175, 1]"
+  );
+
+  const floorDataSrc = fs.readFileSync(path.join(ROOT, "lib/shreeTower3DData.ts"), "utf8");
+  assert.ok(
+    !floorDataSrc.includes('"arrival"'),
+    "Ground level must not be exposed as a clickable parking/arrival floor band"
+  );
+
+  assert.ok(
+    !fs.existsSync(path.join(ROOT, "components/ProceduralImg2ThreeStudio.tsx")),
+    "ProceduralImg2ThreeStudio.tsx must remain removed from public & Admin UI"
+  );
+  assert.ok(
+    !fs.existsSync(path.join(ROOT, "app/sitemap/page.tsx")),
+    "Human public app/sitemap/page.tsx must be removed (sitemaps remain bot-only via sitemap.xml & sitemap.txt)"
+  );
+
+  const navSrc = fs.readFileSync(path.join(ROOT, "components/Navbar.tsx"), "utf8");
+  for (const href of ["/emi-calculator", "/rera-disclaimer", "/privacy-rights", "/cookies"]) {
+    assert.ok(navSrc.includes(href), `Navbar.tsx must expose ${href} to visitors`);
+  }
+  assert.ok(navSrc.includes("onMouseEnter={() => setMoreOpen(true)}"), "Navbar More dropdown must open on hover");
+  assert.ok(!navSrc.includes('"/sitemap"'), "Navbar must not expose /sitemap in public UI");
+
+  const footerSrc = fs.readFileSync(path.join(ROOT, "components/Footer.tsx"), "utf8");
+  assert.ok(
+    !footerSrc.includes("/sitemap"),
+    "Footer must not expose Sitemap, sitemap.xml, or sitemap.txt links to public users"
+  );
+
+  const emiSrc = fs.readFileSync(path.join(ROOT, "app/emi-calculator/page.tsx"), "utf8");
+  assert.ok(emiSrc.includes("emiConfig") && emiSrc.includes("stampDuty"), "EMI calculator must consume CMS emiConfig");
+
+  const reraSrc = fs.readFileSync(path.join(ROOT, "app/rera-disclaimer/page.tsx"), "utf8");
+  assert.ok(reraSrc.includes("reraConfig"), "RERA page must consume CMS reraConfig");
+
+  for (const portrait of [
+    "public/assets/team/hajari-shah-hd.webp",
+    "public/assets/team/subhash-shah-hd.webp",
+    "public/assets/team/rajesh-saha-hd.webp",
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, portrait)), `Missing non-AI HD executive portrait: ${portrait}`);
+  }
+});
+
+test("DPDP explicit opt-in, asset Cache-Control headers, Studio analytics, and modal z-index layering hold", () => {
+  for (const rel of [
+    "components/ScheduleVisitModal.tsx",
+    "app/contact/page.tsx",
+    "app/schedule-site-visit/page.tsx",
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    assert.ok(
+      /consentAccepted:\s*false|consentAccepted,\s*setConsentAccepted\]\s*=\s*useState(?:<boolean>)?\(false\)/.test(src),
+      `${rel} must default DPDP consentAccepted to false (explicit opt-in)`
+    );
+  }
+
+  const nextCfg = fs.readFileSync(path.join(ROOT, "next.config.mjs"), "utf8");
+  for (const p of ["/assets/(.*)", "/walkthrough/(.*)", "/draco/(.*)"]) {
+    assert.ok(nextCfg.includes(p), `next.config.mjs must set Cache-Control for ${p}`);
+  }
+
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "components/admin/StudioAnalyticsOverview.tsx")),
+    "Missing StudioAnalyticsOverview.tsx"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "components/admin/StudioSecurityPanel.tsx")),
+    "Missing StudioSecurityPanel.tsx"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "lib/server/admin-credentials.ts")),
+    "Missing lib/server/admin-credentials.ts"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "app/api/superadmin/auth/reset-password/route.ts")),
+    "Missing reset-password route"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "app/api/superadmin/auth/security/route.ts")),
+    "Missing admin security route"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "lib/site-origin.ts")),
+    "Missing canonical production site origin helper"
+  );
+
+  // Security invariants: zero hardcoded production fallback passwords or static JWT secrets
+  const edgeSrc = fs.readFileSync(path.join(ROOT, "lib/edge-session.ts"), "utf8");
+  const loginSrc = fs.readFileSync(path.join(ROOT, "app/api/superadmin/auth/login/route.ts"), "utf8");
+  assert.ok(!edgeSrc.includes("rashi-real-estate-local-superadmin-dev-secret"), "Hardcoded signing secret detected");
+  assert.ok(!loginSrc.includes("Rashi@Admin2026"), "Hardcoded fallback password detected");
+
+  // Production domain & clean repository data checks
+  const layoutSrc = fs.readFileSync(path.join(ROOT, "app/layout.tsx"), "utf8");
+  assert.ok(layoutSrc.includes("getCanonicalSiteOrigin"), "app/layout.tsx must use getCanonicalSiteOrigin()");
+  assert.ok(!layoutSrc.includes("vercel.app"), "app/layout.tsx must not fall back to vercel.app");
+
+  for (const dataRel of [
+    "data/inquiries.json",
+    "data/privacy-rights.json",
+    "data/automations-logs.json",
+  ]) {
+    const raw = fs.readFileSync(path.join(ROOT, dataRel), "utf8");
+    assert.ok(
+      !raw.includes("Test Buyer") && !raw.includes("audit@example.com"),
+      `${dataRel} must not contain synthetic test records`
+    );
+  }
+
+  for (const rel of [
+    "app/page.tsx",
+    "app/gallery/page.tsx",
+    "components/ScheduleVisitModal.tsx",
+    "components/FloorUnitChoiceExplorer.tsx",
+    "components/PhotoSphere360Modal.tsx",
+    "components/ShreeTowerReelStage.tsx",
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    assert.ok(src.includes("z-[150]"), `${rel} must render modal/lightbox at z-[150] above Navbar`);
+  }
 });

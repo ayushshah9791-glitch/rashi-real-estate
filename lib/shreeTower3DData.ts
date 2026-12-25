@@ -7,8 +7,7 @@ export type ExteriorLevelId =
   | 4
   | 3
   | 2
-  | 1
-  | "arrival";
+  | 1;
 
 export type RoomKind =
   | "living"
@@ -333,7 +332,7 @@ export const EXTERIOR_FLOOR_BANDS: ExteriorFloorBand[] = [
     shortNum: "3",
     typeLabel: "Signature Show Level",
     description:
-      "Our signature 3rd-floor residence level (ref. Block B 3D Floor Plan) overlooking the Podium Court.",
+      "Our signature 3rd-floor residence level overlooking the Podium Court across Block A and Block B.",
     status: "available",
     targetView: "floorplan",
     blockAPoly: {
@@ -482,58 +481,6 @@ export const EXTERIOR_FLOOR_BANDS: ExteriorFloorBand[] = [
       ],
     },
     blockBTick: { wide: [0.745, 0.605], front: [0.895, 0.70], aerial: [0.12, 0.71] },
-  },
-  {
-    levelId: "arrival",
-    title: "Stilt, Gate & Temple",
-    shortNum: "G",
-    typeLabel: "Granite Gate · Parking · Society Temple",
-    description:
-      "Covered stilt car parking, iconic cantilevered Entrance Arch, Ganesh Mandir, and indoor Gymnasium.",
-    status: "amenity",
-    targetView: "podium",
-    blockAPoly: {
-      wide: [
-        [0.0, 0.62],
-        [0.445, 0.66],
-        [0.445, 0.90],
-        [0.0, 0.90],
-      ],
-      front: [
-        [0.14, 0.58],
-        [0.595, 0.60],
-        [0.595, 0.88],
-        [0.14, 0.88],
-      ],
-      aerial: [
-        [0.52, 0.72],
-        [0.68, 0.76],
-        [0.62, 0.96],
-        [0.48, 0.90],
-      ],
-    },
-    blockATick: { wide: [0.455, 0.78], front: [0.60, 0.74], aerial: [0.62, 0.82] },
-    blockBPoly: {
-      wide: [
-        [0.45, 0.66],
-        [0.88, 0.68],
-        [0.88, 0.90],
-        [0.45, 0.90],
-      ],
-      front: [
-        [0.605, 0.60],
-        [0.93, 0.75],
-        [0.93, 0.88],
-        [0.605, 0.88],
-      ],
-      aerial: [
-        [0.24, 0.42],
-        [0.34, 0.46],
-        [0.34, 0.72],
-        [0.24, 0.66],
-      ],
-    },
-    blockBTick: { wide: [0.85, 0.77], front: [0.935, 0.80], aerial: [0.35, 0.62] },
   },
 ];
 
@@ -1239,6 +1186,61 @@ export const SHREE_TOWER_UNITS: UnitSpec3D[] = [
   },
 ];
 
+export const unitByIdMap = new Map<string, UnitSpec3D>(
+  SHREE_TOWER_UNITS.map((u) => [u.id, u])
+);
+
+export const unitsByBlockMap = new Map<BlockId, UnitSpec3D[]>([
+  ["Block A", SHREE_TOWER_UNITS.filter((u) => u.block === "Block A")],
+  ["Block B", SHREE_TOWER_UNITS.filter((u) => u.block === "Block B")],
+]);
+
+export const unitsByBhkMap = new Map<"2 BHK" | "3 BHK", UnitSpec3D[]>([
+  ["2 BHK", SHREE_TOWER_UNITS.filter((u) => u.bhk === "2 BHK")],
+  ["3 BHK", SHREE_TOWER_UNITS.filter((u) => u.bhk === "3 BHK")],
+]);
+
+export const unitsSortedBySbuaDesc: UnitSpec3D[] = [...SHREE_TOWER_UNITS].sort(
+  (a, b) => b.sbuaSqFt - a.sbuaSqFt
+);
+
+/** O(1) indexed query helper that avoids repeated linear full-table scans */
+export function queryIndexedUnits(opts: {
+  block?: string;
+  bhk?: string;
+  q?: string;
+  sort?: "sbua-desc" | "sbua-asc" | "default";
+}): UnitSpec3D[] {
+  let base: UnitSpec3D[];
+  if (opts.block === "Block A" || opts.block === "Block B") {
+    base = unitsByBlockMap.get(opts.block) ?? [];
+    if (opts.bhk === "2 BHK" || opts.bhk === "3 BHK") {
+      base = base.filter((u) => u.bhk === opts.bhk);
+    }
+  } else if (opts.bhk === "2 BHK" || opts.bhk === "3 BHK") {
+    base = unitsByBhkMap.get(opts.bhk) ?? [];
+  } else {
+    base = opts.sort === "sbua-desc" ? unitsSortedBySbuaDesc : SHREE_TOWER_UNITS;
+  }
+
+  const qNorm = (opts.q || "").trim().toLowerCase();
+  const matched = qNorm
+    ? base.filter((u) =>
+        `${u.id} ${u.block} ${u.bhk} ${u.facing} ${u.tag} ${u.description}`
+          .toLowerCase()
+          .includes(qNorm)
+      )
+    : base;
+
+  if (opts.sort === "sbua-asc") {
+    return [...matched].sort((a, b) => a.sbuaSqFt - b.sbuaSqFt);
+  }
+  if (opts.sort === "sbua-desc" && base !== unitsSortedBySbuaDesc) {
+    return [...matched].sort((a, b) => b.sbuaSqFt - a.sbuaSqFt);
+  }
+  return matched;
+}
+
 export function isPointInPolygon(nx: number, ny: number, poly: [number, number][]): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -1252,28 +1254,13 @@ export function isPointInPolygon(nx: number, ny: number, poly: [number, number][
   return inside;
 }
 
-export type UnitInquiryStatus = "open" | "check-desk";
-
-export function getSampleUnitInquiryStatus(
-  block: BlockId,
-  floor: number,
-  shortCode: string
-): UnitInquiryStatus {
-  // Deterministic preview matrix clearly surfaced as Sample Inquiry Preview
-  const codeVal = shortCode.charCodeAt(0) + floor * 3 + (block === "Block B" ? 5 : 0);
-  return codeVal % 3 === 0 ? "check-desk" : "open";
-}
-
-export function getFloorPreviewCounts(block: BlockId, floor: number) {
-  const units = SHREE_TOWER_UNITS.filter((u) => u.block === block);
-  let openCount = 0;
-  let checkDeskCount = 0;
-  units.forEach((u) => {
-    if (getSampleUnitInquiryStatus(block, floor, u.shortCode) === "open") {
-      openCount += 1;
-    } else {
-      checkDeskCount += 1;
-    }
-  });
-  return { total: units.length, openCount, checkDeskCount };
+export function getFloorConfigurationSummary(block: BlockId) {
+  const units = unitsByBlockMap.get(block) ?? [];
+  let bhk2Count = 0;
+  let bhk3Count = 0;
+  for (const u of units) {
+    if (u.bhk === "2 BHK") bhk2Count += 1;
+    else bhk3Count += 1;
+  }
+  return { total: units.length, bhk2Count, bhk3Count };
 }

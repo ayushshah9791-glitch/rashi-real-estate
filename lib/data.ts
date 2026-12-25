@@ -179,7 +179,7 @@ const supplementaryBuyerGuides: BlogPost[] = [
       local_path: "./public/assets/projects/terrace-garden.webp",
     },
     summary:
-      "A clear homeowner checklist for verifying Assam RERA registration (`RERAA KM 183 OF 2023-2024`), comparing Block A 2 BHK vs Block B 3 BHK room dimensions, and inspecting Zone V RCC specifications.",
+      "A clear homeowner checklist for verifying Assam RERA registration (RERAA KM 183 OF 2023-2024), comparing Block A 2 BHK vs Block B 3 BHK room dimensions, and inspecting Zone V RCC specifications.",
     content_markdown:
       "Every residential purchase in Assam should start with verifying the project's Real Estate Regulatory Authority (RERA) registration—for Shree Tower by Rashi Real Estate, that registration is RERAA KM 183 OF 2023-2024.\n\nSecond, inspect exact room-level CAD dimensions alongside Super Built-Up Area (SBUA). Across Shree Tower, Block A features 2 BHK configurations from 1,031 to 1,045 Sq. Ft. and compact 3 BHK homes at 1,005 Sq. Ft., while Block B offers spacious 3 BHK layouts up to 1,414 Sq. Ft. around dedicated 2.55 m and 2.40 m central corridors.\n\nFinally, request structural engineering details directly at Arindam Building, Lokhra Road, Addagodam, Guwahati—confirming Seismic Zone V RCC framing, anti-skid stone lobbies, and sanctioned water/power backups.",
   },
@@ -195,10 +195,16 @@ export const siteData = {
   ],
 };
 
-// Indexed Map for O(1) article lookups (avoids repeated linear scans)
+// Indexed Map for O(1) article & FAQ lookups (avoids repeated linear scans)
 export const blogPostBySlug = new Map<string, BlogPost>(
   siteData.blog_posts.map((post) => [post.slug, post])
 );
+
+export const faqIndexedTokens = siteData.faqs.map((faq, index) => ({
+  index,
+  faq,
+  searchBlob: `${faq.question} ${faq.answer}`.toLowerCase(),
+}));
 
 const KEEP_EXACT_EXTENSIONS = [
   "/assets/branding/favicon.png",

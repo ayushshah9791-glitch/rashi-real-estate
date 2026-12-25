@@ -1,14 +1,17 @@
 import type { MetadataRoute } from "next";
 import { siteData } from "@/lib/data";
+import { getCanonicalSiteOrigin } from "@/lib/site-origin";
+
+const SITE_ORIGIN = getCanonicalSiteOrigin();
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://rashirealestate.com";
   const staticRoutes = [
     "",
     "/shree-tower",
     "/projects",
     "/amenities",
     "/gallery",
+    "/emi-calculator",
     "/about",
     "/team",
     "/faqs",
@@ -16,21 +19,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/schedule-site-visit",
     "/contact",
     "/privacy-policy",
+    "/privacy-rights",
+    "/cookies",
     "/terms-and-conditions",
     "/rera-disclaimer",
   ];
 
   const entries: MetadataRoute.Sitemap = staticRoutes.map((route) => ({
-    url: `${baseUrl}${route}`,
-    lastModified: new Date("2026-12-24"),
+    url: `${SITE_ORIGIN}${route}`,
+    lastModified: new Date("2026-12-25"),
     changeFrequency: route === "" || route === "/shree-tower" ? "weekly" : "monthly",
     priority: route === "" ? 1.0 : route === "/shree-tower" ? 0.95 : 0.8,
   }));
 
   for (const post of siteData.blog_posts) {
     entries.push({
-      url: `${baseUrl}/blog/${post.slug}`,
-      lastModified: new Date("2026-12-24"),
+      url: `${SITE_ORIGIN}/blog/${post.slug}`,
+      lastModified: new Date("2026-12-25"),
       changeFrequency: "monthly",
       priority: 0.75,
     });

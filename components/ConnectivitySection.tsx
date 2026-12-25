@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { siteData } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import EditorialReveal from "@/components/ui/EditorialReveal";
 import MagneticButton from "@/components/ui/MagneticButton";
 import {
@@ -73,11 +74,19 @@ const MAP_LOCATIONS: Record<
 export default function ConnectivitySection({
   onOpenScheduleModal,
 }: ConnectivitySectionProps) {
+  const ctx = useSiteData();
   const { shree_tower } = siteData.projects;
   const [selectedLoc, setSelectedLoc] = useState<MapLocationId>("site");
   const [copiedId, setCopiedId] = useState<MapLocationId | null>(null);
 
-  const activeMap = MAP_LOCATIONS[selectedLoc];
+  const baseMap = MAP_LOCATIONS[selectedLoc];
+  const activeMap = {
+    ...baseMap,
+    address:
+      selectedLoc === "site"
+        ? ctx?.cms.brand.site_address || baseMap.address
+        : ctx?.cms.brand.office_address || baseMap.address,
+  };
 
   const handleCopyAddress = async () => {
     try {

@@ -22,7 +22,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Vector, noise
+from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 BLENDER_DIR = Path(__file__).resolve().parent
@@ -89,6 +89,8 @@ def make_photoreal_pbr_materials():
         em_s: float = 0.0,
         sheen: float = 0.0,
         coat: float = 0.0,
+        alpha_clip: bool = False,
+        double_sided: bool = False,
     ):
         m = bpy.data.materials.new(name)
         m.use_nodes = True
@@ -120,6 +122,12 @@ def make_photoreal_pbr_materials():
         if diff:
             td = nt.nodes.new("ShaderNodeTexImage")
             td.image = diff
+            if alpha_clip:
+                try:
+                    diff.alpha_mode = "STRAIGHT"
+                except Exception:
+                    pass
+                nt.links.new(td.outputs["Alpha"], bsdf.inputs["Alpha"])
             mix_ao = nt.nodes.new("ShaderNodeMix")
             mix_ao.data_type = "RGBA"
             mix_ao.blend_type = "MULTIPLY"
@@ -149,9 +157,20 @@ def make_photoreal_pbr_materials():
             nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
             nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 
-        if alpha < 0.99:
+        if alpha_clip:
+            try:
+                m.blend_method = "CLIP"
+                m.alpha_threshold = 0.42
+            except Exception:
+                pass
+        elif alpha < 0.99:
             try:
                 m.blend_method = "BLEND"
+            except Exception:
+                pass
+        if double_sided:
+            try:
+                m.use_backface_culling = False
             except Exception:
                 pass
         return m
@@ -173,8 +192,8 @@ def make_photoreal_pbr_materials():
         pbr_mat("StonePaver", "shree_vitrified", (0.90, 0.86, 0.80), 0.30, 0.04, 0.14, coat=0.30),
         # 7 M_SOFA: Tropical Palm Foliage & Shrubs
         pbr_mat("FoliageCanopy", "turf_grass", (0.18, 0.42, 0.18), 0.74, 0.0, 0.18, sheen=0.35),
-        # 8 M_PILW: Palm Bark & Trunks
-        pbr_mat("TrunkBark", "wood_walnut", (0.38, 0.26, 0.18), 0.86, 0.0, 0.22),
+        # 8 M_PILW: Real Poly Haven CC0 Tree & Palm Bark
+        pbr_mat("TrunkBark", "tree_bark", (0.94, 0.90, 0.86), 0.88, 0.0, 0.28),
         # 9 M_RUG: Dark Grooved Pier Shadow Channels
         pbr_mat("DarkRoofTrim", "", (0.20, 0.14, 0.10), 0.62, 0.06, 0.0),
         # 10 M_BATH: Textured Basalt Entry Road & Driveway
@@ -197,6 +216,10 @@ def make_photoreal_pbr_materials():
         pbr_mat("PoolWater", "", (0.14, 0.46, 0.52), 0.06, 0.15, 0.0, alpha=0.86, coat=0.90),
         # 19 M_CERAMIC: Polished Temple Marble & White Car Coat
         pbr_mat("SignMarble", "shree_vitrified", (0.96, 0.95, 0.92), 0.22, 0.02, 0.08, coat=0.55),
+        # 20 M_PALM_FROND: UV-mapped Alpha-Cutout Pinnate Palm Frond Leaflets
+        pbr_mat("PalmFrondAlpha", "palm_frond", (0.98, 1.0, 0.95), 0.62, 0.0, 0.18, sheen=0.42, alpha_clip=True, double_sided=True),
+        # 21 M_LEAF_CANOPY: UV-mapped Alpha-Cutout Assam Shade Tree Leaf Twigs
+        pbr_mat("CanopyLeafAlpha", "foliage_leaf", (0.98, 1.0, 0.95), 0.64, 0.0, 0.18, sheen=0.45, alpha_clip=True, double_sided=True),
     ]
 
 
@@ -224,8 +247,19 @@ def bake_bvh_ao_and_noise(bm: bmesh.types.BMesh, world_offset: Vector):
     color_layer = bm.loops.layers.color.verify()
     ao_dist = 1.35
 
+    foliage_verts = set()
+    for f in bm.faces:
+        if f.material_index in (20, 21):
+            for v in f.verts:
+                foliage_verts.add(v.index)
+
     vert_col: dict[int, tuple[float, float, float, float]] = {}
     for v in bm.verts:
+        if v.index in foliage_verts:
+            # Bright backlit foliage gradient so alpha leaf cards stay vibrant & botanical
+            val = max(0.84, min(1.04, 0.86 + (v.co.z / 9.0) * 0.18))
+            vert_col[v.index] = (val * 0.98, val, val * 0.96, 1.0)
+            continue
         n = v.normal.normalized() if v.normal.length >= 1e-4 else Vector((0.0, 0.0, 1.0))
         ref = Vector((0.0, 0.0, 1.0)) if abs(n.z) < 0.9 else Vector((1.0, 0.0, 0.0))
         t1 = n.cross(ref).normalized()
@@ -252,7 +286,17 @@ def bake_bvh_ao_and_noise(bm: bmesh.types.BMesh, world_offset: Vector):
 
 def finalize_object(name: str, bm: bmesh.types.BMesh, mats, parent=None, world_off=Vector(), bevel_w=0.012):
     subdivide_long_edges(bm, 6.5)
+    uv_layer = bm.loops.layers.uv.verify()
+    preserved_uvs = []
+    for f in bm.faces:
+        if f.material_index in (20, 21):
+            preserved_uvs.append((f, [(lp[uv_layer].uv.x, lp[uv_layer].uv.y) for lp in f.loops]))
     cube_uv(bm, 0.38)
+    uv_layer = bm.loops.layers.uv.verify()
+    for f, coords in preserved_uvs:
+        if f.is_valid and len(f.loops) == len(coords):
+            for lp, uv_xy in zip(f.loops, coords):
+                lp[uv_layer].uv = uv_xy
     bake_bvh_ao_and_noise(bm, world_off)
 
     mesh = bpy.data.meshes.new(name)
@@ -330,23 +374,187 @@ def add_parked_sedan(bm, tx: float, ty: float, tz: float, body_mid: int = 1, yaw
         add_box(bm, M_LAMP, 0.28, 0.14, 0.08, px, ty + 0.48, pz)
 
 
-def add_palm_cluster(bm, x: float, z: float, height: float = 5.8, seed: int = 0):
-    segs = 4
+def _add_canopy_lobe(bm, mid: int, rx: float, ry: float, rz: float, tx: float, ty: float, tz: float):
+    """Create sculpted organic tree crown cluster at Y-up (tx, ty, tz) in Blender bmesh coordinates."""
+    bx, by, bz = tx, -tz, ty
+    ret = bmesh.ops.create_icosphere(
+        bm,
+        subdivisions=1,
+        radius=1.0,
+        matrix=Matrix.Translation((bx, by, bz)) @ Matrix.Diagonal((rx, rz, ry, 1.0)),
+    )
+    verts = ret.get("verts", [])
+    vset = set(verts)
+    for f in bm.faces:
+        if all(v in vset for v in f.verts):
+            f.material_index = mid
+            f.smooth = True
+
+
+def _add_frond_ribbon(bm, mid: int, pts: list[tuple[float, float, float]], widths: list[float]):
+    """Extrude an arched UV-mapped feathered palm frond card (material 20 = alpha-cutout pinnate leaflets)."""
+    uv_layer = bm.loops.layers.uv.verify()
+    pairs = []
+    n_pts = max(1, len(pts) - 1)
+    for idx, (px, py, pz) in enumerate(pts):
+        nx, _, nz = pts[min(idx + 1, len(pts) - 1)]
+        px0, _, pz0 = pts[max(idx - 1, 0)]
+        dx = nx - px0
+        dz = nz - pz0
+        hl = math.hypot(dx, dz) or 1.0
+        sx = -dz / hl
+        sz = dx / hl
+        w = widths[idx]
+        t_v = idx / float(n_pts)
+        bx, by, bz = px, -pz, py
+        v_left = bm.verts.new((bx - sx * w, by + sz * w, bz - 0.10 * w))
+        v_mid = bm.verts.new((bx, by, bz + 0.04))
+        v_right = bm.verts.new((bx + sx * w, by - sz * w, bz - 0.10 * w))
+        pairs.append((v_left, v_mid, v_right, t_v))
+    for i in range(len(pairs) - 1):
+        l0, m0, r0, v0 = pairs[i]
+        l1, m1, r1, v1 = pairs[i + 1]
+        for quad, uvs in [
+            ((l0, m0, m1, l1), [(0.0, v0), (0.5, v0), (0.5, v1), (0.0, v1)]),
+            ((m0, r0, r1, m1), [(0.5, v0), (1.0, v0), (1.0, v1), (0.5, v1)]),
+        ]:
+            try:
+                f = bm.faces.new(quad)
+                f.material_index = mid
+                f.smooth = True
+                for lp, uv_xy in zip(f.loops, uvs):
+                    lp[uv_layer].uv = uv_xy
+            except Exception:
+                pass
+
+
+def _add_branch_seg(bm, mid: int, p0: tuple[float, float, float], p1: tuple[float, float, float], r0: float, r1: float, segs: int = 6):
+    """Add an angled tapered bark limb segment directly from Y-up p0 to p1."""
+    b0 = Vector((p0[0], -p0[2], p0[1]))
+    b1 = Vector((p1[0], -p1[2], p1[1]))
+    delta = b1 - b0
+    length = delta.length
+    if length < 0.05:
+        return
+    quat = delta.normalized().to_track_quat("Z", "Y")
+    mat = Matrix.Translation((b0 + b1) * 0.5) @ quat.to_matrix().to_4x4()
+    ret = bmesh.ops.create_cone(
+        bm,
+        cap_ends=True,
+        cap_tris=False,
+        segments=segs,
+        radius1=r0,
+        radius2=r1,
+        depth=length + 0.04,
+        matrix=mat,
+    )
+    vset = set(ret["verts"])
+    for f in bm.faces:
+        if all(v in vset for v in f.verts):
+            f.material_index = mid
+            f.smooth = True
+
+
+def _add_leaf_spray_card(bm, mid: int, cx: float, cy: float, cz: float, size: float, yaw: float, pitch: float, roll: float = 0.0):
+    """Create a slightly cambered UV-mapped botanical leaf-spray quad so shade trees show real leaves from all angles."""
+    uv_layer = bm.loops.layers.uv.verify()
+    rot = Matrix.Rotation(yaw, 3, "Z") @ Matrix.Rotation(pitch, 3, "X") @ Matrix.Rotation(roll, 3, "Y")
+    ctr = Vector((cx, -cz, cy))
+    hs = size * 0.52
+    corners = [
+        ctr + rot @ Vector((-hs, -hs, -0.05 * size)),
+        ctr + rot @ Vector((hs, -hs, 0.04 * size)),
+        ctr + rot @ Vector((hs, hs, -0.04 * size)),
+        ctr + rot @ Vector((-hs, hs, 0.05 * size)),
+    ]
+    verts = [bm.verts.new(c) for c in corners]
+    try:
+        f = bm.faces.new(verts)
+        f.material_index = mid
+        f.smooth = True
+        for lp, uv_xy in zip(f.loops, [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]):
+            lp[uv_layer].uv = uv_xy
+    except Exception:
+        pass
+
+
+def add_palm_cluster(bm, x: float, z: float, height: float = 6.2, seed: int = 0):
+    """Realistic curved Poly Haven bark feather-palm trunk + 14 overarching UV alpha-cutout pinnate fronds."""
+    segs = 7
     sh = height / segs
     cur_x, cur_z = x, z
     for s in range(segs):
-        lean = 0.055 * math.sin(seed * 1.7 + s * 0.5)
-        add_cyl(bm, 8, 0.15 - s * 0.018, 0.17 - s * 0.018, sh + 0.04, cur_x, 0.54 + (s + 0.5) * sh, cur_z, segs=6)
-        cur_x += lean
-        cur_z += 0.035 * math.cos(seed * 2.1 + s)
-    top_y = 0.54 + height
-    for f in range(8):
-        ang = (f / 8.0) * math.pi * 2.0 + seed * 0.5
-        for step, (rad, dy, thk) in enumerate([(0.55, 0.24, 0.14), (1.15, -0.05, 0.10)]):
-            fx = cur_x + math.cos(ang) * rad
-            fz = cur_z + math.sin(ang) * rad
-            add_cyl(bm, 7, 0.24 - step * 0.06, 0.06, thk + 0.18, fx, top_y + dy, fz, segs=5)
-    add_cyl(bm, 7, 0.48, 0.18, 0.68, cur_x, top_y + 0.36, cur_z, segs=6)
+        sway = 0.085 * math.sin(seed * 1.4 + s * 0.42)
+        csway = 0.065 * math.cos(seed * 1.9 + s * 0.38)
+        r_bot = 0.21 - s * 0.017
+        r_top = r_bot - 0.014
+        add_cyl(bm, 8, r_top, r_bot, sh + 0.05, cur_x, 0.50 + (s + 0.5) * sh, cur_z, segs=7)
+        add_cyl(bm, 8, r_bot * 1.08, r_top * 1.05, 0.07, cur_x, 0.50 + (s + 0.92) * sh, cur_z, segs=7)
+        cur_x += sway
+        cur_z += csway
+    top_y = 0.50 + height
+    add_cyl(bm, 8, 0.14, 0.20, 0.42, cur_x, top_y + 0.14, cur_z, segs=7)
+
+    # 14 arching curved feather fronds in 2 natural staggered tiers using material 20 (alpha-cutout pinnate leaflets)
+    for tier_idx, (count, span, rise, droop, w_peak) in enumerate([
+        (6, 1.75, 0.95, 0.72, 0.68),
+        (8, 2.55, 0.56, 1.55, 0.86),
+    ]):
+        for i in range(count):
+            ang = (i / float(count)) * math.pi * 2.0 + seed * 0.73 + tier_idx * 0.45
+            ca, sa = math.cos(ang), math.sin(ang)
+            pts = []
+            widths = []
+            for st_i in range(6):
+                t = st_i / 5.0
+                r = span * t
+                y_off = rise * math.sin(t * math.pi * 0.72) - droop * (t * t)
+                pts.append((cur_x + ca * r, top_y + 0.18 + y_off, cur_z + sa * r))
+                widths.append(w_peak * math.sin(max(0.10, t * math.pi * 0.90)) + (0.14 if st_i == 0 else 0.06))
+            _add_frond_ribbon(bm, 20, pts, widths)
+
+
+def add_shade_tree(bm, x: float, z: float, height: float = 5.6, seed: int = 0):
+    """Multi-branch Assam bark tree with forked limbs + intersecting alpha-cutout botanical leaf cards (zero green balls)."""
+    trunk_h = height * 0.42
+    lean_x = 0.12 * math.sin(seed * 1.3)
+    lean_z = 0.10 * math.cos(seed * 1.7)
+    base_pt = (x, 0.50, z)
+    fork_pt = (x + lean_x, 0.50 + trunk_h, z + lean_z)
+    _add_branch_seg(bm, 8, base_pt, fork_pt, 0.27, 0.16, segs=7)
+
+    # Central upper leader branch + crossed leaf spray clusters at crown apex
+    apex_pt = (fork_pt[0] + lean_x * 0.5, fork_pt[1] + height * 0.34, fork_pt[2] - lean_z * 0.4)
+    _add_branch_seg(bm, 8, fork_pt, apex_pt, 0.13, 0.06, segs=6)
+    for ci in range(4):
+        yaw = seed * 0.9 + ci * (math.pi * 0.45)
+        pitch = 0.42 if ci % 2 == 0 else -0.52
+        _add_leaf_spray_card(bm, 21, apex_pt[0], apex_pt[1] + 0.22, apex_pt[2], 2.05, yaw, pitch, roll=0.35 * ci)
+
+    # 5 primary angled bark boughs -> 2 secondary forked twigs each -> layered angled leaf spray cards
+    for bi in range(5):
+        ang = (bi / 5.0) * math.pi * 2.0 + seed * 0.85
+        ca, sa = math.cos(ang), math.sin(ang)
+        reach = 1.35 + (bi % 2) * 0.42
+        limb_end = (
+            fork_pt[0] + ca * reach,
+            fork_pt[1] + 0.95 + ((bi + seed) % 3) * 0.24,
+            fork_pt[2] + sa * reach,
+        )
+        _add_branch_seg(bm, 8, fork_pt, limb_end, 0.11, 0.055, segs=6)
+        for sub_s in (-1.0, 1.0):
+            s_ang = ang + sub_s * 0.52
+            twig_end = (
+                limb_end[0] + math.cos(s_ang) * 0.82,
+                limb_end[1] + 0.45 + (0.18 if sub_s > 0 else -0.08),
+                limb_end[2] + math.sin(s_ang) * 0.82,
+            )
+            _add_branch_seg(bm, 8, limb_end, twig_end, 0.05, 0.025, segs=5)
+            # 3 criss-crossed leaf cards per twig for 360-degree botanical canopy fullness
+            for ci in range(3):
+                yaw = s_ang + ci * 1.05 + seed * 0.3
+                pitch = 0.55 - ci * 0.48
+                _add_leaf_spray_card(bm, 21, twig_end[0], twig_end[1], twig_end[2], 1.72, yaw, pitch, roll=0.4 * ci)
 
 
 def add_recessed_window(bm, cx: float, cy: float, cz: float, span: float, h: float, axis: str, sgn: float):
@@ -524,17 +732,26 @@ def build_campus(data: dict, mats):
     # Stone walkway connecting arrival & Block B front apron to the Ganesh Mandir corner
     add_box(bm, M_VIT, 7.6, 0.09, 2.2, 26.8, 0.52, 11.4)
 
-    # Central Ground Arrival Driveway passing through Gate under Level-1 Podium Courtyard into Stilt Arcade
+    # Central Ground Arrival Walkway & Sandstone Courtyard Paving through Gate toward Level-1 Podium
     gate_cx = 0.42
-    add_box(bm, 10, 10.2, 0.11, 29.6, gate_cx, 0.52, 4.8)
+    add_box(bm, M_VIT, 10.2, 0.11, 29.6, gate_cx, 0.52, 4.8)
     for curb_x in (gate_cx - 5.15, gate_cx + 5.15):
         add_box(bm, M_PIL, 0.32, 0.16, 29.6, curb_x, 0.54, 4.8)
 
-    # Outer Approach Odalbakra Avenue & Crosswalk Stripes (matching `shree-tower.webp` & `aeirial-view.webp`)
-    add_box(bm, 10, 92.0, 0.08, 9.2, 0.8, 0.04, 21.8)
-    add_box(bm, M_VIT, 92.0, 0.12, 1.1, 0.8, 0.06, 16.9)
-    for stripe_x in range(-34, 38, 6):
-        add_box(bm, M_PIL, 2.4, 0.03, 0.22, float(stripe_x), 0.10, 21.8)
+    # Outer Approach Odalbakra Main Road, Curbs, Sidewalks & Opposite Neighbourhood Verge (Front Balcony Horizon!)
+    add_box(bm, 10, 118.0, 0.08, 10.6, 0.8, 0.04, 22.2)
+    add_box(bm, M_VIT, 118.0, 0.12, 1.3, 0.8, 0.06, 16.4)
+    add_box(bm, M_VIT, 118.0, 0.12, 1.4, 0.8, 0.06, 28.0)
+    for stripe_x in range(-44, 48, 6):
+        add_box(bm, M_PIL, 2.4, 0.03, 0.22, float(stripe_x), 0.10, 22.2)
+    # Across-the-street grassy verge & low neighborhood boundary garden (complete horizon from front balconies)
+    add_box(bm, M_TURF, 118.0, 0.10, 7.6, 0.8, 0.05, 32.5)
+    add_box(bm, M_STUC, 118.0, 1.35, 0.38, 0.8, 0.68, 34.4)
+    # Extended Rear Green Buffer outside the rear Property Border Wall (Rear Balcony Horizon!)
+    add_box(bm, M_TURF, 118.0, 0.16, 12.5, 0.8, 0.08, -22.0)
+    # Flanking Left/Right green compound outer strips so side balconies look over landscaped borders
+    add_box(bm, M_TURF, 9.5, 0.14, 56.0, -39.2, 0.07, -1.0)
+    add_box(bm, M_TURF, 9.5, 0.14, 56.0, 41.0, 0.07, -1.0)
 
     # =========================================================================
     # RAISED LEVEL-1 INTER-BLOCK PODIUM COURTYARD (between Block A & Block B, matching `terrace-garden.webp`)
@@ -704,33 +921,46 @@ def build_campus(data: dict, mats):
     add_cyl(bm, M_GOLD, 0.025, 0.025, 1.05, mx + 0.12, 6.65, mz, segs=6)
     add_box(bm, M_TERR, 0.55, 0.26, 0.03, mx + 0.40, 7.04, mz)
 
-    # Stilt Parking Columns, Core Lobbies & Parked Sedans under both Wings (UNTOUCHED)
+    # Finished Ground Lobby Colonnade Plinth under both Wings (non-clickable enclosed architectural podium matching real facade)
     for blk in ("Block A", "Block B"):
         cfg = data["BLOCK_CONFIG"][blk]
         cx = -16.5 if blk == "Block A" else 16.5
         w, d = float(cfg["widthM"]), float(cfg["depthM"])
-        for dx in (-w * 0.42, -w * 0.14, w * 0.14, w * 0.42):
-            for dz in (-d * 0.42, 0.0, d * 0.42):
-                add_box(bm, M_PIL, 0.68, STILT_H, 0.68, cx + dx, STILT_H * 0.5 + 0.35, dz)
-                add_box(bm, M_STUC, 0.92, 0.28, 0.92, cx + dx, 0.50, dz)
-                add_box(bm, M_PIL, 0.86, 0.18, 0.86, cx + dx, STILT_H + 0.24, dz)
-        add_box(bm, M_ESPR, 4.0, STILT_H, 5.5, cx, STILT_H * 0.5 + 0.35, 0.0)
-        add_parked_sedan(bm, cx - w * 0.28, 0.50, d * 0.24, body_mid=1)
-        add_parked_sedan(bm, cx + w * 0.28, 0.50, d * 0.24, body_mid=19)
+        # Warm enclosed cream lobby podium core inside perimeter colonnade (eliminates hollow dark parking cave look)
+        add_box(bm, M_STUC, w - 1.15, STILT_H, d - 1.15, cx, STILT_H * 0.5 + 0.35, 0.0)
+        # Ground plinth skirting & Classical white horizontal podium band
+        add_box(bm, M_PIL, w + 0.45, 0.32, d + 0.45, cx, STILT_H + 0.22, 0.0)
+        add_box(bm, M_VIT, w + 0.55, 0.24, d + 0.55, cx, 0.46, 0.0)
+        # Perimeter Classical White Colonnade Piers & Espresso corner framing
+        for dx in (-w * 0.46, -w * 0.20, 0.0, w * 0.20, w * 0.46):
+            for dz in (-d * 0.46, d * 0.46):
+                add_box(bm, M_PIL, 0.62, STILT_H, 0.62, cx + dx, STILT_H * 0.5 + 0.35, dz)
+                add_box(bm, M_STUC, 0.82, 0.24, 0.82, cx + dx, 0.52, dz)
+        # Espresso Corner Anchors + Grand Warm-Lit Front Vestibule Glazing per wing
+        for sx in (-w * 0.46, w * 0.46):
+            add_box(bm, M_ESPR, 1.35, STILT_H, 1.35, cx + sx, STILT_H * 0.5 + 0.35, d * 0.455)
+        add_box(bm, M_SLATE, 4.4, 2.15, 0.14, cx, 1.48, d * 0.462)
+        add_box(bm, M_GLASS, 4.0, 1.95, 0.06, cx, 1.48, d * 0.465)
+        add_box(bm, M_LAMP, 3.6, 0.08, 0.16, cx, STILT_H + 0.05, d * 0.48)
 
-    # Sedan arriving near entrance drive
-    add_parked_sedan(bm, gate_cx + 2.2, 0.12, 18.8, body_mid=1, yaw_rad=1.57)
-
-    # Sculpted Courtyard, Perimeter & Rear Boundary Trees/Palms (matching `aeirial-view.webp` & `terrace-garden.webp`)
+    # Natural Feather-Frond Palms inside Arrival Courtyard & Podium Corners
     for idx, (tx, tz, ht) in enumerate([
-        (-7.4, 12.6, 6.2), (8.2, 12.6, 6.2),
-        (-31.8, 12.2, 5.8), (-22.0, 12.4, 5.2),
-        (22.5, 12.4, 5.2), (33.8, 5.2, 5.8),
-        (33.8, -5.5, 5.6), (-31.8, -5.5, 5.6),
-        (-4.5, -13.4, 6.0), (5.5, -13.4, 6.0),
-        (0.4, -14.0, 5.6),
+        (-7.4, 12.6, 6.4), (8.2, 12.6, 6.4),
+        (-31.6, 12.2, 6.0), (24.0, 12.4, 5.8),
+        (-4.8, -13.4, 6.2), (5.6, -13.4, 6.2),
+        (0.4, -14.0, 5.8),
     ]):
         add_palm_cluster(bm, tx, tz, height=ht, seed=idx + 1)
+
+    # Lush Multi-Branch Shade Trees along Side Property Borders, Rear Border Treeline & Opposite Street Edge
+    for idx, (tx, tz, ht) in enumerate([
+        (-33.4, 4.5, 6.2), (-33.4, -6.5, 6.4),
+        (35.0, 3.2, 6.2), (35.0, -7.2, 6.4),
+        (-28.5, -18.2, 6.8), (-18.0, -18.8, 7.2), (-8.5, -18.4, 6.6),
+        (9.5, -18.4, 6.6), (19.5, -18.8, 7.2), (30.0, -18.2, 6.8),
+        (-24.0, 30.2, 6.2), (-9.0, 30.4, 6.0), (11.5, 30.4, 6.0), (26.5, 30.2, 6.2),
+    ]):
+        add_shade_tree(bm, tx, tz, height=ht, seed=idx + 11)
 
     finalize_object("Campus_Mesh", bm, mats, campus, Vector(), bevel_w=0.0)
 

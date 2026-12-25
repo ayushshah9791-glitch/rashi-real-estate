@@ -159,6 +159,8 @@ export default function PhotorealFloorPlanViewer({
           <img
             src={BLOCK_CONFIG[selectedBlock].plan3DSrc}
             alt={`Shree Tower ${selectedBlock} Official 3D Brochure Floor Plan`}
+            loading="lazy"
+            decoding="async"
             onLoad={() => setImgLoaded(true)}
             className="block max-w-[100%] max-h-[260px] sm:max-h-[340px] lg:max-h-[66vh] w-auto h-auto object-contain select-none"
           />

@@ -4,20 +4,42 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { siteData, getAssetUrl } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
 import { Quote, ArrowRight, ShieldCheck } from "lucide-react";
 
 export default function TeamAndTestimonialsPage() {
-  const { brand, team, testimonials } = siteData;
+  const ctx = useSiteData();
+  const { brand, team } = siteData;
+  const companyName = ctx?.cms.brand.company_name || brand.company_name;
+  const reraReg = ctx?.cms.brand.rera_registration || brand.rera_registration;
+  const teamMembers =
+    ctx?.cms.teamConfig?.leadershipMembers?.length
+      ? ctx.cms.teamConfig.leadershipMembers.map((m) => ({
+          name: m.name,
+          role: m.role,
+          photoSrc: m.photoUrl,
+        }))
+      : team.map((m) => ({
+          name: m.name,
+          role: m.role,
+          photoSrc: getAssetUrl(m.photo_local),
+        }));
+  const testimonialsHeading =
+    ctx?.cms.teamConfig?.testimonialsHeading || "Shree Tower Resident Testimonials";
+  const testimonials =
+    ctx?.cms.testimonials && ctx.cms.testimonials.length > 0
+      ? ctx.cms.testimonials.map((t) => ({ author: t.name, project: t.role, review: t.quote }))
+      : siteData.testimonials;
 
   return (
     <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-24">
       <SubPageMotionHeader
-        eyebrow={`${brand.company_name} · Leadership & Community`}
+        eyebrow={`${companyName} · Leadership & Community`}
         title="Leadership & Homeowners"
         subtitle="Meet the leadership board guiding Rashi Real Estate in Guwahati alongside verified Shree Tower homeowner perspectives."
-        backHref="/about"
+        backHref="/"
       />
       <div className="w-[100%] max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-14 space-y-20">
         {/* Leadership Board */}
@@ -33,18 +55,18 @@ export default function TeamAndTestimonialsPage() {
             </div>
             <span className="inline-flex items-center gap-2 text-[0.75rem] font-mono text-[#6E542B]">
               <ShieldCheck className="w-4 h-4" />
-              <span>{brand.rera_registration}</span>
+              <span>{reraReg}</span>
             </span>
           </ArchitecturalReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {team.map((member, idx) => (
+            {teamMembers.map((member, idx) => (
               <ArchitecturalReveal key={member.name} delayIndex={idx} variant="scale">
                 <div className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 rounded-[24px] p-7 text-center space-y-4 shadow-[0_12px_32px_rgba(17,18,20,0.06)] hover:border-[#B59461] transition-colors">
                   <div className="relative w-28 h-28 mx-auto rounded-full overflow-hidden border-[2px] border-[#D4BE98]/60 bg-[#F5F5F7]">
                     <Image
-                      src={getAssetUrl(member.photo_local)}
-                      alt={`${member.name} — ${member.role}`}
+                      src={member.photoSrc}
+                      alt={`${member.name} - ${member.role}`}
                       fill
                       className="object-cover"
                     />
@@ -68,7 +90,7 @@ export default function TeamAndTestimonialsPage() {
               02 / Homeowner Experiences
             </span>
             <h2 className="font-serif text-[2rem] sm:text-[2.75rem] font-normal text-[#1D1D1F] mt-1">
-              Shree Tower Resident Testimonials
+              {testimonialsHeading}
             </h2>
           </ArchitecturalReveal>
 

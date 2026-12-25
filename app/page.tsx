@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -24,6 +25,7 @@ import BlueprintDividerDraw from "@/components/ui/BlueprintDividerDraw";
 import PillGlowButton from "@/components/ui/PillGlowButton";
 import { siteData, getAssetUrl } from "@/lib/data";
 import type { BlockId } from "@/lib/shreeTower3DData";
+import { useSiteData } from "@/components/SiteDataProvider";
 import { Maximize2, X, ShieldCheck, ArrowUpRight } from "lucide-react";
 
 /**
@@ -33,6 +35,7 @@ import { Maximize2, X, ShieldCheck, ArrowUpRight } from "lucide-react";
  *   -> Interactive 3D ScrollMorph gallery -> Two-wing Residences overview -> About -> Archive -> Connectivity -> FAQs & Journal -> CTA
  */
 export default function HomePage() {
+  const ctx = useSiteData();
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [selectedUnitForVisit, setSelectedUnitForVisit] = useState<string>(
     "Block A · Unit A - 2 BHK (1,045 Sq. Ft.)"
@@ -41,7 +44,20 @@ export default function HomePage() {
   const [activeBlock, setActiveBlock] = useState<BlockId>("Block A");
   const [activeFloor, setActiveFloor] = useState<1 | 2 | 3 | 4 | 5 | 6>(3);
 
+  useEffect(() => {
+    if (!lightboxSrc) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxSrc(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxSrc]);
+
   const { brand, projects } = siteData;
+  const reraReg = ctx?.cms.brand.rera_registration || brand.rera_registration;
+  const phonePrimary = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
+  const companyName = ctx?.cms.brand.company_name || brand.company_name;
+  const ctaPrimary = ctx?.cms.hero.cta_primary || "Schedule A Visit";
   const specsList = Object.entries(projects.shree_tower.specifications);
 
   const handleEnquireUnit = (unitText?: string) => {
@@ -230,14 +246,14 @@ export default function HomePage() {
         <ArchitecturalReveal className="max-w-3xl mx-auto space-y-5 sm:space-y-6">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border-[1px] border-white/20 text-[0.6875rem] font-mono text-[#D4BE98]">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{brand.rera_registration}</span>
+            <span>{reraReg}</span>
           </div>
           <h2 className="font-sans font-light text-[2rem] sm:text-[3.75rem] leading-[1.04] text-[#FFFFFF]">
             Experience Shree Tower{" "}
             <span className="font-serif italic text-[#D4BE98]">In Person.</span>
           </h2>
           <p className="text-[0.9375rem] text-[#F6F3EC]/75 max-w-xl mx-auto font-light">
-            Walk the Odalbakra site, review RERA records, and tour finished residences with Rashi Real Estate.
+            Walk the Odalbakra site, review RERA records, and tour finished residences with {companyName}.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <PillGlowButton
@@ -246,43 +262,69 @@ export default function HomePage() {
               onClick={() => handleEnquireUnit("Shree Tower Private Tour")}
               className="text-[0.75rem]"
             >
-              Schedule A Visit
+              {ctaPrimary}
             </PillGlowButton>
             <PillGlowButton
               variant="glass"
-              href={`tel:+91${brand.contact.phone_primary}`}
+              href={`tel:+91${phonePrimary}`}
               className="text-[0.75rem]"
             >
-              Call +91 {brand.contact.phone_primary}
+              Call +91 {phonePrimary}
             </PillGlowButton>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            {ctx?.cms.featureVisibility?.showEmiCalculator !== false && (
+              <Link
+                href="/emi-calculator"
+                className="rounded-full border-[1px] border-white/20 bg-[#161618] hover:border-[#D4BE98] text-[#F6F3EC] py-[0.45em] px-[1em] text-[0.6875rem] font-mono inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>Home Loan EMI Estimator</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#D4BE98]" />
+              </Link>
+            )}
+            {ctx?.cms.featureVisibility?.showReraLedger !== false && (
+              <Link
+                href="/rera-disclaimer"
+                className="rounded-full border-[1px] border-white/20 bg-[#161618] hover:border-[#D4BE98] text-[#F6F3EC] py-[0.45em] px-[1em] text-[0.6875rem] font-mono inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>Assam RERA Ledger</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#D4BE98]" />
+              </Link>
+            )}
           </div>
         </ArchitecturalReveal>
       </section>
 
-      {/* Lightbox Modal */}
-      {lightboxSrc && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[110] bg-[#0B0B0D]/95 lg:backdrop-blur-xl flex items-center justify-center p-4"
-          onClick={() => setLightboxSrc(null)}
-        >
-          <button
-            type="button"
+      {/* Lightbox Modal (portaled above Navbar stacking context) */}
+      {lightboxSrc &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Shree Tower Image Preview"
+            className="fixed inset-0 z-[150] bg-[#0B0B0D]/95 lg:backdrop-blur-xl flex items-center justify-center p-4"
             onClick={() => setLightboxSrc(null)}
-            aria-label="Close image preview"
-            className="absolute top-6 right-6 p-2.5 rounded-full border-[1px] border-white/25 text-[#F6F3EC] hover:border-white cursor-pointer"
           >
-            <X className="w-5 h-5" />
-          </button>
-          <img
-            src={lightboxSrc}
-            alt="Shree Tower high-resolution view"
-            className="max-w-[94vw] max-h-[86vh] object-contain rounded-[14px] border-[1px] border-white/15"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setLightboxSrc(null)}
+              aria-label="Close image preview"
+              className="fixed top-6 right-6 z-[160] p-2.5 rounded-full bg-[#161618] border-[1px] border-white/25 text-[#F6F3EC] hover:border-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={lightboxSrc}
+              alt="Shree Tower high-resolution view"
+              loading="lazy"
+              decoding="async"
+              className="max-w-[94vw] max-h-[86vh] object-contain rounded-[14px] border-[1px] border-white/15"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>,
+          document.body
+        )}
 
       {/* Site Visit Booking Modal */}
       <ScheduleVisitModal

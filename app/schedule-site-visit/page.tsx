@@ -1,19 +1,30 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { siteData } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { Calendar, Phone, CheckCircle2, MessageCircle, MapPin } from "lucide-react";
 
 export default function ScheduleSiteVisitPage() {
+  const ctx = useSiteData();
   const { brand, projects } = siteData;
+  const phonePrimary = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
+  const whatsappBase = ctx?.cms.brand.whatsapp || brand.social_links.whatsapp;
+  const timeSlots = ctx?.cms.bookingConfig?.timeSlots?.length
+    ? ctx.cms.bookingConfig.timeSlots
+    : ["Morning (10 AM - 12 PM)", "Afternoon (3:30 PM - 5:30 PM)", "Twilight (6 PM - 8 PM)"];
+  const showTimeSlots = ctx?.cms.bookingConfig?.showTimeSlots ?? true;
+  const showWhatsappDirect = ctx?.cms.bookingConfig?.showWhatsappDirect ?? true;
 
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
     unitPreference: "2 BHK (1,045 Sq. Ft.)",
     date: "",
+    timeSlot: timeSlots[0] || "Morning (10 AM - 12 PM)",
+    consentAccepted: false,
   });
 
   const [submitted, setSubmitted] = useState(false);
@@ -21,8 +32,14 @@ export default function ScheduleSiteVisitPage() {
   const [referenceId, setReferenceId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const whatsappBookingUrl = `${brand.social_links.whatsapp}?text=${encodeURIComponent(
-    `Hello Rashi Real Estate! I want to schedule a site tour of Shree Tower, Odalbakra.\nName: ${formData.name || "Buyer"}\nPhone: ${formData.phone || "Shared via WhatsApp"}\nUnit: ${formData.unitPreference}\nDate: ${formData.date || "Flexible"}${referenceId ? `\nRef: ${referenceId}` : ""}`
+  useEffect(() => {
+    if (timeSlots.length > 0 && !timeSlots.includes(formData.timeSlot)) {
+      setFormData((prev) => ({ ...prev, timeSlot: timeSlots[0] }));
+    }
+  }, [timeSlots, formData.timeSlot]);
+
+  const whatsappBookingUrl = `${whatsappBase}?text=${encodeURIComponent(
+    `Hello ${ctx?.cms.brand.company_name || "Rashi Real Estate"}! I want to schedule a site tour.\nName: ${formData.name || "Buyer"}\nPhone: ${formData.phone || "Shared via WhatsApp"}\nUnit: ${formData.unitPreference}\nDate: ${formData.date || "Flexible"}\nSlot: ${formData.timeSlot}${referenceId ? `\nRef: ${referenceId}` : ""}`
   )}`;
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
@@ -34,6 +51,10 @@ export default function ScheduleSiteVisitPage() {
     }
     if (formData.phone.replace(/\D/g, "").length < 10) {
       setSubmitError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+    if (!formData.consentAccepted) {
+      setSubmitError("Please acknowledge consent under India DPDP Act 2023 before submitting.");
       return;
     }
 
@@ -58,6 +79,8 @@ export default function ScheduleSiteVisitPage() {
           phone: formData.phone,
           unitPreference: formData.unitPreference,
           preferredDate: formData.date,
+          timeSlot: formData.timeSlot,
+          consentAccepted: formData.consentAccepted,
         }),
       });
       const json = await res.json();
@@ -202,11 +225,46 @@ export default function ScheduleSiteVisitPage() {
                   </div>
                 </div>
 
+                {showTimeSlots && (
+                  <div>
+                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                      Preferred Time Slot
+                    </label>
+                    <select
+                      value={formData.timeSlot}
+                      onChange={(e) => setFormData({ ...formData, timeSlot: e.target.value })}
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                    >
+                      {timeSlots.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 {submitError && (
                   <p className="text-[0.8125rem] text-red-700 font-medium bg-red-50 border-[1px] border-red-200 rounded-xl px-3.5 py-2">
                     {submitError}
                   </p>
                 )}
+
+                <label className="flex items-start gap-2.5 text-[0.75rem] text-[#424245] leading-relaxed cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.consentAccepted}
+                    onChange={(e) => setFormData({ ...formData, consentAccepted: e.target.checked })}
+                    className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
+                  />
+                  <span>
+                    I consent to Rashi Real Estate contacting me via phone or WhatsApp about Shree Tower under the{" "}
+                    <a href="/privacy-policy" target="_blank" className="text-[#6E542B] underline underline-offset-2">
+                      DPDP Privacy Policy
+                    </a>
+                    .
+                  </span>
+                </label>
 
                 <div className="pt-2 space-y-3">
                   <MagneticButton
@@ -217,15 +275,17 @@ export default function ScheduleSiteVisitPage() {
                     <Calendar className="w-4 h-4 text-[#D4B483]" />
                     <span>{submitting ? "Booking Tour..." : "Confirm Site Tour"}</span>
                   </MagneticButton>
-                  <a
-                    href={whatsappBookingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-[100%] btn-outline-editorial text-[0.75rem] uppercase tracking-[0.08em] flex items-center justify-center gap-2"
-                  >
-                    <MessageCircle className="w-4 h-4 text-[#A67C52]" />
-                    <span>Confirm via WhatsApp</span>
-                  </a>
+                  {showWhatsappDirect && (
+                    <a
+                      href={whatsappBookingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-[100%] btn-outline-editorial text-[0.75rem] uppercase tracking-[0.08em] flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle className="w-4 h-4 text-[#A67C52]" />
+                      <span>Confirm via WhatsApp (+91 {phonePrimary})</span>
+                    </a>
+                  )}
                 </div>
               </form>
             ) : (

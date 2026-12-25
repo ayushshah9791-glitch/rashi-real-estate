@@ -1,32 +1,67 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { siteData } from "@/lib/data";
+import { faqIndexedTokens, siteData } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import { useDebounce } from "@/lib/useDebounce";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
 import { Search, ChevronDown, Phone, MessageCircle, SearchX, RotateCcw } from "lucide-react";
 
 export default function FaqsPage() {
+  const ctx = useSiteData();
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedQuery = useDebounce(searchQuery, 200);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const { faqs, brand } = siteData;
+  const { brand } = siteData;
+  const phonePrimary = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
+  const whatsappUrl = ctx?.cms.brand.whatsapp || brand.social_links.whatsapp;
+  const faqs = ctx?.cms.faqs && ctx.cms.faqs.length > 0 ? ctx.cms.faqs : siteData.faqs;
 
   const isDebouncing = searchQuery.trim() !== debouncedQuery.trim();
+
+  const indexed = useMemo(
+    () =>
+      faqs === siteData.faqs
+        ? faqIndexedTokens
+        : faqs.map((faq, index) => ({
+            index,
+            faq,
+            searchBlob: `${faq.question} ${faq.answer}`.toLowerCase(),
+          })),
+    [faqs]
+  );
 
   const filteredFaqs = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
     if (!q) return faqs;
-    return faqs.filter(
-      (f) =>
-        f.question.toLowerCase().includes(q) ||
-        f.answer.toLowerCase().includes(q)
-    );
-  }, [faqs, debouncedQuery]);
+    return indexed.filter((item) => item.searchBlob.includes(q)).map((item) => item.faq);
+  }, [faqs, indexed, debouncedQuery]);
+
+  const faqSchema = useMemo(
+    () => ({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: f.answer,
+        },
+      })),
+    }),
+    [faqs]
+  );
 
   return (
     <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c"),
+        }}
+      />
       <SubPageMotionHeader
         eyebrow="Buyer Support Desk"
         title="Frequently Asked Questions"
@@ -110,13 +145,13 @@ export default function FaqsPage() {
                     key={faq.question}
                     className={`rounded-[20px] border-[1px] transition-all duration-300 ${
                       isOpen
-                        ? "bg-[#FFFFFF] border-[#B59461] shadow-[0_12px_30px_rgba(17,18,20,0.08)]"
-                        : "bg-[#FFFFFF]/80 border-[#1D1D1F]/10 hover:border-[#1D1D1F]/25"
+                        ? "bg-[#FFFFFF] border-[#8D7147] shadow-[0_14px_34px_rgba(17,18,20,0.09)]"
+                        : "bg-[#FFFFFF] border-[#1D1D1F]/16 hover:border-[#8D7147]/60"
                     }`}
                   >
                     <button
                       onClick={() => setOpenIndex(isOpen ? null : idx)}
-                      className="w-[100%] px-6 py-4.5 flex items-center justify-between gap-4 text-left cursor-pointer"
+                      className="w-[100%] px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
                       aria-expanded={isOpen}
                     >
                       <span className="text-[0.9375rem] font-semibold text-[#1D1D1F]">
@@ -149,14 +184,14 @@ export default function FaqsPage() {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <a
-                href={`tel:+91${brand.contact.phone_primary}`}
+                href={`tel:+91${phonePrimary}`}
                 className="btn-bronze-rect text-[0.75rem] font-mono"
               >
                 <Phone className="w-3.5 h-3.5" />
-                <span>Call +91 {brand.contact.phone_primary}</span>
+                <span>Call +91 {phonePrimary}</span>
               </a>
               <a
-                href={brand.social_links.whatsapp}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-hairline-rect text-[0.75rem] font-mono"

@@ -1,15 +1,20 @@
-import { timingSafeEqual } from "crypto";
-import type { NextRequest } from "next/server";
+import dns from "dns/promises";
+import net from "net";
+import { randomBytes, timingSafeEqual } from "crypto";
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  ADMIN_LEGACY_COOKIE_NAME,
+  SUPERADMIN_COOKIE_NAME,
+  verifySuperadminSessionToken,
+} from "@/lib/edge-session";
+import {
+  claimRedisOnceKey,
+  getRedisConfig,
+  readRedisKey,
+  writeRedisKey,
+} from "@/lib/server/redis";
 
-/**
- * Server-only operational utilities:
- *  - Cache layer (Upstash Redis REST when env configured, in-memory LRU fallback)
- *  - Sliding-window rate limiting
- *  - Idempotency-Key response store
- *  - Circuit breaker & request timeout guard
- *  - Structured JSON logger & per-route p50/p95/p99 latency histogram
- *  - Role-Based Access Control (RBAC) & Secure cookie helpers
- */
+export { readRedisKey, writeRedisKey };
 
 interface CacheEntry<T> {
   value: T;
@@ -33,20 +38,251 @@ interface CircuitState {
 }
 
 const CACHE_MAX = 200;
+const RATE_BUCKET_MAX = 2000;
 const memoryCache = new Map<string, CacheEntry<unknown>>();
 const idempotencyStore = new Map<string, IdempotencyEntry>();
 const rateBuckets = new Map<string, RateBucket>();
+const usedNonces = new Map<string, number>();
 const circuitBreakers = new Map<string, CircuitState>();
 const latencySamples = new Map<string, number[]>();
 const routeErrors = new Map<string, number>();
 
 const cacheStats = { hits: 0, misses: 0, redisConfigured: false };
 
-function getRedisConfig() {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  cacheStats.redisConfigured = Boolean(url && token);
-  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+export function safeTimingEqual(aStr: string, bStr: string): boolean {
+  const a = Buffer.from(aStr);
+  const b = Buffer.from(bStr);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * Checks whether an IPv4 or IPv6 address belongs to loopback, private, CGNAT,
+ * multicast, unspecified, or link-local ranges (including IPv4-mapped IPv6).
+ */
+export function isPrivateOrReservedIp(ipRaw: string): boolean {
+  const ip = ipRaw.trim().toLowerCase().replace(/^\[|\]$/g, "").split("%")[0];
+  if (!ip) return true;
+
+  if (net.isIPv4(ip)) {
+    const parts = ip.split(".").map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+      return true;
+    }
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true; // Current/Private/Loopback
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
+    if (a === 169 && b === 254) return true; // Link-local / Cloud Metadata
+    if (a === 172 && b >= 16 && b <= 31) return true; // Private 172.16.0.0/12
+    if (a === 192 && b === 0 && parts[2] === 0) return true; // 192.0.0.0/24
+    if (a === 192 && b === 168) return true; // Private 192.168.0.0/16
+    if (a === 198 && (b === 18 || b === 19)) return true; // Benchmarking 198.18.0.0/15
+    if (a >= 224) return true; // Multicast & Reserved 224.0.0.0/4+
+    return false;
+  }
+
+  if (net.isIPv6(ip)) {
+    // Unspecified :: or loopback ::1
+    if (ip === "::" || ip === "::1" || /^0+(:0+)*(:0+)?$/.test(ip)) return true;
+    // Dotted embedded IPv4 (::ffff:127.0.0.1 or ::127.0.0.1)
+    const lastColon = ip.lastIndexOf(":");
+    const tail = lastColon >= 0 ? ip.slice(lastColon + 1) : "";
+    if (tail && net.isIPv4(tail)) {
+      return isPrivateOrReservedIp(tail);
+    }
+    // Expand hex IPv6 for ::ffff:xxxx:xxxx / ::xxxx:xxxx / fc00::/7 / fe80::/10 / ff00::/8 / 64:ff9b::/96 / 2002::/16
+    const halves = ip.split("::");
+    if (halves.length > 2) return true;
+    const left = halves[0] ? halves[0].split(":").filter(Boolean) : [];
+    const right = halves[1] ? halves[1].split(":").filter(Boolean) : [];
+    const missing = halves.length === 2 ? Math.max(0, 8 - left.length - right.length) : 0;
+    const groups = [
+      ...left,
+      ...Array(missing).fill("0"),
+      ...right,
+    ].map((g) => parseInt(g, 16) || 0);
+    if (groups.length !== 8) return true;
+
+    const g0 = groups[0];
+    if (groups.every((v) => v === 0) || (groups.slice(0, 7).every((v) => v === 0) && groups[7] === 1)) {
+      return true; // :: or ::1
+    }
+    if ((g0 & 0xfe00) === 0xfc00) return true; // Unique local fc00::/7
+    if ((g0 & 0xffc0) === 0xfe80) return true; // Link-local fe80::/10
+    if ((g0 & 0xff00) === 0xff00) return true; // Multicast ff00::/8
+    // IPv4-mapped ::ffff:xxxx:xxxx or IPv4-compatible ::xxxx:xxxx
+    const isMapped =
+      groups.slice(0, 5).every((v) => v === 0) && (groups[5] === 0xffff || groups[5] === 0);
+    if (isMapped) {
+      const embedded = `${groups[6] >> 8}.${groups[6] & 0xff}.${groups[7] >> 8}.${groups[7] & 0xff}`;
+      return isPrivateOrReservedIp(embedded);
+    }
+    // NAT64 64:ff9b::/96 or 2002::/16 (6to4)
+    if (g0 === 0x0064 && groups[1] === 0xff9b) {
+      const embedded = `${groups[6] >> 8}.${groups[6] & 0xff}.${groups[7] >> 8}.${groups[7] & 0xff}`;
+      return isPrivateOrReservedIp(embedded);
+    }
+    if (g0 === 0x2002) {
+      const embedded = `${groups[1] >> 8}.${groups[1] & 0xff}.${groups[2] >> 8}.${groups[2] & 0xff}`;
+      return isPrivateOrReservedIp(embedded);
+    }
+    return false;
+  }
+
+  return true;
+}
+
+export function isSafePublicWebhookUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const isProd = process.env.NODE_ENV === "production";
+    if (isProd && parsed.protocol !== "https:") return false;
+    if (!["https:", "http:"].includes(parsed.protocol)) return false;
+
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+      return false;
+    }
+    if (net.isIP(host)) {
+      return !isPrivateOrReservedIp(host);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function safeWebhookFetch(
+  rawUrl: string,
+  init: RequestInit
+): Promise<Response> {
+  if (!isSafePublicWebhookUrl(rawUrl)) {
+    throw new Error("Blocked unsafe webhook URL");
+  }
+  const parsed = new URL(rawUrl.trim());
+  const host = parsed.hostname.replace(/^\[|\]$/g, "");
+  if (!net.isIP(host)) {
+    const addrs = await dns.lookup(host, { all: true });
+    if (!addrs || addrs.length === 0 || addrs.some((a) => isPrivateOrReservedIp(a.address))) {
+      throw new Error("Webhook DNS resolved to private or reserved IP");
+    }
+  }
+  return fetch(parsed.toString(), {
+    ...init,
+    redirect: "error",
+  });
+}
+
+export async function sendResendEmail(params: {
+  to: string[];
+  subject: string;
+  text: string;
+  circuitName?: string;
+}): Promise<boolean> {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  if (!resendKey || params.to.length === 0) return false;
+  const { data } = await runWithCircuitBreaker(
+    params.circuitName || "resend-email",
+    async () => {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(3000),
+        redirect: "error",
+        body: JSON.stringify({
+          from:
+            process.env.RESEND_FROM_EMAIL?.trim() ||
+            "Rashi Real Estate <noreply@rashirealestate.com>",
+          to: params.to,
+          subject: params.subject,
+          text: params.text,
+        }),
+      });
+      return res.ok;
+    },
+    () => false
+  );
+  return Boolean(data);
+}
+
+export interface LeadDispatchResult {
+  emailSent: boolean;
+  webhookSent: boolean;
+  targetDepartment: "sales" | "technical";
+  targetEmail: string;
+}
+
+export async function dispatchLeadNotifications(payload: {
+  id: string;
+  department: "sales" | "technical";
+  source: string;
+  name: string;
+  phone: string;
+  email?: string;
+  unitPreference?: string;
+  preferredDate?: string;
+  timeSlot?: string;
+  requirement?: string;
+  message?: string;
+}): Promise<LeadDispatchResult> {
+  const defaultEmail = process.env.ADMIN_NOTIFY_EMAIL?.trim() || "info@rashirealestate.com";
+  const techEmail = process.env.TECH_NOTIFY_EMAIL?.trim() || defaultEmail;
+  const targetEmail = payload.department === "technical" ? techEmail : defaultEmail;
+
+  const subjectPrefix =
+    payload.department === "technical"
+      ? `[Tech Issue ${payload.id}]`
+      : `[New Shree Tower Lead ${payload.id}]`;
+
+  const emailSent = await sendResendEmail({
+    to: [targetEmail],
+    subject: `${subjectPrefix} ${payload.name} (${payload.phone})`,
+    text: [
+      `Reference ID: ${payload.id}`,
+      `Department: ${payload.department.toUpperCase()}`,
+      `Source: ${payload.source}`,
+      `Name: ${payload.name}`,
+      `Phone: ${payload.phone}`,
+      `Email: ${payload.email || "Not provided"}`,
+      `Unit: ${payload.unitPreference || "General"}`,
+      `Visit Date / Slot: ${payload.preferredDate || "Flexible"} · ${payload.timeSlot || "Any"}`,
+      `Requirement: ${payload.requirement || "Site Visit"}`,
+      `Notes: ${payload.message || "None"}`,
+    ].join("\n"),
+  });
+
+  const webhookUrl = process.env.INQUIRY_WEBHOOK_URL?.trim();
+  let webhookSent = false;
+
+  if (webhookUrl && isSafePublicWebhookUrl(webhookUrl)) {
+    const { data } = await runWithCircuitBreaker(
+      "inquiry-webhook",
+      async () => {
+        const res = await safeWebhookFetch(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(2500),
+          body: JSON.stringify({
+            event: "rashi.inquiry.created",
+            targetEmail,
+            ...payload,
+          }),
+        });
+        return res.ok;
+      },
+      () => false
+    );
+    webhookSent = Boolean(data);
+  }
+
+  return {
+    emailSent,
+    webhookSent,
+    targetDepartment: payload.department,
+    targetEmail,
+  };
 }
 
 export async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label = "Operation"): Promise<T> {
@@ -106,36 +342,18 @@ export async function withServerCache<T>(
 ): Promise<{ value: T; cached: boolean; backend: "redis" | "memory" }> {
   const now = Date.now();
   const redis = getRedisConfig();
+  cacheStats.redisConfigured = Boolean(redis);
 
-  // Optional external Redis (Upstash REST) when configured via server env vars
   if (redis) {
-    const { data, degraded } = await runWithCircuitBreaker(
-      "upstash-redis",
-      async () => {
-        const res = await fetch(`${redis.url}/get/${encodeURIComponent(key)}`, {
-          headers: { Authorization: `Bearer ${redis.token}` },
-          signal: AbortSignal.timeout(1200),
-          cache: "no-store",
-        });
-        if (!res.ok) throw new Error(`Redis HTTP ${res.status}`);
-        const json = (await res.json()) as { result?: string | null };
-        if (json?.result) {
-          cacheStats.hits++;
-          return { hit: true as const, parsed: JSON.parse(json.result) as T };
-        }
-        return { hit: false as const, parsed: null };
-      },
-      () => ({ hit: false as const, parsed: null })
-    );
-
-    if (!degraded && data.hit && data.parsed !== null) {
-      return { value: data.parsed, cached: true, backend: "redis" };
+    const fromRedis = await readRedisKey<T>(key);
+    if (fromRedis !== null) {
+      cacheStats.hits++;
+      return { value: fromRedis, cached: true, backend: "redis" };
     }
   }
 
   const mem = memoryCache.get(key) as CacheEntry<T> | undefined;
   if (mem && mem.expiresAt > now) {
-    // Refresh LRU order
     memoryCache.delete(key);
     memoryCache.set(key, mem);
     cacheStats.hits++;
@@ -152,22 +370,25 @@ export async function withServerCache<T>(
   memoryCache.set(key, { value: fresh, expiresAt: now + ttlMs });
 
   if (redis) {
-    const ttlSec = Math.max(1, Math.round(ttlMs / 1000));
-    fetch(`${redis.url}/set/${encodeURIComponent(key)}/${encodeURIComponent(JSON.stringify(fresh))}?EX=${ttlSec}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${redis.token}` },
-      signal: AbortSignal.timeout(1200),
-    }).catch(() => {});
+    writeRedisKey(key, fresh, Math.max(1, Math.round(ttlMs / 1000))).catch(() => {});
   }
 
   return { value: fresh, cached: false, backend: redis ? "redis" : "memory" };
 }
 
 export function getClientIp(req: NextRequest): string {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
+  const vercelIp = req.headers.get("x-vercel-forwarded-for");
+  if (vercelIp) return vercelIp.split(",")[0].trim();
+  const cfIp = req.headers.get("cf-connecting-ip");
+  if (cfIp) return cfIp.trim();
   const realIp = req.headers.get("x-real-ip");
-  return realIp ? realIp.trim() : "127.0.0.1";
+  if (realIp) return realIp.trim();
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const parts = xff.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+  return "127.0.0.1";
 }
 
 export function checkRateLimit(
@@ -186,6 +407,17 @@ export function checkRateLimit(
   }
   rateBuckets.set(bucketKey, bucket);
 
+  if (rateBuckets.size > RATE_BUCKET_MAX) {
+    for (const [k, b] of rateBuckets.entries()) {
+      if (b.timestamps.every((t) => t <= cutoff)) rateBuckets.delete(k);
+    }
+    while (rateBuckets.size > RATE_BUCKET_MAX) {
+      const oldest = rateBuckets.keys().next().value;
+      if (oldest) rateBuckets.delete(oldest);
+      else break;
+    }
+  }
+
   const oldest = bucket.timestamps[0] ?? now;
   return {
     allowed,
@@ -193,6 +425,47 @@ export function checkRateLimit(
     remaining: Math.max(0, limit - bucket.timestamps.length),
     resetAt: Math.ceil((oldest + windowMs) / 1000),
   };
+}
+
+export function rateLimitResponse(
+  rl: { limit: number; remaining: number; resetAt: number },
+  traceparent: string,
+  message: string
+) {
+  const retryAfter = Math.max(1, rl.resetAt - Math.floor(Date.now() / 1000));
+  return NextResponse.json(
+    { ok: false, code: "rate_limit_exceeded", error: message, request_id: traceparent },
+    {
+      status: 429,
+      headers: {
+        "Retry-After": String(retryAfter),
+        "X-RateLimit-Limit": String(rl.limit),
+        "X-RateLimit-Remaining": "0",
+        "X-RateLimit-Reset": String(rl.resetAt),
+        traceparent,
+      },
+    }
+  );
+}
+
+/**
+ * Burns a CAPTCHA nonce on first use so solved challenges cannot be replayed.
+ */
+export async function consumeCaptchaNonce(nonce: string, expMs: number): Promise<boolean> {
+  if (!nonce || nonce.length > 64) return false;
+  const now = Date.now();
+  const ttlSec = Math.max(10, Math.ceil((expMs - now) / 1000));
+
+  const claimedRedis = await claimRedisOnceKey(`rashi:captcha:used:${nonce}`, ttlSec);
+  if (claimedRedis === false) return false;
+  if (claimedRedis === true) return true;
+
+  for (const [k, expiry] of usedNonces.entries()) {
+    if (expiry <= now) usedNonces.delete(k);
+  }
+  if (usedNonces.has(nonce)) return false;
+  usedNonces.set(nonce, expMs);
+  return true;
 }
 
 export function readIdempotencyRecord(key: string | null): IdempotencyEntry | null {
@@ -215,24 +488,96 @@ export function writeIdempotencyRecord(key: string | null, status: number, body:
   idempotencyStore.set(key, { status, body, expiresAt: Date.now() + ttlMs });
 }
 
-export type Role = "public" | "sales-admin";
+export function invalidateServerCache(prefix: string) {
+  for (const key of Array.from(memoryCache.keys())) {
+    if (key.startsWith(prefix)) {
+      memoryCache.delete(key);
+    }
+  }
+}
+
+export function getLocalCacheEntry<T>(key: string): T | null {
+  const rec = memoryCache.get(key) as CacheEntry<T> | undefined;
+  if (!rec) return null;
+  if (rec.expiresAt <= Date.now()) {
+    memoryCache.delete(key);
+    return null;
+  }
+  return rec.value;
+}
+
+export function setLocalCacheEntry<T>(key: string, value: T, ttlMs: number) {
+  if (memoryCache.size >= CACHE_MAX) {
+    const oldestKey = memoryCache.keys().next().value;
+    if (oldestKey) memoryCache.delete(oldestKey);
+  }
+  memoryCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
+
+export function getOrCreateTraceparent(req?: { headers?: { get(name: string): string | null } }): string {
+  const incoming = req?.headers?.get("traceparent")?.trim() || "";
+  if (/^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/i.test(incoming)) {
+    return incoming.toLowerCase();
+  }
+  const traceId = randomBytes(16).toString("hex");
+  const spanId = randomBytes(8).toString("hex");
+  return `00-${traceId}-${spanId}-01`;
+}
+
+export function indexByKey<T, K>(items: T[], getKey: (item: T) => K): Map<K, T> {
+  const map = new Map<K, T>();
+  for (const item of items) {
+    map.set(getKey(item), item);
+  }
+  return map;
+}
+
+export type Role = "public" | "sales-admin" | "superadmin";
 
 export function authorizeAdminRequest(req: NextRequest): { authorized: boolean; role: Role } {
   const expected = process.env.INQUIRY_ADMIN_TOKEN?.trim();
-  if (!expected) {
-    return { authorized: false, role: "public" };
-  }
   const auth = req.headers.get("authorization") || "";
-  const cookieToken = req.cookies.get("rashi_admin_session")?.value || "";
-  const candidate = auth.startsWith("Bearer ") ? auth.slice(7).trim() : cookieToken;
-  if (!candidate) return { authorized: false, role: "public" };
+  const cookieToken = req.cookies.get(ADMIN_LEGACY_COOKIE_NAME)?.value || "";
+  let candidate = "";
+  if (auth.startsWith("Bearer ")) {
+    candidate = auth.slice(7).trim();
+  } else if (cookieToken) {
+    try {
+      candidate = decodeURIComponent(cookieToken);
+    } catch {
+      candidate = "";
+    }
+  }
 
-  const a = Buffer.from(candidate);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+  if (expected && candidate && safeTimingEqual(candidate, expected)) {
+    return { authorized: true, role: "sales-admin" };
+  }
+  return { authorized: false, role: "public" };
+}
+
+export async function authorizeSuperadminRequest(
+  req: NextRequest
+): Promise<{ authorized: boolean; role: Role; email?: string }> {
+  const signedCookie = req.cookies.get(SUPERADMIN_COOKIE_NAME)?.value;
+  if (!signedCookie) {
     return { authorized: false, role: "public" };
   }
-  return { authorized: true, role: "sales-admin" };
+  let decoded = "";
+  try {
+    decoded = decodeURIComponent(signedCookie);
+  } catch {
+    return { authorized: false, role: "public" };
+  }
+  const payload = await verifySuperadminSessionToken(decoded);
+  if (!payload) {
+    return { authorized: false, role: "public" };
+  }
+  const { getCurrentSessionVersion } = await import("@/lib/server/admin-credentials");
+  const currentVer = await getCurrentSessionVersion();
+  if ((payload.ver ?? 1) !== currentVer) {
+    return { authorized: false, role: "public" };
+  }
+  return { authorized: true, role: payload.role, email: payload.email };
 }
 
 export function buildSecureCookieHeader(name: string, value: string, maxAgeSec = 86400): string {
@@ -257,7 +602,7 @@ function percentile(sorted: number[], p: number): number {
 }
 
 export function getOperationalTelemetry() {
-  getRedisConfig();
+  cacheStats.redisConfigured = Boolean(getRedisConfig());
   const routes: Record<string, { samples: number; p50Ms: number; p95Ms: number; p99Ms: number; errors5xx: number }> = {};
   latencySamples.forEach((samples, route) => {
     const sorted = [...samples].sort((a, b) => a - b);

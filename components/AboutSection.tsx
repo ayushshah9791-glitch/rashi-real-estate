@@ -3,6 +3,7 @@
 import React, { useRef } from "react";
 import Link from "next/link";
 import { siteData } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import EditorialReveal from "@/components/ui/EditorialReveal";
 import MagneticButton from "@/components/ui/MagneticButton";
 import MotionMetricsStrip from "@/components/ui/MotionMetricsStrip";
@@ -49,7 +50,10 @@ const TRUST_PILLARS = [
 ];
 
 export default function AboutSection() {
+  const ctx = useSiteData();
   const { brand } = siteData;
+  const missionCopy = ctx?.cms.pages?.aboutMission || brand.mission;
+  const reraReg = ctx?.cms.brand.rera_registration || brand.rera_registration;
   const bentoRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -104,9 +108,9 @@ export default function AboutSection() {
           <div className="lg:col-span-5 space-y-5">
             <EditorialReveal variant="fade-up" delay={0.14}>
               <p className="text-[0.9375rem] text-[#4A5A54] leading-relaxed">
-                {brand.mission} Registered under{" "}
+                {missionCopy} Registered under{" "}
                 <span className="font-mono text-[0.8125rem] text-[#101E19] font-semibold">
-                  {brand.rera_registration}
+                  {reraReg}
                 </span>
                 , every residence pairs structural longevity with straightforward pricing.
               </p>

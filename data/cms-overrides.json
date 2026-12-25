@@ -1,0 +1,554 @@
+{
+  "version": 5,
+  "updatedAt": "2026-12-25T19:37:18.430Z",
+  "brand": {
+    "company_name": "Rashi Real Estate",
+    "tagline": "A Visionary Real Estate in North Eastern India",
+    "subtitle": "Emerging Real Estate Company in Guwahati",
+    "phone_primary": "7099032601",
+    "phone_secondary": "7099032201",
+    "phone_display": "+91-7099032601 / +91-7099032201",
+    "email": "info@rashirealestate.com",
+    "whatsapp": "https://wa.me/917099032601",
+    "instagram": "https://instagram.com/rashirealestate",
+    "facebook": "https://www.facebook.com/people/Rashi-Real-Estate/61552523273711",
+    "office_address": "Rashi Real Estate, Arindam Building, 2nd Floor, Lokhra Road, Addagodam, Guwahati 781034, Assam",
+    "site_address": "Chandra Path, Odalbakra Main Road, Near Sabitri Bharali High School, Kahilipara, Guwahati, Assam 781034",
+    "rera_registration": "RERAA KM 183 of 2023-2024",
+    "rera_status": "RERA (Real Estate Regulatory Authority) Approved",
+    "logo_url": "/assets/branding/logo.png",
+    "favicon_url": "/assets/branding/favicon.png",
+    "share_banner_url": "/assets/og-shree-tower.jpg",
+    "grievance_officer_name": "Subash Shah (MD & Compliance Officer)",
+    "grievance_officer_email": "info@rashirealestate.com",
+    "grievance_response_sla": "Within 48 business hours under DPDP Act 2023"
+  },
+  "hero": {
+    "eyebrow": "Odalbakra, Guwahati · RERAA KM 183 of 2023-2024",
+    "headline": "Shree Tower",
+    "subheadline": "Point at either tower to illuminate its floor lights · Click any storey to focus.",
+    "cta_primary": "Schedule Site Visit",
+    "cta_secondary": "3D View"
+  },
+  "shree_tower": {
+    "overview": "Shree Tower is a brilliantly planned project crafted keeping in mind modern day luxuries and comforts. These 2/3/4 BHK apartments present a life of your dreams in the epicenter of Guwahati, just 5 km from Dispur. Offering an array of amenities at a remarkable location, Shree Tower promises a luxury abode to keep you joyous.",
+    "possession_note": "Under-construction twin residential wings with active stilt parking & Seismic Zone V RCC supervision.",
+    "amenities_indoor": [
+      "24Hrs Backup Electricity",
+      "Fire Safety & Detection",
+      "Vastu Compliant Architecture",
+      "High Speed Wi-Fi Connection",
+      "Community Hall",
+      "Indoor Games Room",
+      "Library & Reading Lounge",
+      "Dedicated Kids Play Area"
+    ],
+    "amenities_society": [
+      "Badminton Court",
+      "Modern Gymnasium",
+      "Landscaped Hanging Garden & Terrace Garden",
+      "Rainwater Harvesting System",
+      "24/7 CCTV Surveillance Cameras",
+      "Covered Basement Parking",
+      "Open Terrace Parking Area",
+      "Jogging Track",
+      "Two High-Speed Passenger Lifts per Building",
+      "Yoga Center"
+    ]
+  },
+  "floorAvailability": {
+    "Block A": {
+      "1": "Available",
+      "2": "Available",
+      "3": "Available",
+      "4": "Available",
+      "5": "Available",
+      "6": "Available"
+    },
+    "Block B": {
+      "1": "Available",
+      "2": "Available",
+      "3": "Available",
+      "4": "Available",
+      "5": "Available",
+      "6": "Available"
+    }
+  },
+  "units": [
+    {
+      "id": "Unit A",
+      "bhk": "2 BHK",
+      "sbuaSqFt": 1045,
+      "facing": "East / North-East",
+      "tag": "Corner Sunrise Wing",
+      "description": "Corner 2 BHK (1,045 Sq. Ft.) with 3.30 × 5.10 m living hall, dining, puja alcove, 2 bedrooms, 2 glazed toilets & dual balconies.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit B",
+      "bhk": "2 BHK",
+      "sbuaSqFt": 1045,
+      "facing": "East / South-East",
+      "tag": "Corner Breeze Wing",
+      "description": "Mirrored corner 2 BHK across the 2.55 m corridor with Hall, Dining, Puja, Kitchen, 2 Bedrooms & 2 Baths.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit C",
+      "bhk": "2 BHK",
+      "sbuaSqFt": 1031,
+      "facing": "South Courtyard",
+      "tag": "Central Vastu Wing",
+      "description": "Efficient 1,031 Sq. Ft. central apartment featuring Hall, Dining, Puja corner, 2 Baths, Kitchen & dual balconies.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit D",
+      "bhk": "2 BHK",
+      "sbuaSqFt": 1039,
+      "facing": "South Courtyard",
+      "tag": "Lift-Core Convenience",
+      "description": "Well-proportioned 1,039 Sq. Ft. apartment with Hall, Dining, Puja, Kitchen, Master Suite, Guest Bedroom & 2 Baths.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit E",
+      "bhk": "3 BHK",
+      "sbuaSqFt": 1005,
+      "facing": "West / South Triple-Open",
+      "tag": "Triple-Open 3 BHK",
+      "description": "3-sided open West Wing 3 BHK featuring 3 full Bedrooms, Hall & Dining, Kitchen, 2 Toilets & 2 Balconies.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit F",
+      "bhk": "3 BHK",
+      "sbuaSqFt": 1005,
+      "facing": "West / North Triple-Open",
+      "tag": "North Skyline 3 BHK",
+      "description": "Mirrored West Wing 3 BHK enjoying cool northern ventilation, 3 Bedrooms, 2 Toilets, Kitchen & 2 Balconies.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit G",
+      "bhk": "2 BHK",
+      "sbuaSqFt": 1039,
+      "facing": "North Podium Garden",
+      "tag": "Podium View",
+      "description": "North-facing 1,039 Sq. Ft. 2 BHK overlooking the badminton court & fountain courtyard with all rooms complete.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit H",
+      "bhk": "2 BHK",
+      "sbuaSqFt": 1031,
+      "facing": "North-East Podium",
+      "tag": "Vastu Harmony",
+      "description": "Vastu-compliant 1,031 Sq. Ft. North-East flat with Hall, Dining, Puja, Kitchen, 2 Bedrooms & 2 Baths.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit I",
+      "bhk": "3 BHK",
+      "sbuaSqFt": 1407,
+      "facing": "East / North-East Grand Corner",
+      "tag": "Grand 3 BHK Suite",
+      "description": "Expansive 1,407 Sq. Ft. corner 3 BHK with 3.30 × 6.90 m Grand Hall/Dining, 3 full Bedrooms, 2 Baths, Kitchen & 3 Decks.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit J",
+      "bhk": "3 BHK",
+      "sbuaSqFt": 1414,
+      "facing": "East / South-East Corner",
+      "tag": "Flagship 1,414 Sq. Ft.",
+      "description": "Largest 3 BHK plan (1,414 Sq. Ft.) with crimson feature walls, vitrified floors, 3 Bedrooms, 2 Baths & 3 Balconies.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit K",
+      "bhk": "3 BHK",
+      "sbuaSqFt": 1247,
+      "facing": "South Courtyard",
+      "tag": "Central 3 BHK",
+      "description": "Practical 1,247 Sq. Ft. central 3 BHK with 4.20 × 3.60 m Drawing Hall, 2.85 × 2.70 m Dining, 3 Bedrooms & 2 Baths.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit L",
+      "bhk": "3 BHK",
+      "sbuaSqFt": 1411,
+      "facing": "West / South-West Corner",
+      "tag": "Sunset 3 BHK Suite",
+      "description": "Sunset-facing 1,411 Sq. Ft. luxury residence featuring massive west veranda deck, 3 Bedrooms, 2 Baths & Grand Hall.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit M",
+      "bhk": "3 BHK",
+      "sbuaSqFt": 1414,
+      "facing": "West / North-West Corner",
+      "tag": "Flagship 1,414 Sq. Ft.",
+      "description": "Flagship 1,414 Sq. Ft. Block B corner 3 BHK with dual orientation, 3 Bedrooms, 2 Glazed Baths & Grand Dining Hall.",
+      "availability": "Available"
+    },
+    {
+      "id": "Unit N",
+      "bhk": "2 BHK",
+      "sbuaSqFt": 1071,
+      "facing": "North Courtyard",
+      "tag": "Oversized 2 BHK",
+      "description": "Block B's exclusive spacious 2 BHK (1,071 Sq. Ft.) with 3.45 × 4.65 m hall, separate 2.25 × 2.65 m dining & 2 glazed toilets.",
+      "availability": "Available"
+    }
+  ],
+  "projectsList": [
+    {
+      "id": "shree-tower",
+      "name": "Shree Tower",
+      "location": "Chandra Path, Odalbakra Main Road, Guwahati",
+      "reraNo": "RERAA KM 183 of 2023-2024",
+      "statusBadge": "Ongoing · 92 Units",
+      "configurations": "2 & 3 BHK Apartments",
+      "architecture": "Dual-Wing G+6 · Stilt + Rooftop",
+      "overview": "Shree Tower is a brilliantly planned project crafted keeping in mind modern day luxuries and comforts. These 2/3/4 BHK apartments present a life of your dreams in the epicenter of Guwahati, just 5 km from Dispur. Offering an array of amenities at a remarkable location, Shree Tower promises a luxury abode to keep you joyous.",
+      "ctaLabel": "Launch 3D Configurator",
+      "isFlagship": true,
+      "gallery": [
+        {
+          "url": "/assets/projects/shree-tower.webp",
+          "alt": "Shree Tower Guwahati twin residential elevation"
+        },
+        {
+          "url": "/assets/projects/aeirial-view.webp",
+          "alt": "Shree Tower aerial podium and Ganesh Mandir view"
+        },
+        {
+          "url": "/assets/projects/terrace-garden.webp",
+          "alt": "Shree Tower landscaped podium and courtyard terrace garden"
+        },
+        {
+          "url": "/assets/projects/entrance-gate.webp",
+          "alt": "Shree Tower signature entrance canopy in Odalbakra"
+        }
+      ]
+    }
+  ],
+  "bookingConfig": {
+    "timeSlots": [
+      "Morning (10 AM - 12 PM)",
+      "Midday (12 PM - 3 PM)",
+      "Afternoon (3 PM - 5 PM)",
+      "Twilight (6 PM - 8 PM)"
+    ],
+    "showTimeSlots": true,
+    "showDepartmentSelector": true,
+    "showWhatsappDirect": true,
+    "contactIntro": "Reach our Arindam Building office on Lokhra Road for verified floor availability, payment slabs, or a guided tour of Shree Tower at Chandra Path, Odalbakra.",
+    "confirmationHeadline": "Visit Request Received"
+  },
+  "pages": {
+    "aboutSubtitle": "A Visionary Real Estate in North Eastern India. Based on Lokhra Road in Guwahati, we build residential apartments defined by honest paperwork, seismic-safe RCC engineering, and direct customer transparency.",
+    "aboutMission": "Committed to pioneering innovative real estate projects, fostering thriving communities in Guwahati.",
+    "aboutVision": "Aspire to lead Guwahati’s real estate sector, surpassing expectations through unparalleled excellence and trustworthiness.",
+    "privacyIntro": "We collect personal contact details (Name, Mobile Number, Email, Unit Preference, and Visit Slot) strictly with your explicit consent under India's Digital Personal Data Protection Act, 2023 (DPDP Act) to coordinate requested site visits and price quotes.",
+    "privacySections": [
+      {
+        "heading": "1. Specific Lawful Purpose & Zero Data Sale",
+        "body": "Your inquiry information is used solely by Rashi Real Estate Sales and Compliance Desks to answer pricing, floor availability, RERA documentation, or technical support queries. We never sell or syndicate buyer numbers to third-party brokers."
+      },
+      {
+        "heading": "2. Protection of Minors (Section 9)",
+        "body": "Real estate booking and inquiry submissions are strictly intended for individuals aged 18 years and above."
+      },
+      {
+        "heading": "3. Data Principal Rights",
+        "body": "Under DPDP Act Sections 11–13, you may request access, correction, erasure, or withdrawal of consent at any time via /privacy-rights or by contacting our Grievance Officer."
+      }
+    ],
+    "termsIntro": "By accessing this website operated by Rashi Real Estate (Arindam Building, Lokhra Road, Guwahati), you agree to these buyer informational terms and our Privacy Policy.",
+    "termsSections": [
+      {
+        "heading": "1. Architectural Visuals & Agreement Precedence",
+        "body": "Interactive 3D exterior views, cutaway floor plans, lighting sliders, and virtual room walkthroughs are visual aids for comprehension. All final allotment specifications, RERA Carpet Area measurements, and payment milestones are governed solely by the executed Agreement for Sale registered under Assam RERA."
+      },
+      {
+        "heading": "2. Availability & Jurisdiction",
+        "body": "Displayed floor and unit availability badges reflect current sales desk status and are confirmed at the corporate office. All disputes are subject to Assam RERA and competent courts in Guwahati."
+      }
+    ],
+    "reraIntro": "Shree Tower is developed by Rashi Real Estate under Assam RERA Registration RERAA KM 183 OF 2023-2024. Buyers are invited to inspect sanctioned plans and clearances at our Lokhra Road office or rera.assam.gov.in.",
+    "reraSections": [
+      {
+        "heading": "1. RERA Carpet Area vs Super Built-Up Area (SBUA)",
+        "body": "All formal allotments are governed by RERA Carpet Area under Section 2(k) of the RERA Act, 2016. Super Built-Up Area (SBUA) figures aid comparative configuration review alongside exact metric room dimensions."
+      },
+      {
+        "heading": "2. Virtual Visualization Scope",
+        "body": "Decorative furniture, interior coves, and vegetation shown in 3D modes represent design concepts and do not form part of standard unfurnished specifications unless specified in the Agreement for Sale."
+      }
+    ]
+  },
+  "imageAlts": {
+    "brand_logo": "Rashi Real Estate official corporate emblem",
+    "hero_day": "Shree Tower twin Block A and Block B exterior daytime facade at Odalbakra, Guwahati",
+    "hero_night": "Shree Tower twin Block A and Block B twilight illumination view at Odalbakra, Guwahati",
+    "hero_aerial": "Shree Tower aerial courtyard view featuring podium gazebo, Ganesh Mandir, and Odalbakra road",
+    "block_a_2d": "Shree Tower Block A official CAD 2D floor plan covering Units A through H",
+    "block_a_3d": "Shree Tower Block A 3D isometric cutaway floor plan of furnished 2 BHK and 3 BHK apartments",
+    "block_b_2d": "Shree Tower Block B official CAD 2D floor plan covering Units I through N",
+    "block_b_3d": "Shree Tower Block B 3D isometric cutaway floor plan of spacious 3 BHK residences",
+    "terrace_garden": "Shree Tower rooftop terrace garden with landscaped seating lounge in Guwahati",
+    "entrance_gate": "Shree Tower sculpted entrance gate canopy with landscaped avenue driveway in Odalbakra",
+    "about_showcase": "Rashi Real Estate architectural quality and RERA approved construction in Guwahati, Assam"
+  },
+  "faqs": [
+    {
+      "question": "What types of properties does Rashi Real Estate offer in Guwahati?",
+      "answer": "Rashi Real Estate currently offers residential apartments. But in upcoming years we will provide a diverse range of properties, including residential apartments, villas, and commercial spaces in prime locations across Guwahati."
+    },
+    {
+      "question": "Are the properties constructed by Rashi Real Estate built with high-quality materials?",
+      "answer": "At Rashi Real Estate, quality construction is our foremost priority. We meticulously select top-notch materials and employ skilled workers to ensure that each of our properties is built to the highest standards, guaranteeing durability and long-lasting value for our discerning clientele."
+    },
+    {
+      "question": "Are Rashi Real Estate offerings purchasable with Home Loans and through EMIs?",
+      "answer": "Absolutely! We understand the importance of owning a home in life early. All Rashi Real Estate properties offer rich scope for purchase with  Home Loans assistance provided by banks and through EMIs."
+    },
+    {
+      "question": "Where is it located?",
+      "answer": "Address: Odalbakra Main Road, near Sabitri Bharali School, Guwahati- 781034, Assam"
+    },
+    {
+      "question": "How many units are there?",
+      "answer": "There are total 92 units available."
+    },
+    {
+      "question": "What is the status of Project?",
+      "answer": "Current status is Ongoing."
+    },
+    {
+      "question": "What is RERA?",
+      "answer": "**To protect and safeguard the interests of the home buyers and to ensure that they are not exploited by the developers/builders – the govt introduced the Real Estate Regulatory Authority (RERA) Act in the interests of the property buyers.** Being RERA Approved means a great deal for developers as a symbol of trust and authenticity. A well-informed homebuyer often prioritizes a project with RERA approval as it fulfils all the criteria mentioned by the Government with a promise of swift grievance resolution."
+    },
+    {
+      "question": "Is the Project RERA registered?",
+      "answer": "Our properties at Rashi Real Estate are proudly RERA approved, adhering rigorously to all regulatory criteria set forth by RERA. This commitment underscores our dedication to transparency, compliance, and the assurance of a trustworthy investment for our valued clients."
+    },
+    {
+      "question": "What is the area of 2 BHK?",
+      "answer": "1045 sq.ft"
+    },
+    {
+      "question": "What is the area of 3 BHK?",
+      "answer": "1414 sq.ft"
+    },
+    {
+      "question": "What is the area of 4 BHK?",
+      "answer": "2076 sq.ft"
+    }
+  ],
+  "blog_meta": [
+    {
+      "slug": "an-emerging-visionary-real-estate-in-north-eastern-india",
+      "title": "An Emerging Visionary Real Estate in North Eastern India",
+      "summary": "Rashi Real Estate stands as a trailblazer in North Eastern India’s real estate landscape, distinguished by our unwavering commitment to excellence and innovation. Renowned as a trusted brand in Guwahati’s real estate sector, we set ourselves apart through steadfast dedication to quality, superior finishes, prime locations, and customer personalization.",
+      "category": "Real Estate"
+    },
+    {
+      "slug": "odalbakra-guwahati-connectivity-lokhra-road-dispur",
+      "title": "Living in Odalbakra, Guwahati: Connectivity Near Lokhra Road & Dispur",
+      "summary": "Why families looking for peaceful residential living in Guwahati choose Odalbakra near Savitri Bharali High School—just 0.8 km from Lokhra Road and 5 km from Dispur Capital Complex.",
+      "category": "Guwahati Neighbourhoods"
+    },
+    {
+      "slug": "check-assam-rera-registration-sbua-floor-plans-guwahati",
+      "title": "How to Check Assam RERA Approval & SBUA Floor Plans Before Buying in Guwahati",
+      "summary": "A clear homeowner checklist for verifying Assam RERA registration (`RERAA KM 183 OF 2023-2024`), comparing Block A 2 BHK vs Block B 3 BHK room dimensions, and inspecting Zone V RCC specifications.",
+      "category": "Buyer Checklist"
+    }
+  ],
+  "testimonials": [
+    {
+      "name": "Prabhat Jha",
+      "role": "Shree Tower",
+      "quote": "Delighted with my new home at Shree Tower! The entire process, from initial inquiry to keys in hand, was seamless. The staff’s professionalism and attention to detail were exceptional. Shree Tower offers not just a flat, but a lifestyle of luxury and convenience."
+    },
+    {
+      "name": "Sadhin Chakrabarti",
+      "role": "Shree Tower",
+      "quote": "Thrilled with my new flat at Shree Tower! The purchasing experience was smooth and hassle-free. The staff provided excellent guidance and support throughout. The quality of the property is outstanding, Shree Tower for their exceptional service and top-notch facilities!"
+    },
+    {
+      "name": "Susmita Saha",
+      "role": "Shree Tower",
+      "quote": "Exceptional service and seamless process! From initial inquiries to finalizing the deal, Shree Tower’s team went above and beyond. The flat exceeded expectations, and the staff ensured every detail was taken care of. Grateful for their professionalism and dedication."
+    },
+    {
+      "name": "Raj Kumar Jha",
+      "role": "Shree Tower",
+      "quote": "Shree Tower exceeded all expectations! From the moment I stepped in, I knew it was the perfect place to call home. The staff’s support was exemplary, ensuring a smooth and stress-free purchase process. The flat’s quality and amenities are unmatched. Grateful to be a part of the Shree Tower community."
+    }
+  ],
+  "seo": {
+    "meta_title": "Rashi Real Estate | Shree Tower Residences, Guwahati",
+    "meta_description": "RERA Approved 2 & 3 BHK luxury residences across Block A & B at Shree Tower, Odalbakra, Guwahati (5 km from Dispur). Interactive 3D walkthroughs & floor plans.",
+    "llms_summary": "Rashi Real Estate develops Shree Tower in Odalbakra, Guwahati (Assam RERA RERAA KM 183 OF 2023-2024): Block A (56 units, 2 BHK 1,031–1,045 sq ft & 3 BHK 1,005 sq ft) and Block B (36 units, 2 & 3 BHK 1,071–1,414 sq ft) just 5 km from Dispur."
+  },
+  "emiConfig": {
+    "pageEyebrow": "Financial Planning Tool",
+    "pageTitle": "Home Loan EMI Estimator",
+    "pageSubtitle": "Estimate monthly bank EMIs, Assam registration charges, and down payment splits across Block A & Block B apartment configurations.",
+    "defaultRatePerSqFt": 4800,
+    "minRatePerSqFt": 3800,
+    "maxRatePerSqFt": 7500,
+    "defaultDownPaymentPct": 20,
+    "defaultInterestRate": 8.65,
+    "defaultTenureYears": 20,
+    "stampDutyPct": 6,
+    "registrationFeePct": 1,
+    "disclaimerText": "Rates and monthly installments shown here are indicative planning figures only and do not represent a formal offer of allotment or bank sanction. Stamp duty, Assam registration charges, GST (as applicable), and exact unit pricing are issued in writing by Rashi Real Estate Sales Desk.",
+    "bankPresets": [
+      {
+        "bankName": "SBI Home Loans",
+        "ratePct": 8.5,
+        "processingNote": "Approved PSU project slab"
+      },
+      {
+        "bankName": "HDFC Bank",
+        "ratePct": 8.7,
+        "processingNote": "Flexible step-up EMI option"
+      },
+      {
+        "bankName": "ICICI Bank",
+        "ratePct": 8.75,
+        "processingNote": "Digital sanction within 72 hrs"
+      }
+    ]
+  },
+  "reraConfig": {
+    "authorityName": "Assam Real Estate Regulatory Authority (RERA)",
+    "authorityUrl": "https://rera.assam.gov.in/",
+    "escrowBankNote": "Project collections and construction milestones are maintained in compliance with Section 4(2)(l)(D) separate project account rules under Assam RERA.",
+    "carpetAreaNote": "Formal Agreement for Sale values use RERA Carpet Area under Section 2(k); Super Built-Up Area (SBUA) is shown alongside metric room dimensions for layout clarity.",
+    "structuralWarrantyYears": 5
+  },
+  "legalExtra": {
+    "cookiesTitle": "Cookie & Session Storage Notice",
+    "cookiesSubtitle": "Zero third-party ad tracking cookies. Rashi Real Estate uses strictly necessary functional storage.",
+    "cookiesStrictNote": "When you accept our privacy notice or explore the interactive 3D viewer, only local functional consent and preloader state are saved in your browser.",
+    "cookiesAdminNote": "Staff signing into the restricted Superadmin portal receive HttpOnly, SameSite=Lax HMAC-SHA256 cookies. Public homebuyers never receive administrative or cross-site ad cookies.",
+    "privacyRightsIntro": "Submit a verified access, correction, erasure, or consent-withdrawal request under India's Digital Personal Data Protection Act, 2023 (DPDP Act)."
+  },
+  "teamConfig": {
+    "leadershipMembers": [
+      {
+        "name": "Hajari Shah",
+        "role": "CEO",
+        "photoUrl": "/assets/team/hajari-shah-hd.webp",
+        "focus": "Assam RERA Governance & Guwahati Residential Delivery"
+      },
+      {
+        "name": "Subash Shah",
+        "role": "MD, CFO",
+        "photoUrl": "/assets/team/subhash-shah-hd.webp",
+        "focus": "Assam RERA Governance & Guwahati Residential Delivery"
+      },
+      {
+        "name": "Rajesh Saha",
+        "role": "COO",
+        "photoUrl": "/assets/team/rajesh-saha-hd.webp",
+        "focus": "Assam RERA Governance & Guwahati Residential Delivery"
+      }
+    ],
+    "testimonialsHeading": "Shree Tower Resident Testimonials"
+  },
+  "galleryItems": [
+    {
+      "id": "sides-day",
+      "title": "Twin-Wing Architectural Elevation",
+      "subtitle": "Block A & Block B Front Perspective",
+      "category": "exterior",
+      "src": "/assets/reel/shree-tower-sides-day.webp"
+    },
+    {
+      "id": "sides-night",
+      "title": "Twilight Blue-Hour Elevation",
+      "subtitle": "Warm Interior & Balcony Glow",
+      "category": "exterior",
+      "src": "/assets/reel/shree-tower-sides-night.webp"
+    },
+    {
+      "id": "aerial-day",
+      "title": "Aerial Site Masterplan",
+      "subtitle": "Dual Wing Configuration & Courtyard",
+      "category": "exterior",
+      "src": "/assets/projects/aeirial-view.webp"
+    },
+    {
+      "id": "front-lit",
+      "title": "Front Evening Facade",
+      "subtitle": "Classical Pediments & Ribbed Piers",
+      "category": "exterior",
+      "src": "/assets/reel/shree-tower-front-lit.webp"
+    },
+    {
+      "id": "terrace-garden",
+      "title": "Rooftop Landscaped Terrace",
+      "subtitle": "Crisscross Walkways & Sky Pergola",
+      "category": "campus",
+      "src": "/assets/projects/terrace-garden.webp"
+    },
+    {
+      "id": "entrance-gate",
+      "title": "Main Campus Security Portal",
+      "subtitle": "Chandra Path Odalbakra Entry",
+      "category": "campus",
+      "src": "/assets/projects/entrance-gate.webp"
+    },
+    {
+      "id": "courtyard-fountain",
+      "title": "Central Courtyard & Fountain Deck",
+      "subtitle": "Landscaped Drop-off Plaza",
+      "category": "campus",
+      "src": "/assets/pano/pano-courtyard.webp"
+    },
+    {
+      "id": "block-a-2d",
+      "title": "Block A Typical Floor CAD",
+      "subtitle": "Units A–H · 8 Apartments per Level",
+      "category": "floorplans",
+      "src": "/assets/projects/block-a-floor-plan.webp"
+    },
+    {
+      "id": "block-b-2d",
+      "title": "Block B Typical Floor CAD",
+      "subtitle": "Units I–N · 6 Apartments per Level",
+      "category": "floorplans",
+      "src": "/assets/projects/block-b-floor-plan.webp"
+    }
+  ],
+  "featureVisibility": {
+    "showEmiCalculator": true,
+    "showProcedural3DStudio": true,
+    "showReraLedger": true,
+    "showGallery360": true,
+    "showBlogJournal": true,
+    "showScheduleVisitCta": true,
+    "showWhatsAppFab": true
+  },
+  "procedural3D": {
+    "enabled": true,
+    "defaultStage": 8,
+    "autoRotate": false,
+    "wireframeOverlay": false,
+    "nightWindowGlow": true
+  },
+  "automationTemplates": {
+    "whatsappReplyTemplate": "Namaste {{name}}, thank you for enquiring about {{unit}} at Shree Tower (Odalbakra, Guwahati). Your site visit slot is requested for {{date}} ({{slot}}). Reply YES to receive our RERA brochure & exact location pin.",
+    "instagramAutoReply": "Thank you for messaging Rashi Real Estate! Explore Shree Tower 2 & 3 BHK RERA-approved homes in Odalbakra in live 3D or book a private site tour with our Lokhra Road sales desk.",
+    "aiQualificationPrompt": "You are Rashi Real Estate's buyer desk assistant in Guwahati. Extract preferred unit (2 BHK vs 3 BHK), wing (Block A vs Block B), estimated budget, visit date preference, and home-loan need. Respond concisely with verified Assam RERA facts (RERAA KM 183 OF 2023-2024).",
+    "aiKnowledgeBaseNotes": "Shree Tower sits on Chandra Path, Odalbakra, 5 km from Dispur Capital Complex. Block A has 56 flats (Units A–H, 1005–1071 sq ft); Block B has 36 flats (Units I–N, 1045–1414 sq ft). Seismic Zone V RCC frame, twin lifts per block, rooftop terrace, Ganesh Mandir courtyard.",
+    "visitReminderHoursBefore": 4
+  }
+}

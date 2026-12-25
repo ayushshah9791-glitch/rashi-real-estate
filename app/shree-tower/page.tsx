@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import ShreeTowerReelStage from "@/components/ShreeTowerReelStage";
 import FloorUnitChoiceExplorer from "@/components/FloorUnitChoiceExplorer";
@@ -8,19 +8,37 @@ import ConnectivitySection from "@/components/ConnectivitySection";
 import ScheduleVisitModal from "@/components/ScheduleVisitModal";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
 import EditorialReveal from "@/components/ui/EditorialReveal";
+import { useSiteData } from "@/components/SiteDataProvider";
 import { siteData } from "@/lib/data";
 import { ShieldCheck, CheckCircle2, Calendar, Phone, Box, ExternalLink } from "lucide-react";
 
 const PASCAL_EDITOR_URL = process.env.NEXT_PUBLIC_PASCAL_EDITOR_URL || "";
 
 export default function ShreeTowerPage() {
+  const ctx = useSiteData();
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+  const [isStudioPreview, setIsStudioPreview] = useState<boolean | null>(null);
   const [selectedUnitPrefill, setSelectedUnitPrefill] = useState<string>(
     "Block A · Unit A - 2 BHK (1,045 Sq. Ft.)"
   );
 
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      (window.self !== window.top || window.location.search.includes("studioPreview=1"))
+    ) {
+      setIsStudioPreview(true);
+    } else {
+      setIsStudioPreview(false);
+    }
+  }, []);
+
   const { brand, projects } = siteData;
   const { shree_tower } = projects;
+  const phonePrimary = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
+  const reraNo = ctx?.cms.brand.rera_registration || shree_tower.rera_no;
+  const overviewCopy = ctx?.cms.shree_tower.overview || shree_tower.overview;
+  const heroTitle = ctx?.cms.hero.headline || shree_tower.name;
   const specsList = Object.entries(shree_tower.specifications);
 
   const handleEnquireUnit = (unitText?: string) => {
@@ -30,11 +48,41 @@ export default function ShreeTowerPage() {
 
   return (
     <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen">
-      {/* Stage Hero focused directly on Interactive Dual-Block 3D Building Showcase */}
-      <ShreeTowerReelStage
-        defaultView="exterior"
-        onOpenModal={handleEnquireUnit}
-      />
+      {/* Instant Hybrid Stage: Light Photoreal Stage inside Admin Studio iframe (<150ms), full 3D Engine on Public Route */}
+      {isStudioPreview !== false ? (
+        <section
+          aria-label="Shree Tower Studio Preview Stage"
+          className="relative w-[100%] min-h-[420px] lg:min-h-[100dvh] bg-[#0B0B0D] text-[#F6F3EC] flex items-end overflow-hidden pt-28 pb-10 px-6 sm:px-10"
+        >
+          <img
+            src="/assets/reel/shree-tower-sides-day.webp"
+            alt={ctx?.cms.imageAlts.hero_day || "Shree Tower elevation preview"}
+            className="absolute inset-0 w-[100%] h-[100%] object-cover opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-[#0B0B0D]/45 to-transparent" />
+          <div className="relative z-10 max-w-4xl space-y-3">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#0B0B0D]/85 border-[1px] border-[#D4BE98]/40 px-3.5 py-1 text-[0.6875rem] font-mono text-[#D4BE98]">
+              <Box className="w-3.5 h-3.5" />
+              <span>
+                {isStudioPreview === true
+                  ? "Studio Instant Preview (3D Walkthrough Loads on Public Site)"
+                  : "Preparing Shree Tower 3D Twin Residences..."}
+              </span>
+            </span>
+            <h2 className="font-serif text-[2.25rem] sm:text-[3rem] leading-tight text-[#FFFFFF]">
+              {heroTitle} · Block A &amp; Block B
+            </h2>
+            <p className="text-[0.875rem] text-[#F6F3EC]/85 max-w-2xl">
+              {overviewCopy}
+            </p>
+          </div>
+        </section>
+      ) : (
+        <ShreeTowerReelStage
+          defaultView="exterior"
+          onOpenModal={handleEnquireUnit}
+        />
+      )}
 
       {/* Optional Pascal BIM Workspace Handoff (only shown when public env URL is configured) */}
       {PASCAL_EDITOR_URL && (
@@ -69,20 +117,20 @@ export default function ShreeTowerPage() {
             <EditorialReveal variant="clip">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0B0B0D] text-[#D4BE98] text-[0.75rem] font-mono">
                 <ShieldCheck className="w-4 h-4" />
-                <span>{shree_tower.rera_no}</span>
+                <span>{reraNo}</span>
               </div>
             </EditorialReveal>
 
             <EditorialReveal variant="clip" delay={0.08}>
               <h1 className="font-sans font-light text-[2.25rem] sm:text-[3.5rem] tracking-[-0.025em] text-[#1D1D1F] leading-[1.06]">
-                {shree_tower.name},{" "}
+                {heroTitle},{" "}
                 <span className="font-serif italic font-normal text-[#8D7147]">Odalbakra</span>
               </h1>
             </EditorialReveal>
 
             <EditorialReveal variant="fade-up" delay={0.14}>
               <p className="text-[1rem] text-[#5A5D64] leading-relaxed">
-                {shree_tower.overview}
+                {overviewCopy}
               </p>
             </EditorialReveal>
 
@@ -90,18 +138,18 @@ export default function ShreeTowerPage() {
               <button
                 type="button"
                 onClick={() => handleEnquireUnit("Shree Tower Site Visit")}
-                className="rounded-full bg-[#0B0B0D] text-[#F6F3EC] hover:bg-[#23262C] py-[0.72em] px-[1.5em] text-[0.75rem] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer shadow-[0_12px_30px_rgba(17,18,20,0.18)]"
+                className="rounded-full bg-[#0B0B0D] text-[#F6F3EC] hover:bg-[#23262C] py-[0.72em] px-[1.5em] text-[0.75rem] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-[0_12px_30px_rgba(17,18,20,0.18)]"
               >
                 <Calendar className="w-4 h-4 text-[#D4BE98]" />
                 <span>Book a Site Tour</span>
               </button>
 
               <a
-                href={`tel:+91${brand.contact.phone_primary}`}
-                className="rounded-full border-[1px] border-[#1D1D1F]/25 bg-[#FFFFFF] hover:bg-[#0B0B0D] hover:text-[#FFFFFF] text-[#1D1D1F] py-[0.7em] px-[1.45em] text-[0.75rem] font-mono inline-flex items-center gap-2 transition-all"
+                href={`tel:+91${phonePrimary}`}
+                className="rounded-full border-[1px] border-[#1D1D1F]/25 bg-[#FFFFFF] hover:bg-[#0B0B0D] hover:text-[#FFFFFF] text-[#1D1D1F] py-[0.7em] px-[1.45em] text-[0.75rem] font-mono inline-flex items-center gap-2 transition-all active:scale-[0.98]"
               >
                 <Phone className="w-3.5 h-3.5 text-[#8D7147]" />
-                <span>+91 {brand.contact.phone_primary}</span>
+                <span>+91 {phonePrimary}</span>
               </a>
             </div>
           </div>
@@ -123,7 +171,10 @@ export default function ShreeTowerPage() {
                   Indoor Provisions
                 </span>
                 <ul className="space-y-2 text-[#1D1D1F]/85">
-                  {shree_tower.amenities.indoor.map((item) => (
+                  {(ctx?.cms.shree_tower?.amenities_indoor?.length
+                    ? ctx.cms.shree_tower.amenities_indoor
+                    : shree_tower.amenities.indoor
+                  ).map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#8D7147] shrink-0 mt-0.5" />
                       <span>{item}</span>
@@ -137,7 +188,10 @@ export default function ShreeTowerPage() {
                   Campus &amp; Society
                 </span>
                 <ul className="space-y-2 text-[#1D1D1F]/85">
-                  {shree_tower.amenities.society.map((item) => (
+                  {(ctx?.cms.shree_tower?.amenities_society?.length
+                    ? ctx.cms.shree_tower.amenities_society
+                    : shree_tower.amenities.society
+                  ).map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#8D7147] shrink-0 mt-0.5" />
                       <span>{item}</span>
@@ -193,7 +247,7 @@ export default function ShreeTowerPage() {
                 <ul className="space-y-1.5 text-[0.8125rem] text-[#F6F3EC]/70">
                   {spec.details.map((d, dIdx) => (
                     <li key={dIdx} className="flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#D4BE98] mt-2 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D4BE98] mt-1 shrink-0" />
                       <span>{d}</span>
                     </li>
                   ))}

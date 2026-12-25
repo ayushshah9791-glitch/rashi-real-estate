@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { siteData } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import {
   Quote,
   ShieldCheck,
@@ -11,7 +12,12 @@ import {
 } from "lucide-react";
 
 export default function SocialProofSection() {
-  const { brand, testimonials } = siteData;
+  const ctx = useSiteData();
+  const reraReg = ctx?.cms.brand.rera_registration || siteData.brand.rera_registration;
+  const testimonials =
+    ctx?.cms.testimonials && ctx.cms.testimonials.length > 0
+      ? ctx.cms.testimonials.map((t) => ({ author: t.name, project: t.role, review: t.quote }))
+      : siteData.testimonials;
 
   return (
     <section
@@ -35,7 +41,7 @@ export default function SocialProofSection() {
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 py-[0.45em] px-[1em] rounded-full bg-[#F6F3EC] border-[1px] border-[#111214]/12 text-[0.6875rem] font-mono text-[#111214]">
               <ShieldCheck className="w-3.5 h-3.5 text-[#6E542B]" />
-              <span>{brand.rera_registration}</span>
+              <span>{reraReg}</span>
             </span>
             <Link
               href="/team"

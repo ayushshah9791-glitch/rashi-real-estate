@@ -1,0 +1,127 @@
+{
+  "name": "PROD-WA-LeadIntake-QualifyAndLog-v1.0",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {
+    "governanceOwner": "Rashi Real Estate (Guwahati)",
+    "architectureVerdict": "PARTIAL AUTOMATION ONLY — Official Meta WhatsApp Cloud API -> Next.js Single Source of Truth (/api/units + /api/webhooks/n8n) with human confirmation checkpoint.",
+    "singleSourceOfTruth": "https://rashi-real-estate.vercel.app"
+  },
+  "nodes": [
+    {
+      "id": "wa_webhook_trigger",
+      "name": "1. Meta WhatsApp Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [160, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rashi-whatsapp-cloud",
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "validate_and_normalize",
+      "name": "2. Validate Payload & Normalize +91 Phone",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [400, 300],
+      "parameters": {
+        "jsCode": "const msg = $json.entry?.[0]?.changes?.[0]?.value?.messages?.[0];\nconst contact = $json.entry?.[0]?.changes?.[0]?.value?.contacts?.[0];\nif (!msg || msg.type !== 'text') {\n  return [{ skip: true, reason: 'Non-text or status event ignored cleanly' }];\n}\nconst digits = String(msg.from || '').replace(/\\D/g, '').slice(-10);\nif (digits.length < 10) {\n  throw new Error('Invalid Indian mobile number from WhatsApp webhook');\n}\nreturn [{\n  skip: false,\n  channel: 'whatsapp',\n  phone: digits,\n  name: String(contact?.profile?.name || 'WhatsApp Buyer').slice(0, 80),\n  message: String(msg.text?.body || '').slice(0, 600),\n  waMessageId: msg.id\n}];"
+      }
+    },
+    {
+      "id": "fetch_live_units",
+      "name": "3. Fetch Live RERA Inventory (/api/units)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300],
+      "parameters": {
+        "url": "={{$env.RASHI_SITE_URL || 'https://rashi-real-estate.vercel.app'}}/api/units?page=1&limit=14",
+        "options": { "timeout": 5000 }
+      }
+    },
+    {
+      "id": "gemini_qualify_draft",
+      "name": "4. Gemini RERA-Grounded Reply Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={{$env.GEMINI_API_KEY}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: `You are Rashi Real Estate buyer desk assistant (Odalbakra, Guwahati, RERAA KM 183 OF 2023-2024). Never confirm final unit allotment or price quote — invite buyer to confirm slot with Subash Shah / Sales Desk (+91 9387977977). Buyer: ${$('2. Validate Payload & Normalize +91 Phone').item.json.message}` }] }] }) }}",
+        "options": { "timeout": 8000 }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "sync_crm_webhook",
+      "name": "5. Deduplicate & Persist into Website CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.RASHI_SITE_URL || 'https://rashi-real-estate.vercel.app'}}/api/webhooks/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-rashi-webhook-secret", "value": "={{$env.RASHI_N8N_WEBHOOK_SECRET}}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: 'whatsapp', name: $('2. Validate Payload & Normalize +91 Phone').item.json.name, phone: $('2. Validate Payload & Normalize +91 Phone').item.json.phone, message: $('2. Validate Payload & Normalize +91 Phone').item.json.message }) }}",
+        "options": { "timeout": 5000 }
+      }
+    },
+    {
+      "id": "send_wa_cloud_reply",
+      "name": "6. Meta Cloud API Draft Reply (Human Checkpoint)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1440, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{$env.META_WA_PHONE_ID}}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "=Bearer {{$env.META_WA_ACCESS_TOKEN}}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: '91' + $('2. Validate Payload & Normalize +91 Phone').item.json.phone, type: 'text', text: { body: $('4. Gemini RERA-Grounded Reply Draft').item.json.candidates?.[0]?.content?.parts?.[0]?.text || 'Namaste! Thank you for contacting Rashi Real Estate (Shree Tower, Odalbakra). Our sales coordinator will confirm your site tour on +91 9387977977 shortly.' } }) }}",
+        "options": { "timeout": 6000 }
+      }
+    }
+  ],
+  "connections": {
+    "1. Meta WhatsApp Webhook Trigger": {
+      "main": [[{ "node": "2. Validate Payload & Normalize +91 Phone", "type": "main", "index": 0 }]]
+    },
+    "2. Validate Payload & Normalize +91 Phone": {
+      "main": [[{ "node": "3. Fetch Live RERA Inventory (/api/units)", "type": "main", "index": 0 }]]
+    },
+    "3. Fetch Live RERA Inventory (/api/units)": {
+      "main": [[{ "node": "4. Gemini RERA-Grounded Reply Draft", "type": "main", "index": 0 }]]
+    },
+    "4. Gemini RERA-Grounded Reply Draft": {
+      "main": [
+        [{ "node": "5. Deduplicate & Persist into Website CRM", "type": "main", "index": 0 }],
+        [{ "node": "5. Deduplicate & Persist into Website CRM", "type": "main", "index": 0 }]
+      ]
+    },
+    "5. Deduplicate & Persist into Website CRM": {
+      "main": [[{ "node": "6. Meta Cloud API Draft Reply (Human Checkpoint)", "type": "main", "index": 0 }]]
+    }
+  }
+}

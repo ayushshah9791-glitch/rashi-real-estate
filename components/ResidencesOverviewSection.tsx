@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Box, Compass, Layers } from "lucide-react";
+import { ArrowRight, Box, CheckCircle2, Compass, Layers } from "lucide-react";
 import { BLOCK_CONFIG } from "@/lib/shreeTower3DData";
 import PillGlowButton from "@/components/ui/PillGlowButton";
 
@@ -83,7 +83,7 @@ export default function ResidencesOverviewSection({
               <div className="relative w-[100%] aspect-[16/9] overflow-hidden bg-[#111214]">
                 <img
                   src={wing.image}
-                  alt={`${wing.id} — ${wing.headline}`}
+                  alt={`${wing.id}: ${wing.headline}`}
                   loading="lazy"
                   className="w-[100%] h-[100%] object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
                 />
@@ -109,7 +109,7 @@ export default function ResidencesOverviewSection({
                   <ul className="space-y-2.5 text-[0.875rem] text-[#484B52]">
                     {wing.highlights.map((pt) => (
                       <li key={pt} className="flex items-start gap-2.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#6E542B] mt-2 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[#8D7147] mt-0.5 shrink-0" />
                         <span>{pt}</span>
                       </li>
                     ))}

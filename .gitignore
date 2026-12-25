@@ -8,11 +8,15 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+__pycache__/
+*.pyc
 
 # Local buyer lead storage & env secrets
 .env
 .env*.local
 data/inquiries.json
+data/admin-credentials.json
+data/automations-secrets.json
 
 # Scratch / Blender previews & raw downloaded HDRI/model caches
 scripts/blender/preview_*.png

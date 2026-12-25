@@ -6,6 +6,7 @@ import * as THREE from "three";
 import {
   ArrowLeft,
   Camera,
+  Compass,
   Maximize2,
   Minimize2,
   Moon,
@@ -603,7 +604,7 @@ export default function PhotoSphere360Modal({
       role="dialog"
       aria-modal="true"
       aria-label={`360° Photorealistic View — ${titleLabel}`}
-      className="fixed inset-0 z-[120] w-[100vw] h-[100dvh] bg-[#0E231D] text-[#FFFFFF] select-none overflow-hidden"
+      className="fixed inset-0 z-[150] w-[100vw] h-[100dvh] bg-[#0E231D] text-[#FFFFFF] select-none overflow-hidden"
     >
       {/* Panorama Sphere Mount OR Original Project Photo */}
       {showOriginalRef && activeRoom.referencePhotoSrc ? (
@@ -611,6 +612,8 @@ export default function PhotoSphere360Modal({
           <img
             src={activeRoom.referencePhotoSrc}
             alt={`${activeRoom.name} Official Brochure Render`}
+            loading="lazy"
+            decoding="async"
             className="max-w-[92%] max-h-[82%] object-contain rounded-2xl border-[1px] border-white/20 shadow-2xl"
           />
         </div>
@@ -640,7 +643,7 @@ export default function PhotoSphere360Modal({
             }}
             className="fixed z-20 flex items-center gap-2 whitespace-nowrap py-[0.45em] px-[0.9em] rounded-full bg-[#111214]/90 backdrop-blur-md hover:bg-[#D4B483] text-white hover:text-[#1F190E] border-[1px] border-[#D4B483]/65 shadow-xl transition-colors cursor-pointer"
           >
-            <span className="w-2 h-2 rounded-full bg-[#D4B483] shrink-0" />
+            <Compass className="w-3.5 h-3.5 text-[#D4B483] shrink-0" />
             <span className="text-xs font-medium whitespace-nowrap">{hs.label}</span>
             <span className="text-[0.6875rem] font-mono opacity-80 hidden sm:inline whitespace-nowrap">
               {hs.sub}
@@ -802,7 +805,7 @@ export default function PhotoSphere360Modal({
       <div className="pointer-events-none fixed bottom-3 sm:bottom-4 left-3 sm:left-4 right-3 sm:right-4 z-30 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3">
         <div
           style={{ touchAction: "pan-x", WebkitOverflowScrolling: "touch" }}
-          className="pointer-events-auto w-[100%] sm:w-auto sm:max-w-[72%] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#111214]/95 border-[1px] border-white/20 shadow-2xl"
+          className="pointer-events-auto w-[100%] sm:w-auto sm:max-w-[78%] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#111214]/95 border-[1px] border-white/20 shadow-2xl"
         >
           {activeUnit.rooms.map((rm) => {
             const active = spaceMode === "room" && rm.id === activeRoom.id;

@@ -82,11 +82,41 @@ export default async function BlogArticlePage({
     image: `https://rashirealestate.com${featuredImg}`,
   };
 
+  const renderArticleBlock = (block: string, key: string) => {
+    const clean = block.replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+    if (clean.startsWith("### ")) {
+      return (
+        <h3 key={key} className="font-serif text-[1.375rem] font-semibold text-[#101E19] pt-2">
+          {clean.slice(4)}
+        </h3>
+      );
+    }
+    if (clean.startsWith("## ")) {
+      return (
+        <h2 key={key} className="font-serif text-[1.625rem] sm:text-[2rem] font-semibold text-[#101E19] pt-3">
+          {clean.slice(3)}
+        </h2>
+      );
+    }
+    if (clean.split("\n").every((l) => l.trim().startsWith("- "))) {
+      return (
+        <ul key={key} className="list-disc pl-6 space-y-2 text-[#101E19]/85">
+          {clean.split("\n").map((item, j) => (
+            <li key={`${key}-li-${j}`}>{item.trim().slice(2)}</li>
+          ))}
+        </ul>
+      );
+    }
+    return <p key={key}>{clean}</p>;
+  };
+
   return (
     <article className="bg-[#F7F5F0] text-[#101E19] min-h-screen pt-28 pb-20 px-4 sm:px-6 lg:px-8">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(articleJsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <div className="max-w-4xl mx-auto space-y-8">
         <Link
@@ -128,12 +158,10 @@ export default async function BlogArticlePage({
             {post.summary}
           </p>
 
-          {firstHalf.map((para, idx) => (
-            <p key={`p1-${idx}`}>{para}</p>
-          ))}
+          {firstHalf.map((para, idx) => renderArticleBlock(para, `p1-${idx}`))}
 
           <div className="relative h-64 sm:h-80 w-[100%] rounded-2xl overflow-hidden my-8 border-[1px] border-[#101E19]/12">
-            <Image src={slideImg} alt={`${post.title} visual highlight`} fill className="object-cover" />
+            <Image src={slideImg} alt={`${post.title} visual highlight`} fill loading="lazy" className="object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0E231D]/85 via-transparent to-transparent flex items-end p-5">
               <p className="text-[0.75rem] text-[#F7F5F0] font-mono">
                 Rashi Real Estate · Guwahati Residential Developments ({siteData.brand.rera_registration})
@@ -146,9 +174,7 @@ export default async function BlogArticlePage({
               <h2 className="font-serif text-[1.75rem] sm:text-[2.25rem] font-semibold text-[#101E19]">
                 Key Project &amp; Location Considerations
               </h2>
-              {secondHalf.map((para, idx) => (
-                <p key={`p2-${idx}`}>{para}</p>
-              ))}
+              {secondHalf.map((para, idx) => renderArticleBlock(para, `p2-${idx}`))}
             </>
           )}
 

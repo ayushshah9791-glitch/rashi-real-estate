@@ -181,9 +181,24 @@ input[type="range"].tower-floor-slider {
   cursor: pointer;
 }
 input[type="range"].tower-floor-slider::-webkit-slider-runnable-track {
-  height: 2px;
+  height: 3px;
   border-radius: 999px;
-  background: rgba(247, 245, 240, 0.35);
+  background: rgba(212, 190, 152, 0.45);
+}
+input[type="range"].tower-floor-slider::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(212, 190, 152, 0.45);
+}
+input[type="range"].emi-light-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(29, 29, 31, 0.18);
+}
+input[type="range"].emi-light-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(29, 29, 31, 0.18);
 }
 input[type="range"].tower-floor-slider::-webkit-slider-thumb {
   -webkit-appearance: none;

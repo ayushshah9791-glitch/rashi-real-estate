@@ -1,32 +1,56 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getCmsData } from "@/lib/cms";
 import { siteData } from "@/lib/data";
-import { BLOCK_CONFIG, SHREE_TOWER_UNITS } from "@/lib/shreeTower3DData";
-import { recordApiLatency, withServerCache } from "@/lib/server/ops";
+import { BLOCK_CONFIG, SHREE_TOWER_UNITS, unitsByBlockMap } from "@/lib/shreeTower3DData";
+import { getOrCreateTraceparent, recordApiLatency, withServerCache } from "@/lib/server/ops";
+
+function escapeHtml(val: string): string {
+  return String(val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 export async function GET(req: NextRequest) {
   const start = performance.now();
   const route = "/api/brochure";
+  const traceparent = getOrCreateTraceparent(req);
   const blockParam = req.nextUrl.searchParams.get("block");
   const normalizedBlock = blockParam === "Block A" || blockParam === "Block B" ? blockParam : "all";
 
-  const { value: html } = await withServerCache(`brochure:${normalizedBlock}`, 300_000, () => {
-    const units =
-      normalizedBlock !== "all"
-        ? SHREE_TOWER_UNITS.filter((u) => u.block === normalizedBlock)
-        : SHREE_TOWER_UNITS;
+  const { value: html } = await withServerCache(`brochure:${normalizedBlock}`, 300_000, async () => {
+    const [units, cms] = await Promise.all([
+      Promise.resolve(
+        normalizedBlock !== "all"
+          ? unitsByBlockMap.get(normalizedBlock) ?? []
+          : SHREE_TOWER_UNITS
+      ),
+      getCmsData(),
+    ]);
 
     const { brand, projects } = siteData;
     const { shree_tower } = projects;
+    const companyName = cms.brand.company_name || brand.company_name;
+    const reraNo = cms.brand.rera_registration || brand.rera_registration;
+    const reraStatus = cms.brand.rera_status || brand.rera_status;
+    const overview = cms.shree_tower.overview || shree_tower.overview;
+    const siteAddr = cms.brand.site_address || shree_tower.location.full_address;
+    const officeAddr = cms.brand.office_address || brand.contact.address.full_address;
+    const phone1 = cms.brand.phone_primary || brand.contact.phone_primary;
+    const phone2 = cms.brand.phone_secondary || brand.contact.phone_secondary;
+    const email = cms.brand.email || brand.contact.email;
 
     const unitRows = units
       .map(
         (u) => `
       <tr>
-        <td><strong>${u.id}</strong> (${u.block})</td>
-        <td>${u.bhk}</td>
+        <td><strong>${escapeHtml(u.id)}</strong> (${escapeHtml(u.block)})</td>
+        <td>${escapeHtml(u.bhk)}</td>
         <td>${u.sbuaSqFt.toLocaleString()} Sq. Ft.</td>
-        <td>${u.facing}</td>
-        <td>${u.rooms.map((r) => `${r.name} (${r.dimensionsM})`).join(", ")}</td>
+        <td>${escapeHtml(u.facing)}</td>
+        <td>${u.rooms.map((r) => `${escapeHtml(r.name)} (${escapeHtml(r.dimensionsM)})`).join(", ")}</td>
       </tr>`
       )
       .join("");
@@ -35,7 +59,7 @@ export async function GET(req: NextRequest) {
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>${brand.company_name} — Shree Tower Official Dossier</title>
+<title>${escapeHtml(companyName)} — Shree Tower Official Dossier</title>
 <style>
   body { font-family: Georgia, serif; color: #111214; background: #F6F3EC; margin: 40px; line-height: 1.55; }
   h1, h2 { margin: 0 0 8px; }
@@ -47,14 +71,14 @@ export async function GET(req: NextRequest) {
 </style>
 </head>
 <body>
-  <div class="meta">${brand.company_name} · ${brand.rera_registration} · ${brand.rera_status}</div>
-  <h1>${shree_tower.name} — Official Project Dossier &amp; SBUA Schedule</h1>
-  <p>${shree_tower.overview}</p>
+  <div class="meta">${escapeHtml(companyName)} · ${escapeHtml(reraNo)} · ${escapeHtml(reraStatus)}</div>
+  <h1>${escapeHtml(shree_tower.name)} — Official Project Dossier &amp; SBUA Schedule</h1>
+  <p>${escapeHtml(overview)}</p>
   <div class="box">
-    <strong>Project Site:</strong> ${shree_tower.location.full_address}<br/>
-    <strong>Corporate Office:</strong> ${brand.contact.address.full_address}<br/>
-    <strong>Direct Helpline:</strong> +91 ${brand.contact.phone_primary} / +91 ${brand.contact.phone_secondary} | <strong>Email:</strong> ${brand.contact.email}<br/>
-    <strong>Block A:</strong> ${BLOCK_CONFIG["Block A"].subtitle} | <strong>Block B:</strong> ${BLOCK_CONFIG["Block B"].subtitle}
+    <strong>Project Site:</strong> ${escapeHtml(siteAddr)}<br/>
+    <strong>Corporate Office:</strong> ${escapeHtml(officeAddr)}<br/>
+    <strong>Direct Helpline:</strong> +91 ${escapeHtml(phone1)} / +91 ${escapeHtml(phone2)} | <strong>Email:</strong> ${escapeHtml(email)}<br/>
+    <strong>Block A:</strong> ${escapeHtml(BLOCK_CONFIG["Block A"].subtitle)} | <strong>Block B:</strong> ${escapeHtml(BLOCK_CONFIG["Block B"].subtitle)}
   </div>
   <h2>Apartment Floor &amp; Room Schedule</h2>
   <table>
@@ -72,6 +96,7 @@ export async function GET(req: NextRequest) {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Disposition": 'attachment; filename="Shree-Tower-Official-Dossier.html"',
       "Cache-Control": "public, max-age=300",
+      traceparent,
     },
   });
 }

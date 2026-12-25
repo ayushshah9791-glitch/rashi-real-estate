@@ -3,100 +3,152 @@
 import React from "react";
 import Link from "next/link";
 import { siteData } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
+import { ShieldCheck, UserCheck, Mail, Phone } from "lucide-react";
 
 export default function PrivacyPolicyPage() {
+  const ctx = useSiteData();
   const { brand } = siteData;
+  const companyName = ctx?.cms.brand.company_name || brand.company_name;
+  const reraReg = ctx?.cms.brand.rera_registration || brand.rera_registration;
+  const email = ctx?.cms.brand.grievance_officer_email || ctx?.cms.brand.email || brand.contact.email;
+  const phone = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
+  const officeAddr = ctx?.cms.brand.office_address || brand.contact.address.full_address;
+  const officerName = ctx?.cms.brand.grievance_officer_name || "Subash Shah — Managing Director & Compliance Officer";
+  const privacyIntro = ctx?.cms.pages?.privacyIntro;
+  const extraSections = ctx?.cms.pages?.privacySections;
 
   return (
     <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-24">
       <SubPageMotionHeader
-        eyebrow="Official Website Policy"
-        title="Privacy Policy"
-        subtitle={`${brand.company_name} · rashirealestate.com · ${brand.rera_registration}`}
+        eyebrow="DPDP Act 2023 & IT Rules 2011 Compliant"
+        title="Privacy Policy & Data Protection Notice"
+        subtitle={`${companyName} · Official Data Fiduciary Notice · ${reraReg}`}
         backHref="/"
       />
       <div className="w-[100%] max-w-4xl mx-auto px-5 sm:px-8 pt-14 space-y-8">
         <ArchitecturalReveal>
+          <div className="bg-[#0B0B0D] text-[#F6F3EC] border-[1px] border-[#D4BE98]/35 rounded-[24px] p-7 sm:p-9 space-y-4 shadow-[0_18px_46px_rgba(17,18,20,0.16)]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#161618] border-[1px] border-[#D4BE98]/40 text-[0.75rem] font-mono text-[#D4BE98]">
+              <UserCheck className="w-4 h-4" />
+              <span>Designated Grievance Officer (DPDP Act Section 8(9) &amp; IT Rules)</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[0.875rem] text-[#F6F3EC]/85">
+              <div>
+                <p className="text-[0.6875rem] font-mono uppercase text-[#D4BE98]">Officer &amp; Role</p>
+                <p className="font-semibold text-[#FFFFFF]">{officerName}</p>
+                <p className="text-[0.8125rem] text-[#F6F3EC]/70 mt-1">{officeAddr}</p>
+              </div>
+              <div className="space-y-2">
+                <a
+                  href={`mailto:${email}`}
+                  className="flex items-center gap-2 text-[#F6F3EC] hover:text-[#D4BE98]"
+                >
+                  <Mail className="w-4 h-4 text-[#D4BE98]" />
+                  <span>{email}</span>
+                </a>
+                <a
+                  href={`tel:+91${phone}`}
+                  className="flex items-center gap-2 text-[#F6F3EC] hover:text-[#D4BE98]"
+                >
+                  <Phone className="w-4 h-4 text-[#D4BE98]" />
+                  <span>+91 {phone} (Redressal SLA: Within 48 Hours)</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </ArchitecturalReveal>
+
+        <ArchitecturalReveal delayIndex={1}>
           <article className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 sm:p-11 rounded-[24px] space-y-7 text-[0.9375rem] text-[#484B52] leading-relaxed shadow-[0_12px_32px_rgba(17,18,20,0.06)]">
+            {privacyIntro && (
+              <p className="p-4 rounded-[14px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 text-[#1D1D1F]">
+                {privacyIntro}
+              </p>
+            )}
+            {extraSections && extraSections.length > 0 && (
+              <div className="space-y-4 border-b-[1px] border-[#1D1D1F]/10 pb-6">
+                {extraSections.map((sec, idx) => (
+                  <section key={idx} className="space-y-1.5">
+                    <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                      {sec.heading}
+                    </h2>
+                    <p>{sec.body}</p>
+                  </section>
+                ))}
+              </div>
+            )}
             <section className="space-y-2.5">
               <h2 className="font-serif text-[1.5rem] font-normal text-[#1D1D1F]">
-                Privacy Policy for {brand.company_name}
+                1. Data Fiduciary Identity &amp; Purpose Limitation
               </h2>
               <p>
-                At {brand.company_name}, accessible from rashirealestate.com, one of our main priorities is the privacy of our visitors. This Privacy Policy document contains types of information that is collected and recorded by {brand.company_name} and how we use it.
+                This Privacy Notice is issued by <strong>{brand.company_name}</strong> ({brand.contact.address.full_address}) as a Data Fiduciary under the{" "}
+                <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong> and the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011.
               </p>
               <p>
-                If you have additional questions or require more information about our Privacy Policy, do not hesitate to contact us at{" "}
+                We collect personal contact data (Name, Mobile Number, Email Address, Preferred Apartment Configuration, Visit Date, and Inquiry Notes) strictly with your explicit consent when you submit a site visit booking, price inquiry, or technical support request on this website.
+              </p>
+            </section>
+
+            <section className="space-y-2.5">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                2. Specific Lawful Uses of Collected Data
+              </h2>
+              <ul className="list-disc pl-5 space-y-1.5">
+                <li>Coordinating requested site visits at Shree Tower (Odalbakra Main Road, Guwahati) or office consultations at Arindam Building.</li>
+                <li>Providing requested floor plans, Carpet Area / SBUA documentation, official price quotations, and home loan documentation support.</li>
+                <li>Resolving technical support or website accessibility feedback submitted via our Contact Desk.</li>
+                <li>We <strong>never</strong> sell, rent, or syndicate buyer contact numbers to unrelated third-party ad networks or telemarketing brokers.</li>
+              </ul>
+            </section>
+
+            <section className="space-y-2.5">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                3. Essential Browser Storage &amp; Server Security
+              </h2>
+              <p>
+                We do not deploy invasive third-party advertising trackers. Essential browser session storage is used solely to remember your notification dismissal, 3D viewer preferences, and protected Admin Desk cookie session (`HttpOnly`, `SameSite=Lax`). Form submissions are guarded by rate limiting, idempotency protection, and encrypted HTTPS transport.
+              </p>
+            </section>
+
+            <section className="space-y-2.5">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                4. Data Protection for Minors (Under 18 Years — India Law)
+              </h2>
+              <p>
+                In compliance with Section 9 of the DPDP Act, 2023, real estate inquiries and property booking contracts on our platform are intended exclusively for adults aged <strong>18 years and above</strong>. {brand.company_name} does not knowingly collect personal data from individuals under 18 without verifiable parental or lawful guardian consent.
+              </p>
+            </section>
+
+            <section className="space-y-2.5">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                5. Your Rights as a Data Principal &amp; Retention
+              </h2>
+              <p>
+                Under Sections 11–14 of the DPDP Act, 2023, you hold the right to: (a) obtain a summary of personal data held by us; (b) request correction, completion, or updating of inaccurate details; (c) withdraw consent and request erasure of personal inquiry records (except where retention is mandated under Assam RERA, income tax, or anti-money-laundering statutes); and (d) nominate a representative or escalate unresolved grievances to the{" "}
+                <strong>Data Protection Board of India</strong>.
+              </p>
+              <p>
+                To exercise any right, write to{" "}
                 <a href={`mailto:${brand.contact.email}`} className="text-[#8D7147] underline underline-offset-4">
                   {brand.contact.email}
                 </a>{" "}
-                or +91 {brand.contact.phone_primary}.
-              </p>
-            </section>
-
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                Log Files
-              </h2>
-              <p>
-                {brand.company_name} follows a standard procedure of using log files. These files log visitors when they visit websites. All hosting companies do this as part of hosting services&apos; analytics. The information collected by log files includes internet protocol (IP) addresses, browser type, Internet Service Provider (ISP), date and time stamp, referring/exit pages, and possibly the number of clicks. These are not linked to any information that is personally identifiable. The purpose of the information is for analyzing trends, administering the site, tracking users&apos; movement on the website, and gathering demographic information.
-              </p>
-            </section>
-
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                Cookies and Web Beacons
-              </h2>
-              <p>
-                Like any other website, {brand.company_name} uses cookies. These cookies are used to store information including visitors&apos; preferences, and the pages on the website that the visitor accessed or visited. The information is used to optimize the users&apos; experience by customizing our web page content based on visitors&apos; browser type and other information.
-              </p>
-            </section>
-
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                Privacy Policies &amp; Third-Party Partners
-              </h2>
-              <p>
-                Third-party ad servers or networks use technologies like cookies, JavaScript, or Web Beacons that are used in their respective advertisements and links that appear on {brand.company_name}, which are sent directly to users&apos; browser. {brand.company_name} has no access to or control over cookies that are used by third-party advertisers.
-              </p>
-              <p>
-                {brand.company_name}&apos;s Privacy Policy does not apply to other advertisers or external websites. You can choose to disable cookies through your individual browser options.
-              </p>
-            </section>
-
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                Children&apos;s Information
-              </h2>
-              <p>
-                Another part of our priority is adding protection for children while using the internet. We encourage parents and guardians to observe, participate in, and monitor and guide their online activity. {brand.company_name} does not knowingly collect any Personal Identifiable Information from children under the age of 13. If you believe that your child provided this kind of information on our website, please contact us immediately so we can promptly remove such information from our records.
-              </p>
-            </section>
-
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                Online Privacy Policy Only
-              </h2>
-              <p>
-                This Privacy Policy applies only to our online activities and is valid for visitors to our website with regards to the information that they shared or collected in {brand.company_name}. This policy is not applicable to any information collected offline or via channels other than this website.
-              </p>
-            </section>
-
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                Consent &amp; Corporate Desk
-              </h2>
-              <p>
-                By using our website, you hereby consent to our Privacy Policy and agree to our{" "}
+                or call +91 {brand.contact.phone_primary}. Also review our{" "}
                 <Link href="/terms-and-conditions" className="text-[#8D7147] underline underline-offset-4">
-                  Terms and Conditions
+                  Terms &amp; Conditions
+                </Link>{" "}
+                and{" "}
+                <Link href="/rera-disclaimer" className="text-[#8D7147] underline underline-offset-4">
+                  RERA Disclaimer
                 </Link>
                 .
               </p>
-              <p className="text-[0.8125rem] font-mono text-[#6E542B] pt-2 border-t-[1px] border-[#1D1D1F]/10">
-                {brand.company_name} · {brand.contact.address.full_address} · +91 {brand.contact.phone_primary}
+              <p className="inline-flex items-center gap-2 text-[0.8125rem] font-mono text-[#6E542B] pt-3 border-t-[1px] border-[#1D1D1F]/10">
+                <ShieldCheck className="w-4 h-4" />
+                <span>{brand.company_name} · {brand.rera_registration} · Last Legal Review: December 2026</span>
               </p>
             </section>
           </article>

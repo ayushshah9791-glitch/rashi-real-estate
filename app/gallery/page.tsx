@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { siteData, getAssetUrl } from "@/lib/data";
+import { useSiteData } from "@/components/SiteDataProvider";
 import { SHREE_TOWER_UNITS } from "@/lib/shreeTower3DData";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
@@ -22,6 +24,7 @@ interface GalleryItem {
 }
 
 export default function GalleryPage() {
+  const ctx = useSiteData();
   const [activeCat, setActiveCat] = useState<GalleryCategory>("all");
   const [lightbox, setLightbox] = useState<GalleryItem | null>(null);
   const [sphereOpen, setSphereOpen] = useState(false);
@@ -29,10 +32,22 @@ export default function GalleryPage() {
   const [visitOpen, setVisitOpen] = useState(false);
   const [visitPrefill, setVisitPrefill] = useState("Block A · Unit A - 2 BHK (1,045 Sq. Ft.)");
 
+  useEffect(() => {
+    if (!lightbox) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [lightbox]);
+
   const { projects } = siteData;
   const { shree_tower } = projects;
 
   const galleryItems: GalleryItem[] = useMemo(() => {
+    if (ctx?.cms.galleryItems && ctx.cms.galleryItems.length > 0) {
+      return ctx.cms.galleryItems;
+    }
     const curated: GalleryItem[] = [
       {
         id: "sides-day",
@@ -138,7 +153,7 @@ export default function GalleryPage() {
     });
 
     return curated;
-  }, [shree_tower]);
+  }, [ctx?.cms.galleryItems, shree_tower]);
 
   const filtered =
     activeCat === "all"
@@ -162,7 +177,7 @@ export default function GalleryPage() {
         eyebrow="Architectural Visual Vault"
         title="Gallery & 360° Space Tour"
         subtitle="Inspect verified Shree Tower day/twilight elevations, rooftop gardens, CAD plans, and photoreal room panoramas."
-        backHref="/shree-tower"
+        backHref="/"
       >
         <div className="flex flex-wrap gap-3">
           <button
@@ -247,35 +262,40 @@ export default function GalleryPage() {
         </div>
       </div>
 
-      {/* High-Res Lightbox Dialog */}
-      {lightbox && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightbox.title}
-          className="fixed inset-0 z-[110] bg-[#0B0B0D]/95 lg:backdrop-blur-xl flex flex-col items-center justify-center p-4 gap-4"
-          onClick={() => setLightbox(null)}
-        >
-          <button
-            type="button"
+      {/* High-Res Lightbox Dialog (portaled above Navbar stacking context) */}
+      {lightbox &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightbox.title}
+            className="fixed inset-0 z-[150] bg-[#0B0B0D]/95 lg:backdrop-blur-xl flex flex-col items-center justify-center p-4 gap-4"
             onClick={() => setLightbox(null)}
-            aria-label="Close gallery lightbox"
-            className="absolute top-5 right-5 p-2.5 rounded-full border-[1px] border-white/25 text-[#F6F3EC] hover:border-white cursor-pointer"
           >
-            <X className="w-5 h-5" />
-          </button>
-          <img
-            src={lightbox.src}
-            alt={lightbox.title}
-            className="max-w-[94vw] max-h-[80vh] object-contain rounded-[14px] border-[1px] border-white/15"
-            onClick={(e) => e.stopPropagation()}
-          />
-          <div className="text-center text-[#F6F3EC]" onClick={(e) => e.stopPropagation()}>
-            <p className="font-serif text-[1.375rem]">{lightbox.title}</p>
-            <p className="text-[0.75rem] font-mono text-[#D4BE98]">{lightbox.subtitle}</p>
-          </div>
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              aria-label="Close gallery lightbox"
+              className="fixed top-5 right-5 z-[160] p-2.5 rounded-full bg-[#161618] border-[1px] border-white/25 text-[#F6F3EC] hover:border-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={lightbox.src}
+              alt={lightbox.title}
+              loading="lazy"
+              decoding="async"
+              className="max-w-[94vw] max-h-[80vh] object-contain rounded-[14px] border-[1px] border-white/15"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <div className="text-center text-[#F6F3EC]" onClick={(e) => e.stopPropagation()}>
+              <p className="font-serif text-[1.375rem]">{lightbox.title}</p>
+              <p className="text-[0.75rem] font-mono text-[#D4BE98]">{lightbox.subtitle}</p>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* 360 Interior Panorama Modal */}
       {sphereOpen && (
