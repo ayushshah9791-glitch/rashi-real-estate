@@ -12,6 +12,7 @@ import {
   type ExteriorFloorBand,
 } from "@/lib/shreeTower3DData";
 import { siteData } from "@/lib/data";
+import { EXTERIOR_LIGHTING_ASSETS, toClipPathPolygon } from "@/lib/exteriorLighting";
 import PillGlowButton from "@/components/ui/PillGlowButton";
 
 export interface HeroFloorSelection {
@@ -26,20 +27,11 @@ interface TowerHeroInteractiveProps {
   onOpenScheduleModal: () => void;
 }
 
-interface WindowGlowPoint {
-  cx: number;
-  cy: number;
-  rx: number;
-  ry: number;
-}
-
 interface FloorLightGeometry {
   block: BlockId;
   floorNum: 1 | 2 | 3 | 4 | 5 | 6;
-  /** Full non-gapped hover capture polygon for that tower & storey */
+  /** Full non-gapped hover capture & clip polygon for that tower & storey */
   hitPoints: [number, number][];
-  /** Individual window & glass-balcony light spots (never smearing concrete fins) */
-  windows: WindowGlowPoint[];
   /** Delicate hairline pointer callout coordinates */
   pointerStart: [number, number];
   pointerEnd: [number, number];
@@ -68,10 +60,6 @@ function buildSideBySideFloorGeometry(): FloorLightGeometry[] {
   const aRT = 29.2;
   const aRB = 73.6;
 
-  // Individual visible window & balcony bays (u = 0..1 across each face, skipping solid brown fins)
-  const blockALeftBays = [0.16, 0.44, 0.78]; // side balcony, mid window, corner balcony
-  const blockAFrontBays = [0.195, 0.378, 0.585, 0.755, 0.892]; // win, win, main balcony, win, win
-
   levels.forEach((flr, idx) => {
     const t0 = idx / 6;
     const t1 = (idx + 1) / 6;
@@ -86,37 +74,11 @@ function buildSideBySideFloorGeometry(): FloorLightGeometry[] {
       [aLX, lerp(aLT, aLB, t1)],
     ];
 
-    const floorHeightL = (aLB - aLT) / 6;
-    const floorHeightC = (aCB - aCT) / 6;
-    const floorHeightR = (aRB - aRT) / 6;
-
-    const windows: WindowGlowPoint[] = [];
-
-    for (const u of blockALeftBays) {
-      const cx = lerp(aLX, aCX, u);
-      const yT = lerp(aLT, aCT, u);
-      const yB = lerp(aLB, aCB, u);
-      const cy = lerp(yT, yB, tMid);
-      const h = lerp(floorHeightL, floorHeightC, u);
-      windows.push({ cx, cy, rx: 1.55, ry: h * 0.44 });
-    }
-
-    for (const u of blockAFrontBays) {
-      const cx = lerp(aCX, aRX, u);
-      const yT = lerp(aCT, aRT, u);
-      const yB = lerp(aCB, aRB, u);
-      const cy = lerp(yT, yB, tMid);
-      const h = lerp(floorHeightC, floorHeightR, u);
-      const isMainBalcony = Math.abs(u - 0.585) < 0.05;
-      windows.push({ cx, cy, rx: isMainBalcony ? 2.2 : 1.35, ry: h * 0.46 });
-    }
-
     const pY = lerp(aLT, aLB, tMid);
     result.push({
       block: "Block A",
       floorNum: flr,
       hitPoints,
-      windows,
       pointerStart: [aLX, pY],
       pointerEnd: [aLX + 2.4, pY - 2.6],
       centroid: [41.0, lerp(aCT, aCB, tMid)],
@@ -135,8 +97,6 @@ function buildSideBySideFloorGeometry(): FloorLightGeometry[] {
   const bRT = 33.4;
   const bRB = 64.5;
 
-  const blockBBays = [0.145, 0.365, 0.548, 0.715, 0.825, 0.935];
-
   levels.forEach((flr, idx) => {
     const t0 = idx / 6;
     const t1 = (idx + 1) / 6;
@@ -149,26 +109,11 @@ function buildSideBySideFloorGeometry(): FloorLightGeometry[] {
       [bLX, lerp(bCT, bCB, t1)],
     ];
 
-    const floorHeightC = (bCB - bCT) / 6;
-    const floorHeightR = (bRB - bRT) / 6;
-
-    const windows: WindowGlowPoint[] = [];
-    for (const u of blockBBays) {
-      const cx = lerp(bCX, bRX, u);
-      const yT = lerp(bCT, bRT, u);
-      const yB = lerp(bCB, bRB, u);
-      const cy = lerp(yT, yB, tMid);
-      const h = lerp(floorHeightC, floorHeightR, u);
-      const isBalcony = u < 0.2 || Math.abs(u - 0.548) < 0.05 || Math.abs(u - 0.825) < 0.05;
-      windows.push({ cx, cy, rx: isBalcony ? 1.85 : 1.15, ry: h * 0.45 });
-    }
-
     const pY = lerp(bRT, bRB, tMid);
     result.push({
       block: "Block B",
       floorNum: flr,
       hitPoints,
-      windows,
       pointerStart: [bRX, pY],
       pointerEnd: [bRX - 2.4, pY - 2.6],
       centroid: [74.0, lerp(bCT, bRB, tMid)],
@@ -297,72 +242,49 @@ export default function TowerHeroInteractive({
         >
           {/* Buffer A: Unobstructed Side-by-Side Daylight Render */}
           <img
-            src="/assets/reel/shree-tower-sides-day.webp"
+            src={EXTERIOR_LIGHTING_ASSETS.sides.daySrc}
             alt="Shree Tower Block A and Block B side by side daylight view in Odalbakra, Guwahati"
             className="absolute inset-0 w-[100%] h-[100%] object-cover select-none"
             draggable={false}
           />
 
-          {/* Buffer B: Pixel-Locked Twilight Blue-Hour Render */}
+          {/* Buffer B: Pixel-Locked Twilight Dusk Render (Residential Floors Unlit Until Selected/Hovered) */}
           <img
-            src="/assets/reel/shree-tower-sides-night.webp"
-            alt="Shree Tower Block A and Block B illuminated blue-hour view"
+            src={EXTERIOR_LIGHTING_ASSETS.sides.duskUnlitSrc}
+            alt="Shree Tower Block A and Block B twilight unlit facade view"
             className="absolute inset-0 w-[100%] h-[100%] object-cover select-none transition-opacity duration-300"
-            style={{ opacity: twilight / 100 }}
+            style={{ opacity: Math.min(1, (twilight / 100) * 1.18) }}
             draggable={false}
           />
 
-          {/* LAYER 1 & 2: Window & Glass-Balcony Aperture Lights ONLY (Concrete Piers & Fins Untouched!) */}
+          {/* LAYER 1: Real Photorealistic Window & Balcony Ceiling Lights for ONLY Active Block + Floor */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-200"
+            style={{
+              opacity: hoveredTarget ? 1 : twilight > 20 ? 0.94 : 0.72,
+              clipPath: toClipPathPolygon(activeGeom.hitPoints),
+            }}
+          >
+            <img
+              src={EXTERIOR_LIGHTING_ASSETS.sides.lightsOverlaySrc}
+              alt=""
+              className="w-[100%] h-[100%] object-cover select-none"
+              style={{
+                filter: "drop-shadow(0 0 6px rgba(255, 200, 110, 0.35))",
+              }}
+              draggable={false}
+            />
+          </div>
+
+          {/* LAYER 2: Interactive Hit Capture & Delicate Hairline Tag (Zero Synthetic Blobs) */}
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             className="absolute inset-0 w-[100%] h-[100%] z-10"
-            aria-label="Hover either tower to turn on apartment window lights and inspect units"
+            aria-label="Hover either tower to switch on interior apartment lights and inspect units"
           >
-            <defs>
-              <radialGradient id="windowTungstenBulb" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#FFFBEF" stopOpacity="0.96" />
-                <stop offset="32%" stopColor="#FFE094" stopOpacity="0.82" />
-                <stop offset="68%" stopColor="#F5B44D" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="#F5B44D" stopOpacity="0" />
-              </radialGradient>
-              <linearGradient id="windowPaneWarm" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#FFF6D6" stopOpacity="0.92" />
-                <stop offset="55%" stopColor="#FFD27A" stopOpacity="0.72" />
-                <stop offset="100%" stopColor="#E69A38" stopOpacity="0.28" />
-              </linearGradient>
-              <filter id="windowBloomSoft" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="0.42" />
-              </filter>
-            </defs>
-
-            {/* Illuminated Interior Glass Panes + Soft Halo ONLY Inside Window Bays */}
-            <g style={{ mixBlendMode: "screen" }} className="pointer-events-none">
-              {activeGeom.windows.map((win, idx) => (
-                <g key={`${activeGeom.block}-${activeGeom.floorNum}-w${idx}`}>
-                  <ellipse
-                    cx={win.cx}
-                    cy={win.cy}
-                    rx={win.rx * 1.12}
-                    ry={win.ry * 1.05}
-                    fill="url(#windowTungstenBulb)"
-                    filter="url(#windowBloomSoft)"
-                    opacity={hoveredTarget ? 0.96 : 0.72}
-                  />
-                  <rect
-                    x={win.cx - win.rx * 0.56}
-                    y={win.cy - win.ry * 0.68}
-                    width={win.rx * 1.12}
-                    height={win.ry * 1.36}
-                    rx={0.22}
-                    fill="url(#windowPaneWarm)"
-                    opacity={hoveredTarget ? 0.88 : 0.58}
-                  />
-                </g>
-              ))}
-            </g>
-
-            {/* Delicate Architectural Hairline Tag & Glowing Dot */}
+            {/* Delicate Architectural Hairline Tag & Warm Dot */}
             <g className="pointer-events-none">
               <line
                 x1={activeGeom.pointerStart[0]}

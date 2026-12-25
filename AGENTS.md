@@ -20,3 +20,11 @@ When writing CSS, Tailwind utility classes, styled-components, or component styl
 5. **Button Padding (`em`)**:
    - Always use `em` for button vertical and horizontal padding (e.g., `padding: 0.6em 1.5em`, `py-[0.5em] px-[1.25em]`).
    - Ensures button padding automatically and proportionally adapts if the button font size changes.
+
+## Architectural Guardrails & Enforcement Table
+
+| Rule | Enforced By | Source of Truth / Fix |
+| :--- | :--- | :--- |
+| Exterior floor illumination must light real glass/balcony cutouts — never synthetic SVG ellipses or flat slab fills | `npm run verify:rules` ([repo-rules.test.mjs](tests/repo-rules.test.mjs)) | [lib/exteriorLighting.ts](lib/exteriorLighting.ts) |
+| Never use invalid bare Tailwind background opacities (`/98`, `/92`, `/82`, `/12`, etc.) | `npm run verify:rules` ([repo-rules.test.mjs](tests/repo-rules.test.mjs)) | Standard scale (`/95`, `/90`) or `/[0.xx]` |
+| `/shree-tower` must preserve React & WebGL crash recovery (`error.tsx`, `WebGL3DErrorBoundary`, `webglcontextlost`) | `npm run verify:rules` ([repo-rules.test.mjs](tests/repo-rules.test.mjs)) | [app/shree-tower/error.tsx](app/shree-tower/error.tsx) |

@@ -8,6 +8,7 @@ import {
   type ExteriorFloorBand,
   type ExteriorLevelId,
 } from "@/lib/shreeTower3DData";
+import { EXTERIOR_LIGHTING_ASSETS } from "@/lib/exteriorLighting";
 
 export type ExteriorCameraAngle = "wide" | "front" | "aerial";
 
@@ -36,60 +37,70 @@ export default function BuildingFloorCanvasHover({
   const hlCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const baseImgRef = useRef<HTMLImageElement | null>(null);
-  const litImgRef = useRef<HTMLImageElement | null>(null);
+  const duskImgRef = useRef<HTMLImageElement | null>(null);
+  const lightsImgRef = useRef<HTMLImageElement | null>(null);
   const lastHoverRef = useRef<string>("null");
   const [imagesReadyTick, setImagesReadyTick] = useState(0);
 
-  const baseSrc =
-    cameraAngle === "wide"
-      ? "/assets/extracted/shree-tower-view.webp"
-      : cameraAngle === "front"
-      ? "/assets/projects/shree-tower.webp"
-      : "/assets/projects/aeirial-view.webp";
-
-  const litSrc =
-    cameraAngle === "front"
-      ? "/assets/reel/shree-tower-front-lit.webp"
-      : cameraAngle === "aerial"
-      ? "/assets/reel/shree-tower-aerial-lit.webp"
-      : "/assets/extracted/shree-tower-view.webp";
+  const lightingAsset = EXTERIOR_LIGHTING_ASSETS[cameraAngle];
+  const baseSrc = lightingAsset.daySrc;
+  const duskSrc = lightingAsset.duskUnlitSrc;
+  const lightsSrc = lightingAsset.lightsOverlaySrc;
 
   useEffect(() => {
     let cancelled = false;
     const base = new window.Image();
-    const lit = new window.Image();
+    const dusk = new window.Image();
+    const lights = new window.Image();
     base.decoding = "async";
-    lit.decoding = "async";
+    dusk.decoding = "async";
+    lights.decoding = "async";
+
+    const bump = () => {
+      if (!cancelled) setImagesReadyTick((t) => t + 1);
+    };
 
     base.onload = () => {
       if (cancelled) return;
       baseImgRef.current = base;
-      setImagesReadyTick((t) => t + 1);
+      bump();
     };
 
-    lit.onload = () => {
+    dusk.onload = () => {
       if (cancelled) return;
-      litImgRef.current = lit;
-      setImagesReadyTick((t) => t + 1);
+      duskImgRef.current = dusk;
+      bump();
+    };
+    dusk.onerror = () => {
+      if (!cancelled) duskImgRef.current = base;
     };
 
-    lit.onerror = () => {
+    lights.onload = () => {
       if (cancelled) return;
-      litImgRef.current = base;
+      lightsImgRef.current = lights;
+      bump();
+    };
+    lights.onerror = () => {
+      if (!cancelled) lightsImgRef.current = null;
     };
 
     base.src = baseSrc;
-    lit.src = litSrc;
+    dusk.src = duskSrc;
+    if (lightingAsset.hasPixelCutout) {
+      lights.src = lightsSrc;
+    } else {
+      lightsImgRef.current = null;
+    }
 
     if (base.complete && base.naturalWidth > 0) {
       baseImgRef.current = base;
-      setImagesReadyTick((t) => t + 1);
+      bump();
     }
 
     return () => {
       cancelled = true;
     };
-  }, [baseSrc, litSrc]);
+  }, [baseSrc, duskSrc, lightsSrc, lightingAsset.hasPixelCutout]);
 
   const getContainRect = (cw: number, ch: number, iw: number, ih: number) => {
     const padLeft = cw >= 1024 ? 28 : 8;
@@ -120,7 +131,7 @@ export default function BuildingFloorCanvasHover({
     const bgCanvas = bgCanvasRef.current;
     const container = containerRef.current;
     const baseImg = baseImgRef.current;
-    const litImg = litImgRef.current;
+    const duskImg = duskImgRef.current;
     if (!bgCanvas || !container || !baseImg) return;
 
     const renderBackground = () => {
@@ -154,11 +165,11 @@ export default function BuildingFloorCanvasHover({
 
       ctx.drawImage(baseImg, offsetX, offsetY, drawW, drawH);
 
-      if (sunRatio > 0.01 && litImg) {
-        if (cameraAngle !== "wide") {
+      if (sunRatio > 0.01 && duskImg) {
+        if (lightingAsset.hasPixelCutout) {
           ctx.save();
-          ctx.globalAlpha = Math.min(0.95, sunRatio);
-          ctx.drawImage(litImg, offsetX, offsetY, drawW, drawH);
+          ctx.globalAlpha = Math.min(1.0, sunRatio * 1.15);
+          ctx.drawImage(duskImg, offsetX, offsetY, drawW, drawH);
           ctx.restore();
         } else {
           ctx.save();
@@ -183,13 +194,14 @@ export default function BuildingFloorCanvasHover({
     const ro = new ResizeObserver(renderBackground);
     ro.observe(container);
     return () => ro.disconnect();
-  }, [cameraAngle, sunRatio, imagesReadyTick]);
+  }, [cameraAngle, sunRatio, imagesReadyTick, lightingAsset.hasPixelCutout]);
 
-  // PASS 2: Lightweight Vector Highlight Overlay (strictly ONE isolated wing: Block A Gold OR Block B Sapphire)
+  // PASS 2: Real Photoreal Window/Balcony Cutout Switching for Active Block + Floor (Zero Flat Slab Fills!)
   useEffect(() => {
     const hlCanvas = hlCanvasRef.current;
     const container = containerRef.current;
     const baseImg = baseImgRef.current;
+    const lightsImg = lightsImgRef.current;
     if (!hlCanvas || !container || !baseImg) return;
 
     const renderHighlight = () => {
@@ -229,23 +241,8 @@ export default function BuildingFloorCanvasHover({
             ? focusBand.blockATick[cameraAngle]
             : focusBand.blockBTick[cameraAngle];
 
-        const isBlockA = selectedBlock === "Block A";
-        const fillCol = isBlockA
-          ? hoveredLevel
-            ? "rgba(214, 183, 122, 0.28)"
-            : "rgba(214, 183, 122, 0.16)"
-          : hoveredLevel
-          ? "rgba(148, 184, 216, 0.28)"
-          : "rgba(148, 184, 216, 0.16)";
-        const strokeCol = isBlockA
-          ? hoveredLevel
-            ? "rgba(214, 183, 122, 0.96)"
-            : "rgba(214, 183, 122, 0.65)"
-          : hoveredLevel
-          ? "rgba(148, 184, 216, 0.96)"
-          : "rgba(148, 184, 216, 0.65)";
-
-        if (poly && poly.length >= 3) {
+        if (poly && poly.length >= 3 && lightsImg && lightingAsset.hasPixelCutout) {
+          ctx.save();
           ctx.beginPath();
           poly.forEach(([nx, ny], idx) => {
             const px = offsetX + nx * drawW;
@@ -254,13 +251,10 @@ export default function BuildingFloorCanvasHover({
             else ctx.lineTo(px, py);
           });
           ctx.closePath();
-
-          ctx.fillStyle = fillCol;
-          ctx.fill();
-
-          ctx.strokeStyle = strokeCol;
-          ctx.lineWidth = hoveredLevel ? 2.2 : 1.4;
-          ctx.stroke();
+          ctx.clip();
+          ctx.globalAlpha = hoveredLevel ? 1.0 : 0.88;
+          ctx.drawImage(lightsImg, offsetX, offsetY, drawW, drawH);
+          ctx.restore();
         }
 
         setTickCoords({
@@ -280,7 +274,7 @@ export default function BuildingFloorCanvasHover({
     const ro = new ResizeObserver(renderHighlight);
     ro.observe(container);
     return () => ro.disconnect();
-  }, [cameraAngle, selectedBlock, activeLevel, hoveredLevel, imagesReadyTick]);
+  }, [cameraAngle, selectedBlock, activeLevel, hoveredLevel, imagesReadyTick, lightingAsset.hasPixelCutout]);
 
   const findTargetAtPointer = (
     clientX: number,
@@ -369,19 +363,6 @@ export default function BuildingFloorCanvasHover({
           className="pointer-events-none absolute inset-0 z-[2] w-[100%] h-[100%]"
         />
       </div>
-
-      {/* Subtle warm-amber atmospheric twilight bloom linked to sunRatio */}
-      {sunRatio > 0.35 && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[3] transition-opacity duration-500"
-          style={{
-            opacity: Math.min(0.35, (sunRatio - 0.35) * 0.45),
-            background:
-              "radial-gradient(circle at 46% 52%, rgba(214, 183, 122, 0.16) 0%, transparent 62%)",
-          }}
-        />
-      )}
 
       {tickCoords && (
         <div

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test tests/api.integration.test.mjs"
+    "verify:rules": "node --test tests/repo-rules.test.mjs",
+    "test": "node --test tests/api.integration.test.mjs tests/repo-rules.test.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.34",
