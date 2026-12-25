@@ -31,14 +31,35 @@ export default function ContactPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
+    const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+    const digits = formData.mobile.replace(/\D/g, "");
+    if (fullName.length < 2) {
+      setSubmitError("Please enter a valid full name.");
+      return;
+    }
+    if (digits.length < 10) {
+      setSubmitError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    const idempotencyKey =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `rsh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    // Optimistic UI confirmation with idempotent server sync
     setSubmitting(true);
+    setSubmitted(true);
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
         body: JSON.stringify({
           source: "contact",
-          name: `${formData.firstName} ${formData.lastName}`.trim(),
+          name: fullName,
           phone: formData.mobile,
           email: formData.email,
           unitPreference: formData.unitPreference,
@@ -47,14 +68,14 @@ export default function ContactPage() {
       });
       const json = await res.json();
       if (!res.ok) {
+        setSubmitted(false);
         setSubmitError(json?.error || "Please check your details and try again.");
         setSubmitting(false);
         return;
       }
       if (json?.referenceId) setReferenceId(json.referenceId);
-      setSubmitted(true);
     } catch {
-      setSubmitted(true);
+      // Retain optimistic confirmation on transient offline error
     } finally {
       setSubmitting(false);
     }

@@ -1,21 +1,29 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { siteData } from "@/lib/data";
+import { useDebounce } from "@/lib/useDebounce";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
-import { Search, ChevronDown, Phone, MessageCircle } from "lucide-react";
+import { Search, ChevronDown, Phone, MessageCircle, SearchX, RotateCcw } from "lucide-react";
 
 export default function FaqsPage() {
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedQuery = useDebounce(searchQuery, 200);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const { faqs, brand } = siteData;
 
-  const filteredFaqs = faqs.filter(
-    (f) =>
-      f.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      f.answer.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const isDebouncing = searchQuery.trim() !== debouncedQuery.trim();
+
+  const filteredFaqs = useMemo(() => {
+    const q = debouncedQuery.trim().toLowerCase();
+    if (!q) return faqs;
+    return faqs.filter(
+      (f) =>
+        f.question.toLowerCase().includes(q) ||
+        f.answer.toLowerCase().includes(q)
+    );
+  }, [faqs, debouncedQuery]);
 
   return (
     <div className="bg-[#F6F3EC] text-[#111214] min-h-screen pb-20">
@@ -25,85 +33,139 @@ export default function FaqsPage() {
         subtitle="Direct answers regarding RERA compliance, Odalbakra pricing slabs, home loans, and floor availability at Shree Tower."
         backHref="/"
       />
-      <div className="max-w-4xl mx-auto px-5 sm:px-8 pt-14 space-y-10">
+      <div className="w-[100%] max-w-4xl mx-auto px-5 sm:px-8 pt-14 space-y-10">
         <ArchitecturalReveal>
-
-        {/* Filter Search Bar */}
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#6E542B] absolute left-4 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter questions (RERA, Odalbakra, 2 BHK, loan, possession)..."
-            className="w-[100%] pl-11 pr-4 py-3.5 rounded-full bg-[#FFFFFF] border-[1px] border-[#111214]/15 text-[0.875rem] text-[#111214] focus:border-[#B59461] focus:outline-none shadow-[0_4px_18px_rgba(17,18,20,0.04)]"
-          />
-        </div>
-
-        {/* Accordion List */}
-        <div className="space-y-3">
-          {filteredFaqs.map((faq, idx) => {
-            const isOpen = openIndex === idx;
-            return (
-              <div
-                key={faq.question}
-                className={`rounded-[20px] border-[1px] transition-all duration-300 ${
-                  isOpen
-                    ? "bg-[#FFFFFF] border-[#B59461] shadow-[0_12px_30px_rgba(17,18,20,0.08)]"
-                    : "bg-[#FFFFFF]/80 border-[#111214]/10 hover:border-[#111214]/25"
-                }`}
+          {/* Debounced Filter Search Bar */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#6E542B] absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Filter frequently asked questions"
+              placeholder="Filter questions (RERA, Odalbakra, 2 BHK, loan, possession)..."
+              className="w-[100%] pl-11 pr-24 py-3.5 rounded-full bg-[#FFFFFF] border-[1px] border-[#111214]/15 text-[0.875rem] text-[#111214] focus:border-[#B59461] focus:outline-none shadow-[0_4px_18px_rgba(17,18,20,0.04)]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[0.6875rem] font-mono uppercase tracking-wider text-[#6E542B] hover:text-[#111214] py-[0.35em] px-[0.85em] rounded-full bg-[#F6F3EC] border-[1px] border-[#111214]/10 cursor-pointer"
               >
-                <button
-                  onClick={() => setOpenIndex(isOpen ? null : idx)}
-                  className="w-[100%] px-6 py-4.5 flex items-center justify-between gap-4 text-left cursor-pointer"
-                  aria-expanded={isOpen}
-                >
-                  <span className="text-[0.9375rem] font-semibold text-[#111214]">
-                    {faq.question}
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-[#6E542B] shrink-0 transition-transform duration-200 ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-6 pb-5 pt-1 text-[0.875rem] text-[#484B52] leading-relaxed border-t-[1px] border-[#111214]/8">
-                    <p>{faq.answer}</p>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Direct Sales Help Panel */}
-        <div className="bg-[#111214] text-[#F6F3EC] p-8 sm:p-10 rounded-[28px] border-[1px] border-[#D4BE98]/30 text-center space-y-4 shadow-[0_22px_54px_rgba(17,18,20,0.2)]">
-          <h2 className="font-serif text-[1.75rem] font-normal text-[#FFFFFF]">
-            Direct Sales Coordinator Assistance
-          </h2>
-          <p className="text-[0.875rem] text-[#F6F3EC]/75 max-w-lg mx-auto">
-            Need customized payment schedules or bank loan eligibility checks in Guwahati? Reach our team directly.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <a
-              href={`tel:+91${brand.contact.phone_primary}`}
-              className="btn-bronze-rect text-[0.75rem] font-mono"
-            >
-              <Phone className="w-3.5 h-3.5" />
-              <span>Call +91 {brand.contact.phone_primary}</span>
-            </a>
-            <a
-              href={brand.social_links.whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-hairline-rect text-[0.75rem] font-mono"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-[#D4BE98]" />
-              <span>WhatsApp Chat</span>
-            </a>
+                Clear
+              </button>
+            )}
           </div>
-        </div>
+
+          {/* Skeleton Shimmer while Debouncing OR Live Accordion / Empty State */}
+          <div className="space-y-3 mt-6">
+            {isDebouncing ? (
+              <div aria-busy="true" aria-label="Filtering questions" className="space-y-3">
+                {[0, 1, 2].map((sk) => (
+                  <div
+                    key={sk}
+                    className="h-[68px] w-[100%] rounded-[20px] border-[1px] border-[#111214]/8 bg-[#FFFFFF]/70 animate-pulse px-6 flex items-center justify-between"
+                  >
+                    <div className="h-3.5 w-[62%] rounded bg-[#111214]/10" />
+                    <div className="h-4 w-4 rounded-full bg-[#111214]/10" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredFaqs.length === 0 ? (
+              <div className="rounded-[24px] border-[1px] border-[#111214]/12 bg-[#FFFFFF] p-8 sm:p-10 text-center space-y-4 shadow-[0_10px_28px_rgba(17,18,20,0.05)]">
+                <div className="w-12 h-12 mx-auto rounded-full bg-[#F6F3EC] border-[1px] border-[#B59461]/40 flex items-center justify-center text-[#6E542B]">
+                  <SearchX className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="font-serif text-[1.5rem] text-[#111214]">
+                    No Matching Questions Found
+                  </h2>
+                  <p className="text-[0.875rem] text-[#5A5D64] max-w-md mx-auto">
+                    Nothing matched &ldquo;{debouncedQuery}&rdquo;. Try searching RERA, Odalbakra, parking, or speak with our Guwahati sales desk directly.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#111214] text-[#F6F3EC] text-[0.75rem] font-mono py-[0.55em] px-[1.3em] cursor-pointer hover:bg-[#6E542B] transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Show All FAQs</span>
+                  </button>
+                  <a
+                    href={`tel:+91${brand.contact.phone_primary}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border-[1px] border-[#111214]/20 bg-[#F6F3EC] text-[#111214] text-[0.75rem] font-mono py-[0.55em] px-[1.3em]"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#6E542B]" />
+                    <span>Ask Sales Desk</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
+              filteredFaqs.map((faq, idx) => {
+                const isOpen = openIndex === idx;
+                return (
+                  <div
+                    key={faq.question}
+                    className={`rounded-[20px] border-[1px] transition-all duration-300 ${
+                      isOpen
+                        ? "bg-[#FFFFFF] border-[#B59461] shadow-[0_12px_30px_rgba(17,18,20,0.08)]"
+                        : "bg-[#FFFFFF]/80 border-[#111214]/10 hover:border-[#111214]/25"
+                    }`}
+                  >
+                    <button
+                      onClick={() => setOpenIndex(isOpen ? null : idx)}
+                      className="w-[100%] px-6 py-4.5 flex items-center justify-between gap-4 text-left cursor-pointer"
+                      aria-expanded={isOpen}
+                    >
+                      <span className="text-[0.9375rem] font-semibold text-[#111214]">
+                        {faq.question}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[#6E542B] shrink-0 transition-transform duration-200 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-6 pb-5 pt-1 text-[0.875rem] text-[#484B52] leading-relaxed border-t-[1px] border-[#111214]/8">
+                        <p>{faq.answer}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Direct Sales Help Panel */}
+          <div className="bg-[#111214] text-[#F6F3EC] p-8 sm:p-10 mt-10 rounded-[28px] border-[1px] border-[#D4BE98]/30 text-center space-y-4 shadow-[0_22px_54px_rgba(17,18,20,0.2)]">
+            <h2 className="font-serif text-[1.75rem] font-normal text-[#FFFFFF]">
+              Direct Sales Coordinator Assistance
+            </h2>
+            <p className="text-[0.875rem] text-[#F6F3EC]/75 max-w-lg mx-auto">
+              Need customized payment schedules or bank loan eligibility checks in Guwahati? Reach our team directly.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <a
+                href={`tel:+91${brand.contact.phone_primary}`}
+                className="btn-bronze-rect text-[0.75rem] font-mono"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                <span>Call +91 {brand.contact.phone_primary}</span>
+              </a>
+              <a
+                href={brand.social_links.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-hairline-rect text-[0.75rem] font-mono"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-[#D4BE98]" />
+                <span>WhatsApp Chat</span>
+              </a>
+            </div>
+          </div>
         </ArchitecturalReveal>
       </div>
     </div>

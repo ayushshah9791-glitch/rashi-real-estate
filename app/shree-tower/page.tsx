@@ -180,7 +180,7 @@ export default function ShreeTowerPage() {
               >
                 <div className="w-11 h-11 rounded-[12px] bg-white border-[1px] border-[#D4BE98]/40 flex items-center justify-center p-1">
                   <Image
-                    src={`/assets/specifications/${idx + 1}.jpg`}
+                    src={`/assets/specifications/${idx + 1}.webp`}
                     alt={spec.title}
                     width={36}
                     height={36}

@@ -28,11 +28,30 @@ export default function ScheduleSiteVisitPage() {
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
+    if (formData.name.trim().length < 2) {
+      setSubmitError("Please provide a valid full name.");
+      return;
+    }
+    if (formData.phone.replace(/\D/g, "").length < 10) {
+      setSubmitError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    const idempotencyKey =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `rsh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    // Optimistic UI confirmation with idempotent server sync
     setSubmitting(true);
+    setSubmitted(true);
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
         body: JSON.stringify({
           source: "schedule-page",
           name: formData.name,
@@ -43,14 +62,14 @@ export default function ScheduleSiteVisitPage() {
       });
       const json = await res.json();
       if (!res.ok) {
+        setSubmitted(false);
         setSubmitError(json?.error || "Please check your name and phone number.");
         setSubmitting(false);
         return;
       }
       if (json?.referenceId) setReferenceId(json.referenceId);
-      setSubmitted(true);
     } catch {
-      setSubmitted(true);
+      // Retain optimistic confirmation on transient offline error
     } finally {
       setSubmitting(false);
     }

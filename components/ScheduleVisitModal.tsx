@@ -27,8 +27,9 @@ export default function ScheduleVisitModal({
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [referenceId, setReferenceId] = useState<string | null>(null);
-  const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string; server?: string }>({});
   const [shakeCount, setShakeCount] = useState(0);
+  const [syncPending, setSyncPending] = useState(false);
 
   useEffect(() => {
     if (initialUnit) {
@@ -67,12 +68,24 @@ export default function ScheduleVisitModal({
       return;
     }
 
+    // Optimistic UI: reveal confirmation immediately while syncing reliably with Idempotency-Key
+    const idempotencyKey =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `rsh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
     setErrors({});
     setSubmitting(true);
+    setSyncPending(true);
+    setReferenceId(null);
+    setSubmitted(true);
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
         body: JSON.stringify({
           source: "modal",
           name,
@@ -84,12 +97,18 @@ export default function ScheduleVisitModal({
         }),
       });
       const json = await res.json();
+      if (!res.ok) {
+        // Roll back optimistic state if server validation / rate limit fails
+        setSubmitted(false);
+        setErrors({ server: json?.error || "Unable to confirm request. Please check your details." });
+        return;
+      }
       if (json?.referenceId) setReferenceId(json.referenceId);
     } catch {
-      // Keep fallback confirmation if offline
+      // Keep optimistic fallback confirmation if offline
     } finally {
       setSubmitting(false);
-      setSubmitted(true);
+      setSyncPending(false);
     }
   };
 
@@ -282,6 +301,12 @@ export default function ScheduleVisitModal({
                 </div>
               </div>
 
+              {errors.server && (
+                <p className="rounded-xl bg-rose-50 border-[1px] border-rose-200 px-3.5 py-2 text-[0.75rem] text-rose-700 font-medium">
+                  {errors.server}
+                </p>
+              )}
+
               <div className="pt-2 space-y-2.5">
                 <button
                   type="submit"
@@ -310,11 +335,15 @@ export default function ScheduleVisitModal({
               <h3 className="font-serif text-[1.625rem] font-semibold text-[#101E19]">
                 Visit Request Logged
               </h3>
-              {referenceId && (
+              {syncPending && !referenceId ? (
+                <span className="inline-block px-3 py-1 rounded-full bg-[#111214]/8 text-[#6E542B] text-[0.75rem] font-mono animate-pulse">
+                  Syncing desk reference...
+                </span>
+              ) : referenceId ? (
                 <span className="inline-block px-3 py-1 rounded-full bg-[#111214] text-[#D4BE98] text-[0.75rem] font-mono">
                   Ref: {referenceId}
                 </span>
-              )}
+              ) : null}
               <p className="text-[0.875rem] text-[#4A5A54] max-w-sm mx-auto leading-relaxed">
                 Thank you, <strong className="text-[#101E19]">{name}</strong>. Our Odalbakra sales coordinator will confirm your visit to inspect{" "}
                 <strong className="text-[#101E19]">{unitType}</strong> via{" "}

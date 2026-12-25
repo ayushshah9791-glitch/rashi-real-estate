@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { siteData, getAssetUrl } from "@/lib/data";
+import { siteData, getAssetUrl, blogPostBySlug } from "@/lib/data";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { ArrowLeft, ArrowRight, ShieldCheck, Calendar, BookOpen } from "lucide-react";
 
@@ -19,7 +19,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const post = siteData.blog_posts.find((p) => p.slug === slug);
+  const post = blogPostBySlug.get(slug);
   if (!post) {
     return { title: "Journal Article | Rashi Real Estate" };
   }
@@ -46,7 +46,7 @@ export default async function BlogArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = siteData.blog_posts.find((p) => p.slug === slug);
+  const post = blogPostBySlug.get(slug);
 
   if (!post) {
     notFound();
@@ -55,7 +55,7 @@ export default async function BlogArticlePage({
   const featuredImg = getAssetUrl(post.featured_image.local_path);
   const slideImg = post.secondary_image?.local_path
     ? getAssetUrl(post.secondary_image.local_path)
-    : "/assets/projects/terrace-garden.jpg";
+    : "/assets/projects/terrace-garden.webp";
 
   const paragraphs = post.content_markdown
     .split(/\n\n+/)

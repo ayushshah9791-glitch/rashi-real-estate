@@ -195,7 +195,20 @@ export const siteData = {
   ],
 };
 
-// Clean helper to convert local path `./public/assets/...` to browser public path `/assets/...`
+// Indexed Map for O(1) article lookups (avoids repeated linear scans)
+export const blogPostBySlug = new Map<string, BlogPost>(
+  siteData.blog_posts.map((post) => [post.slug, post])
+);
+
+const KEEP_EXACT_EXTENSIONS = [
+  "/assets/branding/favicon.png",
+  "/assets/branding/logo.png",
+  "/assets/og-shree-tower.jpg",
+  "/assets/shree-tower-final.png",
+  "/assets/shree-tower-sketch.png",
+];
+
+// Clean helper to convert local path `./public/assets/...` to WebP browser public path `/assets/...`
 export function getAssetUrl(path: string | undefined): string {
   if (!path) return "/assets/branding/logo.webp";
   let cleaned = path;
@@ -203,6 +216,12 @@ export function getAssetUrl(path: string | undefined): string {
     cleaned = cleaned.replace("./public", "");
   } else if (cleaned.startsWith("/public")) {
     cleaned = cleaned.replace("/public", "");
+  }
+  if (
+    /\.(jpe?g|png)$/i.test(cleaned) &&
+    !KEEP_EXACT_EXTENSIONS.some((keep) => cleaned.endsWith(keep))
+  ) {
+    cleaned = cleaned.replace(/\.(jpe?g|png)$/i, ".webp");
   }
   return cleaned;
 }

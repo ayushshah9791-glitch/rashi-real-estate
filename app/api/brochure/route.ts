@@ -1,20 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { siteData } from "@/lib/data";
 import { BLOCK_CONFIG, SHREE_TOWER_UNITS } from "@/lib/shreeTower3DData";
+import { recordApiLatency, withServerCache } from "@/lib/server/ops";
 
 export async function GET(req: NextRequest) {
+  const start = performance.now();
+  const route = "/api/brochure";
   const blockParam = req.nextUrl.searchParams.get("block");
-  const units =
-    blockParam === "Block A" || blockParam === "Block B"
-      ? SHREE_TOWER_UNITS.filter((u) => u.block === blockParam)
-      : SHREE_TOWER_UNITS;
+  const normalizedBlock = blockParam === "Block A" || blockParam === "Block B" ? blockParam : "all";
 
-  const { brand, projects } = siteData;
-  const { shree_tower } = projects;
+  const { value: html } = await withServerCache(`brochure:${normalizedBlock}`, 300_000, () => {
+    const units =
+      normalizedBlock !== "all"
+        ? SHREE_TOWER_UNITS.filter((u) => u.block === normalizedBlock)
+        : SHREE_TOWER_UNITS;
 
-  const unitRows = units
-    .map(
-      (u) => `
+    const { brand, projects } = siteData;
+    const { shree_tower } = projects;
+
+    const unitRows = units
+      .map(
+        (u) => `
       <tr>
         <td><strong>${u.id}</strong> (${u.block})</td>
         <td>${u.bhk}</td>
@@ -22,10 +28,10 @@ export async function GET(req: NextRequest) {
         <td>${u.facing}</td>
         <td>${u.rooms.map((r) => `${r.name} (${r.dimensionsM})`).join(", ")}</td>
       </tr>`
-    )
-    .join("");
+      )
+      .join("");
 
-  const html = `<!DOCTYPE html>
+    return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -57,12 +63,15 @@ export async function GET(req: NextRequest) {
   </table>
 </body>
 </html>`;
+  });
 
+  recordApiLatency(route, performance.now() - start, 200);
   return new NextResponse(html, {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Disposition": 'attachment; filename="Shree-Tower-Official-Dossier.html"',
+      "Cache-Control": "public, max-age=300",
     },
   });
 }
