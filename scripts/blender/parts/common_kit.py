@@ -189,7 +189,7 @@ def create_architectural_materials():
         make_pbr_mat("M_Vitrified", "shree_vitrified", (0.97, 0.95, 0.91, 1.0), 0.20, coat=0.50),            # 6
         make_pbr_mat("M_Sofa_Fabric", "fabric_sofa", (0.93, 0.90, 0.85, 1.0), 0.84, sheen=1.0),              # 7
         make_pbr_mat("M_Pillow_Warm", "fabric_rug", (0.76, 0.58, 0.36, 1.0), 0.78, sheen=1.0),               # 8
-        make_pbr_mat("M_Rug_Weave", "fabric_rug", (0.78, 0.69, 0.54, 1.0), 0.88, sheen=0.95),                # 9
+        make_pbr_mat("M_Rug_Weave", "plush_fur_rug", (0.94, 0.90, 0.84, 1.0), 0.92, sheen=1.0),             # 9
         make_pbr_mat("M_Bath_Blue", "shree_bath_tile", (0.90, 0.95, 0.98, 1.0), 0.22, coat=0.45),            # 10
         make_pbr_mat("M_Emerald_Granite", "shree_vitrified", (0.16, 0.32, 0.26, 1.0), 0.22, coat=0.65),      # 11
         make_pbr_mat("M_Crimson_Throw", "shree_crimson", (0.68, 0.24, 0.19, 1.0), 0.74, sheen=0.85),         # 12
@@ -357,18 +357,25 @@ def commit_mesh(name: str, bm: bmesh.types.BMesh, mats, parent=None, bevel_w: fl
 
 # Decimation targets keep real sculpted Poly Haven assets light for 60 FPS WebGL instancing
 POLYHAVEN_PREP_SPECS: Dict[str, int] = {
-    "Sofa_01": 2800,
-    "modern_arm_chair_01": 2200,
-    "coffee_table_round_01": 1800,
-    "dining_table": 1048,
-    "dining_chair_02": 1800,
-    "modern_wooden_cabinet": 2200,
+    "Sofa_01": 2000,
+    "sofa_03": 2000,
+    "modern_arm_chair_01": 1500,
+    "coffee_table_round_01": 1100,
+    "GothicBed_01": 2400,
+    "throw_pillows_01": 900,
+    "dining_table": 900,
+    "dining_chair_02": 1100,
+    "modern_wooden_cabinet": 1300,
     "painted_wooden_nightstand": 470,
-    "modern_ceiling_lamp_01": 1400,
-    "brass_diya_lantern": 1100,
-    "potted_plant_01": 2200,
-    "shrub_01": 1800,
-    "jacaranda_tree_web": 5500,
+    "modern_ceiling_lamp_01": 900,
+    "Chandelier_01": 1400,
+    "brass_diya_lantern": 800,
+    "vintage_electric_kettle": 750,
+    "brass_pot_01": 650,
+    "potted_plant_01": 1400,
+    "potted_plant_04": 1500,
+    "shrub_01": 1500,
+    "jacaranda_tree_web": 5000,
 }
 
 

@@ -5,6 +5,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Footprints, Compass, RotateCcw } from "lucide-react";
 import {
@@ -410,10 +414,16 @@ export default function ShreeTowerUnified3D({
         uniform float uTime; uniform float uClock; varying vec2 vUv;
         void main(){
           float r = length(vUv);
-          float rp = sin(r * 22.0 - uTime * 3.6) * 0.5 + 0.5;
-          vec3 base = mix(vec3(0.14,0.38,0.44), vec3(0.06,0.14,0.20), uClock);
-          vec3 glow = vec3(0.95,0.74,0.36) * smoothstep(0.85,0.0,r) * smoothstep(0.25,0.9,uClock);
-          gl_FragColor = vec4(base + vec3(0.16,0.24,0.28)*rp*0.35 + glow*0.6, 0.9);
+          float w1 = sin(r * 24.0 - uTime * 3.8) * 0.5 + 0.5;
+          float w2 = sin((vUv.x * 14.0 + vUv.y * 12.0) + uTime * 2.4) * 0.5 + 0.5;
+          vec3 deep = mix(vec3(0.08,0.28,0.35), vec3(0.04,0.10,0.16), uClock);
+          vec3 skyRefl = mix(vec3(0.68,0.85,0.94), vec3(0.94,0.68,0.40), smoothstep(0.25,0.65,uClock));
+          skyRefl = mix(skyRefl, vec3(0.14,0.20,0.30), smoothstep(0.65,1.0,uClock));
+          vec3 base = mix(deep, skyRefl, 0.25 + w2 * 0.18 + r * 0.22);
+          float specGlint = smoothstep(0.84, 0.99, w1 * 0.6 + w2 * 0.4);
+          vec3 glow = mix(vec3(0.95,0.96,1.0), vec3(1.0,0.82,0.44), uClock) * specGlint * 0.55;
+          glow += vec3(0.98,0.78,0.40) * smoothstep(0.85,0.0,r) * smoothstep(0.25,0.9,uClock) * 0.65;
+          gl_FragColor = vec4(base + glow, 0.92);
         }
       `,
     });
@@ -477,6 +487,68 @@ export default function ShreeTowerUnified3D({
     );
     signMesh.position.set(0, 4.28, 16.12);
     exteriorRoot.add(signMesh);
+
+    // GPU-Instanced Courtyard Lantern Orbs (1 draw call for 14 warm bollard & mandir lamps)
+    const lanternPositions: Array<[number, number, number]> = [
+      [-5.85, 1.50, 11.0], [5.85, 1.50, 11.0],
+      [-5.85, 1.50, 7.6], [5.85, 1.50, 7.6],
+      [-5.85, 1.50, 4.4], [5.85, 1.50, 4.4],
+      [-5.85, 1.50, -4.5], [5.85, 1.50, -4.5],
+      [-5.85, 1.50, -8.0], [5.85, 1.50, -8.0],
+      [-1.42, 3.22, -9.08], [1.42, 3.22, -9.08],
+      [-1.42, 3.22, -11.92], [1.42, 3.22, -11.92],
+    ];
+    const orbGeo = new THREE.SphereGeometry(0.13, 10, 8);
+    const orbMat = new THREE.MeshStandardMaterial({
+      color: 0xffe4ad,
+      emissive: 0xffba5c,
+      emissiveIntensity: 0.4,
+      roughness: 0.25,
+    });
+    const instancedOrbs = new THREE.InstancedMesh(orbGeo, orbMat, lanternPositions.length);
+    const orbDummy = new THREE.Object3D();
+    lanternPositions.forEach(([ox, oy, oz], idx) => {
+      orbDummy.position.set(ox, oy, oz);
+      orbDummy.updateMatrix();
+      instancedOrbs.setMatrixAt(idx, orbDummy.matrix);
+    });
+    instancedOrbs.instanceMatrix.needsUpdate = true;
+    exteriorRoot.add(instancedOrbs);
+
+    // Lightweight Ambient Fountain Mist & Golden Evening Motes Particle System (THREE.Points)
+    const particleCount = isMobile ? 42 : 120;
+    const pPositions = new Float32Array(particleCount * 3);
+    const pPhases = new Float32Array(particleCount);
+    for (let i = 0; i < particleCount; i++) {
+      const isFountain = i < particleCount * 0.55;
+      if (isFountain) {
+        const ang = (i / Math.max(1, particleCount * 0.55)) * Math.PI * 2 + i * 0.37;
+        const rad = 0.4 + ((i * 19) % 100) / 100 * 2.1;
+        pPositions[i * 3] = Math.cos(ang) * rad;
+        pPositions[i * 3 + 1] = 1.0 + ((i * 31) % 100) / 100 * 2.2;
+        pPositions[i * 3 + 2] = 2.2 + Math.sin(ang) * rad;
+      } else {
+        const spreadX = (((i * 37) % 100) / 100 - 0.5) * 16.0;
+        const spreadZ = -13.0 + ((i * 53) % 100) / 100 * 22.0;
+        pPositions[i * 3] = spreadX;
+        pPositions[i * 3 + 1] = 1.4 + ((i * 23) % 100) / 100 * 5.2;
+        pPositions[i * 3 + 2] = spreadZ;
+      }
+      pPhases[i] = ((i * 41) % 100) / 100 * Math.PI * 2;
+    }
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
+    const particleMat = new THREE.PointsMaterial({
+      size: isMobile ? 0.16 : 0.20,
+      color: 0xf7dca4,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    const ambientParticles = new THREE.Points(particleGeo, particleMat);
+    exteriorRoot.add(ambientParticles);
 
     const floorNodes: ExteriorFloorNode[] = [];
     const roofNodes: Record<BlockId, { obj: THREE.Object3D | null; baseY: number; curY: number }> = {
@@ -623,7 +695,10 @@ export default function ShreeTowerUnified3D({
         builtWingRef.current = null;
       }
       const blkData = hd.blocks[blkKey];
-      const built = buildRealWingModel(blkData, stateRef.current.selectedUnitId);
+      const built = buildRealWingModel(blkData, stateRef.current.selectedUnitId, () => {
+        stateRef.current.needsRender = true;
+        scheduleLoop();
+      });
       builtWingRef.current = built;
       builtWingBlockRef.current = blkKey;
       wingContainer.add(built.root);
@@ -668,6 +743,26 @@ export default function ShreeTowerUnified3D({
     // =========================================================================
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 320);
     camera.position.set(0, 21.5, 58);
+
+    // Desktop-only Selective Golden Evening Bloom + ACES ToneMapping (Mobile keeps fast single-pass render!)
+    let composer: EffectComposer | null = null;
+    let bloomPass: UnrealBloomPass | null = null;
+    if (!isMobile && !reducedMotion) {
+      try {
+        composer = new EffectComposer(renderer);
+        composer.setPixelRatio(dpr);
+        composer.setSize(width, height);
+        const renderPass = new RenderPass(scene, camera);
+        bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.10, 0.42, 0.88);
+        const outputPass = new OutputPass();
+        composer.addPass(renderPass);
+        composer.addPass(bloomPass);
+        composer.addPass(outputPass);
+      } catch {
+        composer = null;
+        bloomPass = null;
+      }
+    }
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -1077,6 +1172,29 @@ export default function ShreeTowerUnified3D({
       exteriorWarmMats.forEach((m) => {
         m.emissiveIntensity = 0.25 + THREE.MathUtils.smoothstep(sr, 0.18, 0.85) * 1.45;
       });
+      orbMat.emissiveIntensity = 0.35 + THREE.MathUtils.smoothstep(sr, 0.15, 0.85) * 1.85;
+      particleMat.opacity = 0.26 + THREE.MathUtils.smoothstep(sr, 0.2, 0.85) * 0.44;
+      if (bloomPass) {
+        bloomPass.strength = 0.06 + THREE.MathUtils.smoothstep(sr, 0.18, 0.90) * 0.24;
+      }
+
+      // Gentle ambient motion of fountain mist & golden evening sparks in courtyard
+      if (st.mode === "exterior" && !reducedMotion) {
+        const posAttr = particleGeo.getAttribute("position") as THREE.BufferAttribute;
+        const arr = posAttr.array as Float32Array;
+        const tSec = nowMs * 0.001;
+        for (let i = 0; i < particleCount; i++) {
+          const isFountain = i < particleCount * 0.55;
+          const phase = pPhases[i];
+          if (isFountain) {
+            arr[i * 3 + 1] = 0.95 + ((tSec * 0.42 + phase) % 2.1);
+          } else {
+            arr[i * 3 + 1] = 1.6 + ((tSec * 0.18 + phase) % 4.8);
+            arr[i * 3] += Math.sin(tSec * 0.6 + phase) * 0.0025;
+          }
+        }
+        posAttr.needsUpdate = true;
+      }
 
       // Mode visibility & smooth architectural staging
       if (st.mode === "exterior") {
@@ -1088,9 +1206,11 @@ export default function ShreeTowerUnified3D({
         controls.maxPolarAngle = Math.PI * 0.47;
         walkBounceLight.intensity = 0;
 
-        if (st.tourActive) {
+        if (st.tourActive || (!reducedMotion && (!isMobile || Math.floor(nowMs / 34) % 2 === 0))) {
           keepAlive = true;
           st.needsRender = true;
+        } else if (!reducedMotion && isMobile) {
+          keepAlive = true;
         }
 
         // Exterior Build animation + Real Floor Window Lights Illumination (Zero Box Wireframe)
@@ -1380,7 +1500,11 @@ export default function ShreeTowerUnified3D({
       }
 
       if (st.needsRender || keepAlive) {
-        renderer.render(scene, camera);
+        if (composer && st.mode === "exterior") {
+          composer.render();
+        } else {
+          renderer.render(scene, camera);
+        }
         st.needsRender = false;
       }
 
@@ -1402,6 +1526,7 @@ export default function ShreeTowerUnified3D({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      composer?.setSize(w, h);
       stateRef.current.needsRender = true;
       scheduleLoop();
     };
@@ -1453,6 +1578,10 @@ export default function ShreeTowerUnified3D({
       dracoLoader.dispose();
       envRT.dispose();
       signTex.dispose();
+      composer?.dispose();
+      instancedOrbs.dispose();
+      particleGeo.dispose();
+      particleMat.dispose();
       if (builtWingRef.current) {
         builtWingRef.current.dispose();
         builtWingRef.current = null;
@@ -1584,7 +1713,7 @@ export default function ShreeTowerUnified3D({
           </div>
 
           {/* Quick Teleport Bar + Return to 3D Floorplan */}
-          <div className="pointer-events-auto hidden md:flex items-center gap-1.5 absolute top-[146px] left-8 z-20">
+          <div className="pointer-events-auto hidden md:flex items-center gap-1.5 absolute top-[196px] left-8 z-20">
             <button
               type="button"
               onClick={() => onModeChange?.("floorplan")}

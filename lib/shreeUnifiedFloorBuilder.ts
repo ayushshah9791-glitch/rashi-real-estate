@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export interface HouseOpening {
   type: "door" | "window" | "balcony-glass" | "arch";
@@ -310,15 +312,110 @@ class BatchCollector {
   }
 }
 
+interface KitPlacement {
+  slot: string;
+  x: number;
+  y: number;
+  z: number;
+  /** Target world dimensions (meters) on X, Y (height), Z; omit axis to keep native kit size * uniform */
+  targetW?: number;
+  targetH?: number;
+  targetD?: number;
+  uniformScale?: number;
+  rotY: number;
+  toCeiling?: boolean;
+}
+
+interface DecodedKitSlot {
+  size: THREE.Vector3;
+  parts: Array<{
+    geometry: THREE.BufferGeometry;
+    material: THREE.Material | THREE.Material[];
+    localMatrix: THREE.Matrix4;
+  }>;
+}
+
+let cachedKitPromise: Promise<Map<string, DecodedKitSlot>> | null = null;
+
+function loadSharedFurnitureKit(): Promise<Map<string, DecodedKitSlot>> {
+  if (cachedKitPromise) return cachedKitPromise;
+  cachedKitPromise = new Promise((resolve) => {
+    const draco = new DRACOLoader();
+    draco.setDecoderPath("/draco/");
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(draco);
+    loader.load(
+      "/models/shree-furniture-kit.glb",
+      (gltf) => {
+        const map = new Map<string, DecodedKitSlot>();
+        gltf.scene.updateMatrixWorld(true);
+        const candidates: THREE.Object3D[] = [];
+        gltf.scene.traverse((o) => {
+          if (o.name.startsWith("FURN_") && (o.isObject3D || (o as THREE.Mesh).isMesh)) {
+            if (!o.parent || !o.parent.name.startsWith("FURN_")) {
+              candidates.push(o);
+            }
+          }
+        });
+        for (const rootObj of candidates) {
+          const box = new THREE.Box3().setFromObject(rootObj);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          size.x = Math.max(size.x, 0.05);
+          size.y = Math.max(size.y, 0.05);
+          size.z = Math.max(size.z, 0.05);
+
+          const invRoot = rootObj.matrixWorld.clone().invert();
+          const parts: DecodedKitSlot["parts"] = [];
+          rootObj.traverse((ch) => {
+            const m = ch as THREE.Mesh;
+            if (!m.isMesh || !m.geometry) return;
+            const localMatrix = invRoot.clone().multiply(m.matrixWorld);
+            const mat = Array.isArray(m.material) ? m.material : m.material;
+            // Boost surface micro-contrast subtly for Three.js ACES tone mapping
+            const prepMat = (mt: THREE.Material) => {
+              const sm = mt as THREE.MeshStandardMaterial;
+              if (sm && sm.isMeshStandardMaterial) {
+                sm.envMapIntensity = Math.max(sm.envMapIntensity || 0.7, 0.72);
+              }
+            };
+            if (Array.isArray(mat)) mat.forEach(prepMat);
+            else if (mat) prepMat(mat);
+
+            parts.push({ geometry: m.geometry, material: mat, localMatrix });
+          });
+          if (parts.length > 0) {
+            map.set(rootObj.name, { size, parts });
+          }
+        }
+        draco.dispose();
+        resolve(map);
+      },
+      undefined,
+      () => {
+        draco.dispose();
+        resolve(new Map());
+      }
+    );
+  });
+  return cachedKitPromise;
+}
+
 export function buildRealWingModel(
   blk: HouseBlock,
-  activeUnitId: string
+  activeUnitId: string,
+  onAsyncAssetsReady?: () => void
 ): BuiltWingScene {
+  let disposed = false;
   const root = new THREE.Group();
   const floorGroup = new THREE.Group();
   const wallsRiseGroup = new THREE.Group();
   const furnitureRiseGroup = new THREE.Group();
+  const instancedKitGroup = new THREE.Group();
+  const ceilingKitGroup = new THREE.Group();
   const ceilingGroup = new THREE.Group();
+  furnitureRiseGroup.add(instancedKitGroup);
+  ceilingGroup.add(ceilingKitGroup);
   root.add(floorGroup, wallsRiseGroup, furnitureRiseGroup, ceilingGroup);
 
   const wallH = blk.wallHeightM || 2.7;
@@ -327,6 +424,8 @@ export function buildRealWingModel(
   const roomZones: RoomZoneMesh[] = [];
   const createdTextures: THREE.Texture[] = [];
   const createdMaterials: THREE.Material[] = [];
+  const instancedMeshesToDispose: THREE.InstancedMesh[] = [];
+  const kitPlacements: KitPlacement[] = [];
 
   const oakTex = makeOakTexture();
   const marbleTex = makeMarbleTexture();
@@ -335,6 +434,38 @@ export function buildRealWingModel(
   const rugTex = makeRugTexture();
   const shadowTex = makeShadowDecalTexture();
   createdTextures.push(oakTex, marbleTex, kitchenTex, bathTex, rugTex, shadowTex);
+
+  // Load Cycles-baked Plush Fur Rug & PBR normal/rough maps asynchronously (non-blocking 0ms first frame)
+  const texLoader = new THREE.TextureLoader();
+  const attachPbr = (
+    mat: THREE.MeshStandardMaterial,
+    folder: string,
+    repeatX: number,
+    repeatY: number,
+    nScale: number
+  ) => {
+    const loadMap = (file: string, isColor: boolean, cb: (t: THREE.Texture) => void) => {
+      texLoader.load(`/textures/pbr/${folder}/${file}`, (tex) => {
+        if (disposed) {
+          tex.dispose();
+          return;
+        }
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+        createdTextures.push(tex);
+        cb(tex);
+        mat.needsUpdate = true;
+        onAsyncAssetsReady?.();
+      });
+    };
+    loadMap("diff.webp", true, (t) => { mat.map = t; });
+    loadMap("nor.webp", false, (t) => {
+      mat.normalMap = t;
+      mat.normalScale.set(nScale, nScale);
+    });
+    loadMap("rough.webp", false, (t) => { mat.roughnessMap = t; });
+  };
 
   const matLampGlow = new THREE.MeshStandardMaterial({
     color: 0xfff3db,
@@ -367,7 +498,7 @@ export function buildRealWingModel(
       metalness: 0.1,
     }),
     curtain: new THREE.MeshStandardMaterial({ color: 0x5c4b3f, roughness: 0.88 }),
-    rug: new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.94 }),
+    rug: new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.94, metalness: 0.0 }),
     sofa: new THREE.MeshStandardMaterial({ color: 0xc9c0b0, roughness: 0.82 }),
     cushion: new THREE.MeshStandardMaterial({ color: 0xa6583d, roughness: 0.78 }),
     sage: new THREE.MeshStandardMaterial({ color: 0x4a5e54, roughness: 0.80 }),
@@ -391,6 +522,9 @@ export function buildRealWingModel(
     }),
   };
   Object.values(mats).forEach((m) => createdMaterials.push(m));
+  attachPbr(mats.rug as THREE.MeshStandardMaterial, "plush_fur_rug", 2.8, 2.8, 0.72);
+  attachPbr(mats.oak as THREE.MeshStandardMaterial, "wood_oak", 2.6, 2.6, 0.35);
+  attachPbr(mats.marble as THREE.MeshStandardMaterial, "shree_vitrified", 2.8, 2.8, 0.22);
 
   const floorBatch = new BatchCollector();
   const wallsBatch = new BatchCollector();
@@ -431,12 +565,19 @@ export function buildRealWingModel(
       uniform float uTime;
       varying vec2 vUv;
       varying float vWave;
+      varying float vWaveDx;
+      varying float vWaveDz;
       void main() {
         vUv = uv;
         vec3 p = position;
-        float w = sin(p.x * 2.2 + uTime * 1.8) * 0.02 + cos(p.y * 2.9 - uTime * 1.4) * 0.015;
+        float w1 = sin(p.x * 2.4 + uTime * 1.9) * 0.022;
+        float w2 = cos(p.y * 3.1 - uTime * 1.5) * 0.016;
+        float w3 = sin((p.x + p.y) * 4.5 + uTime * 2.4) * 0.008;
+        float w = w1 + w2 + w3;
         p.z += w;
         vWave = w;
+        vWaveDx = cos(p.x * 2.4 + uTime * 1.9) * 0.05 + cos((p.x + p.y) * 4.5 + uTime * 2.4) * 0.036;
+        vWaveDz = -sin(p.y * 3.1 - uTime * 1.5) * 0.05 + cos((p.x + p.y) * 4.5 + uTime * 2.4) * 0.036;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
       }
     `,
@@ -445,13 +586,24 @@ export function buildRealWingModel(
       uniform float uClock;
       varying vec2 vUv;
       varying float vWave;
+      varying float vWaveDx;
+      varying float vWaveDz;
       void main() {
-        vec3 deep = mix(vec3(0.08, 0.34, 0.42), vec3(0.04, 0.12, 0.18), uClock);
-        vec3 shallow = mix(vec3(0.22, 0.62, 0.66), vec3(0.10, 0.26, 0.36), uClock);
-        float sh = 0.5 + 0.5 * sin(vUv.x * 40.0 + uTime * 2.1) * cos(vUv.y * 36.0 - uTime * 1.6);
-        vec3 col = mix(deep, shallow, clamp(0.45 + vWave * 12.0 + sh * 0.18, 0.0, 1.0));
-        col += mix(vec3(1.0, 0.90, 0.72), vec3(0.85, 0.72, 0.45), uClock) * smoothstep(0.84, 0.98, sh + vWave * 7.0) * 0.55;
-        gl_FragColor = vec4(col, 0.88);
+        vec3 deep = mix(vec3(0.06, 0.29, 0.37), vec3(0.03, 0.09, 0.14), uClock);
+        vec3 shallow = mix(vec3(0.18, 0.54, 0.60), vec3(0.08, 0.22, 0.32), uClock);
+        vec3 skyRefl = mix(vec3(0.68, 0.84, 0.94), vec3(0.92, 0.64, 0.38), smoothstep(0.25, 0.65, uClock));
+        skyRefl = mix(skyRefl, vec3(0.12, 0.18, 0.28), smoothstep(0.65, 1.0, uClock));
+
+        float caustic = 0.5 + 0.5 * sin(vUv.x * 38.0 + uTime * 2.2) * cos(vUv.y * 32.0 - uTime * 1.7);
+        vec3 norm = normalize(vec3(-vWaveDx * 4.0, 1.0, -vWaveDz * 4.0));
+        float fresnel = pow(1.0 - max(0.0, norm.y), 2.2);
+        vec3 sunDir = normalize(vec3(0.4, 0.65, 0.5));
+        float spec = pow(max(0.0, dot(norm, sunDir)), 48.0);
+
+        vec3 baseWater = mix(deep, shallow, clamp(0.42 + vWave * 10.0 + caustic * 0.22, 0.0, 1.0));
+        vec3 col = mix(baseWater, skyRefl, clamp(0.24 + fresnel * 0.65, 0.0, 0.78));
+        col += mix(vec3(1.0, 0.94, 0.78), vec3(0.96, 0.78, 0.44), uClock) * (spec * 0.85 + smoothstep(0.86, 0.99, caustic + vWave * 6.0) * 0.35);
+        gl_FragColor = vec4(col, 0.90);
       }
     `,
   });
@@ -549,107 +701,235 @@ export function buildRealWingModel(
     if (r.kind === "living") {
       const rw = Math.min(2.25, w * 0.64);
       const rd = Math.min(2.55, d * 0.54);
-      furnBatch.pushBox("rug", rw, 0.014, rd, cx, 0.008, cz);
-      const sofaW = Math.min(2.05, w * 0.62);
+      // Cycles-baked Plush Fur Rug beneath living lounge
+      furnBatch.pushBox("rug", rw, 0.018, rd, cx, 0.009, cz);
+      const sofaLen = Math.min(2.15, d * 0.58);
       const sofaX = cx - w * 0.22;
-      furnBatch.pushShadowDecal(1.15, sofaW + 0.35, sofaX, cz);
-      furnBatch.pushBox("walnut", 0.86, 0.08, sofaW, sofaX, 0.04, cz);
-      furnBatch.pushBox("sofa", 0.82, 0.28, sofaW, sofaX, 0.22, cz);
-      furnBatch.pushBox("sofa", 0.22, 0.46, sofaW, sofaX - 0.30, 0.52, cz);
-      furnBatch.pushBox("cushion", 0.22, 0.24, 0.28, sofaX + 0.04, 0.44, cz - sofaW * 0.25);
-      furnBatch.pushBox("sage", 0.22, 0.24, 0.28, sofaX + 0.04, 0.44, cz + sofaW * 0.25);
-      // Coffee table + decor ceramic bowl
-      furnBatch.pushShadowDecal(0.84, 1.18, cx + 0.22, cz);
-      furnBatch.pushBox("walnut", 0.62, 0.32, 0.96, cx + 0.22, 0.16, cz);
-      furnBatch.pushCyl("brass", 0.12, 0.07, 0.07, cx + 0.22, 0.36, cz - 0.15, 10);
-      // TV Feature Wall + LED Cove Backlight Strip + Screen + Floating Console
+      furnBatch.pushShadowDecal(1.15, sofaLen + 0.35, sofaX, cz);
+      // Curved Poly Haven Living Sofa + Armchair + Round Coffee Table + Media Console + Plants
+      kitPlacements.push({
+        slot: r.bhk === "3 BHK" ? "FURN_SofaModern" : "FURN_Sofa",
+        x: sofaX,
+        y: 0.01,
+        z: cz,
+        targetW: sofaLen,
+        rotY: Math.PI / 2,
+      });
+      kitPlacements.push({
+        slot: "FURN_ArmChair",
+        x: cx - w * 0.04,
+        y: 0.01,
+        z: cz - rd * 0.34,
+        uniformScale: 0.82,
+        rotY: 0.35,
+      });
+      kitPlacements.push({
+        slot: "FURN_CoffeeTable",
+        x: cx + 0.16,
+        y: 0.01,
+        z: cz,
+        targetW: Math.min(0.86, w * 0.28),
+        targetD: Math.min(0.86, w * 0.28),
+        rotY: 0.25,
+      });
+      kitPlacements.push({
+        slot: "FURN_CeramicPot",
+        x: cx + 0.16,
+        y: 0.36,
+        z: cz - 0.06,
+        uniformScale: 0.42,
+        rotY: 0.4,
+      });
+      // TV Feature Wall + LED Cove Backlight Strip + Screen + Curved Wooden Console
       const tvWallX = cx + w * 0.38;
       const tvW = Math.min(1.85, d * 0.48);
       furnBatch.pushBox("charcoal", 0.08, 1.95, tvW, tvWallX, 1.05, cz);
       furnBatch.pushBox("coveGlow", 0.04, 1.82, tvW + 0.06, tvWallX + 0.02, 1.05, cz);
       furnBatch.pushBox("darkFrame", 0.05, 0.82, tvW * 0.78, tvWallX - 0.05, 1.28, cz);
-      furnBatch.pushBox("walnut", 0.34, 0.36, tvW * 0.92, cx + w * 0.32, 0.24, cz);
-      // Brass Floor Lamp + Indoor Palm
-      furnBatch.pushShadowDecal(0.45, 0.45, sofaX - 0.14, cz - sofaW * 0.46);
-      furnBatch.pushCyl("brass", 0.12, 0.14, 0.03, sofaX - 0.14, 0.015, cz - sofaW * 0.46, 10);
-      furnBatch.pushCyl("brass", 0.018, 0.02, 1.42, sofaX - 0.14, 0.74, cz - sofaW * 0.46, 8);
-      furnBatch.pushCyl("lampGlow", 0.14, 0.21, 0.22, sofaX - 0.14, 1.54, cz - sofaW * 0.46, 12);
-      addPlantCluster(cx + w * 0.30, cz - d * 0.34, 0.95);
+      kitPlacements.push({
+        slot: "FURN_MediaCab",
+        x: cx + w * 0.30,
+        y: 0.01,
+        z: cz,
+        targetW: Math.min(1.95, d * 0.52),
+        rotY: -Math.PI / 2,
+      });
+      kitPlacements.push({
+        slot: "FURN_Plant",
+        x: cx + w * 0.28,
+        y: 0.01,
+        z: cz - d * 0.34,
+        uniformScale: 0.88,
+        rotY: 0.5,
+      });
     } else if (r.kind === "dining") {
-      const tw = Math.min(1.38, w * 0.62);
-      const td = Math.min(0.94, d * 0.44);
+      const tw = Math.min(1.52, w * 0.66);
+      const td = Math.min(1.02, d * 0.48);
       furnBatch.pushShadowDecal(tw + 0.55, td + 0.95, cx, cz);
-      furnBatch.pushBox("walnut", tw, 0.055, td, cx, 0.74, cz);
-      furnBatch.pushBox("sage", tw * 0.82, 0.012, 0.24, cx, 0.77, cz);
-      furnBatch.pushCyl("brass", 0.13, 0.07, 0.08, cx, 0.81, cz, 10);
-      for (const sx of [-0.46, 0.46]) {
-        for (const sz of [-0.34, 0.34]) {
-          furnBatch.pushBox("darkFrame", 0.05, 0.72, 0.05, cx + sx * (w > 2.2 ? 1 : 0.74), 0.36, cz + sz);
-        }
+      kitPlacements.push({
+        slot: "FURN_DiningTable",
+        x: cx,
+        y: 0.01,
+        z: cz,
+        targetW: tw,
+        targetD: td,
+        targetH: 0.78,
+        rotY: 0,
+      });
+      kitPlacements.push({
+        slot: "FURN_BrassPot",
+        x: cx,
+        y: 0.77,
+        z: cz,
+        uniformScale: 0.68,
+        rotY: 0.2,
+      });
+      for (const [cdx, cdz, ry] of [
+        [-0.36, -td * 0.55, 0],
+        [0.36, -td * 0.55, 0],
+        [-0.36, td * 0.55, Math.PI],
+        [0.36, td * 0.55, Math.PI],
+      ] as Array<[number, number, number]>) {
+        kitPlacements.push({
+          slot: "FURN_DiningChair",
+          x: cx + cdx,
+          y: 0.01,
+          z: cz + cdz,
+          uniformScale: 0.88,
+          rotY: ry,
+        });
       }
-      for (const czOff of [-0.56, 0.56]) {
-        furnBatch.pushBox("sofa", 0.42, 0.44, 0.42, cx, 0.22, cz + czOff);
-        furnBatch.pushBox("walnut", 0.42, 0.42, 0.06, cx, 0.62, cz + czOff + (czOff > 0 ? 0.18 : -0.18));
-      }
-      ceilBatch.pushBox("darkFrame", 0.02, 0.62, 0.02, cx, 2.38, cz);
-      ceilBatch.pushCyl("darkFrame", 0.12, 0.20, 0.18, cx, 2.04, cz, 12);
-      ceilBatch.pushSphere("lampGlow", 0.07, cx, 1.98, cz, 8);
+      kitPlacements.push({
+        slot: "FURN_Chandelier",
+        x: cx,
+        y: wallH - 0.78,
+        z: cz,
+        uniformScale: 0.76,
+        rotY: 0,
+        toCeiling: true,
+      });
     } else if (r.kind === "kitchen") {
       const cwK = Math.min(w * 0.78, 1.80);
       furnBatch.pushShadowDecal(cwK + 0.2, 0.85, cx, cz - d * 0.30);
-      // Lower white modular cabinetry + brass pulls + quartz counter (matched to shree-tower-4.jpeg)
       furnBatch.pushBox("whiteCab", cwK, 0.83, 0.58, cx, 0.415, cz - d * 0.30);
       furnBatch.pushBox("quartz", cwK + 0.04, 0.05, 0.62, cx, 0.855, cz - d * 0.30);
-      // Warm walnut upper wall cabinets & black chimney hood
       furnBatch.pushBox("walnut", cwK * 0.55, 0.58, 0.34, cx + cwK * 0.20, 1.96, cz - d * 0.38);
       furnBatch.pushBox("darkFrame", 0.56, 0.64, 0.38, cx - cwK * 0.22, 1.86, cz - d * 0.34);
       furnBatch.pushBox("darkFrame", 0.52, 0.025, 0.38, cx - cwK * 0.22, 0.89, cz - d * 0.30);
       furnBatch.pushBox("chrome", 0.46, 0.02, 0.36, cx + cwK * 0.18, 0.89, cz - d * 0.30);
       furnBatch.pushBox("chrome", 0.03, 0.22, 0.03, cx + cwK * 0.18, 1.00, cz - d * 0.42);
-      // Side fridge if kitchen has clear space
+      kitPlacements.push({
+        slot: "FURN_Kettle",
+        x: cx - cwK * 0.02,
+        y: 0.88,
+        z: cz - d * 0.30,
+        uniformScale: 0.82,
+        rotY: 0.45,
+      });
+      kitPlacements.push({
+        slot: "FURN_BrassPot",
+        x: cx - cwK * 0.24,
+        y: 0.90,
+        z: cz - d * 0.30,
+        uniformScale: 0.68,
+        rotY: 0.2,
+      });
       if (w >= 2.0) {
         furnBatch.pushBox("chrome", 0.64, 1.78, 0.62, cx - w * 0.32, 0.89, cz + d * 0.22);
       }
     } else if (r.kind === "bedroom") {
-      const bedW = Math.min(1.62, w * 0.54);
-      const bedL = Math.min(1.94, d * 0.58);
-      furnBatch.pushBox("rug", bedW + 0.44, 0.014, bedL + 0.40, cx, 0.008, cz + 0.08);
-      furnBatch.pushShadowDecal(bedW + 0.35, bedL + 0.30, cx, cz);
-      furnBatch.pushBox("walnut", bedW, 0.24, bedL, cx, 0.12, cz);
-      furnBatch.pushBox("porcelain", bedW - 0.06, 0.22, bedL - 0.06, cx, 0.35, cz);
-      furnBatch.pushBox("sage", bedW - 0.02, 0.06, bedL * 0.44, cx, 0.48, cz + bedL * 0.24);
-      // Charcoal fluted headboard (shree-tower-5.jpeg!) + pillows
-      furnBatch.pushBox("charcoal", bedW + 0.14, 1.06, 0.09, cx, 0.53, cz - bedL * 0.49);
-      for (const px of [-0.36, 0.36]) {
-        furnBatch.pushBox("sofa", 0.48, 0.12, 0.32, cx + px, 0.51, cz - bedL * 0.32);
-      }
-      if (w > 2.55) {
-        furnBatch.pushBox("walnut", 0.42, 0.44, 0.38, cx - bedW * 0.5 - 0.28, 0.22, cz - bedL * 0.35);
-        furnBatch.pushCyl("lampGlow", 0.10, 0.14, 0.18, cx - bedW * 0.5 - 0.28, 0.56, cz - bedL * 0.35, 10);
-        // Charcoal-walnut wardrobe along opposite side
-        furnBatch.pushBox("charcoal", 0.56, 2.05, Math.min(1.5, d * 0.44), cx + w * 0.38, 1.025, cz);
-        furnBatch.pushBox("brass", 0.02, 0.75, 0.03, cx + w * 0.38 - 0.28, 1.15, cz - 0.12);
-        furnBatch.pushBox("brass", 0.02, 0.75, 0.03, cx + w * 0.38 - 0.28, 1.15, cz + 0.12);
+      const hasWardrobe = w > 2.65;
+      const bedW = Math.min(1.42, w * 0.48);
+      const bedL = Math.min(1.78, d * 0.54);
+      const bedX = cx - (hasWardrobe ? 0.16 : 0.0);
+      // Cycles-baked Plush Fur Rug under bed
+      furnBatch.pushBox("rug", bedW + 0.44, 0.018, bedL + 0.36, bedX, 0.009, cz + 0.06);
+      furnBatch.pushShadowDecal(bedW + 0.32, bedL + 0.28, bedX, cz);
+      // Real Curved Poly Haven Bed + Throw Pillows + Carved Nightstand + Brass Diya
+      kitPlacements.push({
+        slot: "FURN_Bed",
+        x: bedX,
+        y: 0.01,
+        z: cz + 0.06,
+        targetW: bedW,
+        targetD: bedL,
+        targetH: 1.08,
+        rotY: 0,
+      });
+      kitPlacements.push({
+        slot: "FURN_Pillows",
+        x: bedX,
+        y: 0.48,
+        z: cz - bedL * 0.24,
+        uniformScale: 0.66,
+        rotY: 0,
+      });
+      if (hasWardrobe) {
+        kitPlacements.push({
+          slot: "FURN_Nightstand",
+          x: bedX - bedW * 0.5 - 0.26,
+          y: 0.01,
+          z: cz - bedL * 0.34,
+          uniformScale: 0.78,
+          rotY: 0,
+        });
+        kitPlacements.push({
+          slot: "FURN_Diya",
+          x: bedX - bedW * 0.5 - 0.26,
+          y: 0.49,
+          z: cz - bedL * 0.34,
+          uniformScale: 0.72,
+          rotY: 0.3,
+        });
+        kitPlacements.push({
+          slot: "FURN_MediaCab",
+          x: cx + w * 0.39,
+          y: 0.01,
+          z: cz - d * 0.12,
+          targetW: Math.min(1.25, d * 0.36),
+          targetD: 0.36,
+          targetH: 1.85,
+          rotY: -Math.PI / 2,
+        });
       }
     } else if (r.kind === "bath") {
       furnBatch.pushShadowDecal(Math.min(0.85, w * 0.62), 0.48, cx, cz - d * 0.24);
       furnBatch.pushBox("walnut", Math.min(0.84, w * 0.62), 0.52, 0.44, cx, 0.46, cz - d * 0.24);
       furnBatch.pushBox("porcelain", Math.min(0.86, w * 0.64), 0.05, 0.46, cx, 0.745, cz - d * 0.24);
-      furnBatch.pushCyl("porcelain", 0.20, 0.14, 0.12, cx, 0.83, cz - d * 0.24, 12);
-      // Glowing LED backlit studio mirror
+      furnBatch.pushCyl("porcelain", 0.20, 0.14, 0.12, cx, 0.83, cz - d * 0.24, 14);
       furnBatch.pushBox("mirror", 0.58, 0.74, 0.025, cx, 1.46, cz - d * 0.42);
       furnBatch.pushBox("coveGlow", 0.64, 0.80, 0.015, cx, 1.46, cz - d * 0.432);
-      // Sculpted porcelain WC
       if (d > 1.35) {
-        furnBatch.pushCyl("porcelain", 0.18, 0.15, 0.38, cx + w * 0.22, 0.19, cz + d * 0.18, 10);
+        furnBatch.pushCyl("porcelain", 0.18, 0.15, 0.38, cx + w * 0.22, 0.19, cz + d * 0.18, 14);
         furnBatch.pushBox("porcelain", 0.34, 0.42, 0.18, cx + w * 0.22, 0.58, cz + d * 0.30);
       }
     } else if (r.kind === "puja") {
       furnBatch.pushBox("walnut", 0.76, 0.84, 0.44, cx, 0.42, cz);
-      furnBatch.pushCyl("lampGlow", 0.02, 0.07, 0.10, cx, 0.89, cz, 8);
+      kitPlacements.push({
+        slot: "FURN_Diya",
+        x: cx,
+        y: 0.84,
+        z: cz,
+        uniformScale: 1.05,
+        rotY: 0,
+      });
     } else if (r.kind === "balcony") {
-      addPlantCluster(cx - w * 0.26, cz, 0.88);
-      furnBatch.pushBox("walnut", 0.52, 0.42, 0.52, cx + w * 0.20, 0.21, cz);
+      kitPlacements.push({
+        slot: "FURN_Plant",
+        x: cx - w * 0.26,
+        y: 0.01,
+        z: cz,
+        uniformScale: 0.78,
+        rotY: 0.8,
+      });
+      kitPlacements.push({
+        slot: "FURN_ArmChair",
+        x: cx + w * 0.20,
+        y: 0.01,
+        z: cz,
+        uniformScale: 0.64,
+        rotY: -0.7,
+      });
     }
   }
 
@@ -730,10 +1010,18 @@ export function buildRealWingModel(
           const botY = op.type === "balcony-glass" ? 0.03 : Math.max(0.05, sillM - 0.55);
           const ch = topY - botY;
           wallsBatch.pushBox("darkFrame", oLen + 0.34, 0.025, 0.025, ox, topY + 0.02, oz, angleY);
-          const sideW = Math.min(0.22, oLen * 0.18);
+          const sideW = Math.min(0.30, oLen * 0.22);
           for (const sgn of [-1, 1]) {
-            const off = sgn * (oLen * 0.5 - sideW * 0.28);
-            wallsBatch.pushBox("curtain", sideW, ch, 0.05, ox + ux * off, botY + ch * 0.5, oz + uz * off, angleY);
+            const off = sgn * (oLen * 0.5 - sideW * 0.26);
+            kitPlacements.push({
+              slot: "FURN_Curtain",
+              x: ox + ux * off,
+              y: botY,
+              z: oz + uz * off,
+              targetW: sideW,
+              targetH: ch,
+              rotY: angleY,
+            });
           }
         }
         if (op.type === "window" || sillM > 0.15) {
@@ -803,11 +1091,71 @@ export function buildRealWingModel(
   furnBatch.commit(furnitureRiseGroup, mats);
   ceilBatch.commit(ceilingGroup, mats);
 
+  // Hydrate shared curved Poly Haven models + drapes via GPU InstancedMesh (1 draw call per mesh!)
+  loadSharedFurnitureKit().then((kitMap) => {
+    if (disposed || kitMap.size === 0) return;
+
+    const grouped = new Map<string, KitPlacement[]>();
+    for (const p of kitPlacements) {
+      let arr = grouped.get(p.slot);
+      if (!arr) {
+        arr = [];
+        grouped.set(p.slot, arr);
+      }
+      arr.push(p);
+    }
+
+    const dummy = new THREE.Object3D();
+    const instMat = new THREE.Matrix4();
+
+    grouped.forEach((items, slotName) => {
+      const slot = kitMap.get(slotName);
+      if (!slot || items.length === 0) return;
+
+      for (const part of slot.parts) {
+        const im = new THREE.InstancedMesh(part.geometry, part.material, items.length);
+        im.frustumCulled = false;
+
+        items.forEach((item, idx) => {
+          const uSc = item.uniformScale ?? 1.0;
+          const sx = item.targetW ? item.targetW / slot.size.x : uSc;
+          const sy = item.targetH ? item.targetH / slot.size.y : uSc;
+          const sz = item.targetD ? item.targetD / slot.size.z : uSc;
+
+          dummy.position.set(item.x, item.y, item.z);
+          dummy.rotation.set(0, item.rotY, 0);
+          dummy.scale.set(sx, sy, sz);
+          dummy.updateMatrix();
+          instMat.copy(dummy.matrix).multiply(part.localMatrix);
+          im.setMatrixAt(idx, instMat);
+        });
+        im.instanceMatrix.needsUpdate = true;
+
+        const targetGrp = items[0]?.toCeiling ? ceilingKitGroup : instancedKitGroup;
+        targetGrp.add(im);
+        instancedMeshesToDispose.push(im);
+      }
+    });
+
+    onAsyncAssetsReady?.();
+  });
+
   // Clean disposal
   const dispose = () => {
+    disposed = true;
     doorGeoTemplate.dispose();
-    root.traverse((obj) => {
+    instancedMeshesToDispose.forEach((im) => im.dispose());
+    floorGroup.traverse((obj) => {
       if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
+    });
+    wallsRiseGroup.traverse((obj) => {
+      if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
+    });
+    furnBatch.buckets.clear();
+    ceilBatch.buckets.clear();
+    ceilingGroup.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (m.geometry && !(m as THREE.InstancedMesh).isInstancedMesh) m.geometry.dispose();
     });
     createdMaterials.forEach((m) => m.dispose());
     createdTextures.forEach((t) => t.dispose());

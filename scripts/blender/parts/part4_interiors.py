@@ -50,11 +50,15 @@ INTERIOR_KIT_NAMES = [
     "Sofa_01",
     "modern_arm_chair_01",
     "coffee_table_round_01",
+    "GothicBed_01",
+    "throw_pillows_01",
     "dining_table",
     "dining_chair_02",
     "modern_wooden_cabinet",
     "painted_wooden_nightstand",
     "brass_diya_lantern",
+    "vintage_electric_kettle",
+    "brass_pot_01",
     "potted_plant_01",
 ]
 
@@ -145,29 +149,37 @@ def populate_wing_interior(
 
             elif kind == "bedroom":
                 add_box(bm_shell, M_OAK, rw * 0.92, 0.05, rd * 0.92, rx, by, rz)
-                bw = min(1.58, rw * 0.56)
-                bd = min(1.88, rd * 0.60)
-                # Sculpted Bed Frame + Beveled Plush Mattress + Folded Crimson Throw + Pillows
-                add_box(bm_shell, M_ESPR, bw + 0.06, 0.22, bd + 0.06, rx, by + 0.14, rz + 0.08)
-                add_rounded_cushion(bm_shell, M_SOFA, bw - 0.04, 0.22, bd - 0.06, rx, by + 0.34, rz + 0.08, bevel_r=0.05)
-                add_rounded_cushion(bm_shell, M_CRIM, bw - 0.02, 0.08, bd * 0.44, rx, by + 0.46, rz + 0.36, bevel_r=0.03)
-                add_box(bm_shell, M_PIL, bw + 0.16, 0.72, 0.12, rx, by + 0.56, rz - bd * 0.46)
-                add_box(bm_shell, M_LAMP, bw + 0.18, 0.06, 0.14, rx, by + 0.94, rz - bd * 0.46)
-                for px in (-0.34, 0.34):
-                    add_rounded_cushion(bm_shell, M_PILW, 0.44, 0.13, 0.28, rx + px, by + 0.49, rz - bd * 0.28, bevel_r=0.04)
+                has_wardrobe = rw > 2.60
+                bw = min(1.42, rw * 0.48)
+                bd = min(1.78, rd * 0.54)
+                bed_x = rx - (0.16 if has_wardrobe else 0.0)
+                add_rounded_cushion(bm_shell, M_RUG, bw + 0.40, 0.025, bd + 0.34, bed_x, by + 0.028, rz + 0.06, bevel_r=0.012)
+                if "GothicBed_01" in kit:
+                    instance_kit_asset(
+                        kit, "GothicBed_01", f"{u_tag}_Bed_{r_idx}", bed_x, by + 0.04, rz + 0.06,
+                        scale=(bw / 1.5058, bd / 2.0423, 0.72), rot_z_deg=0.0, parent=int_parent
+                    )
+                    if "throw_pillows_01" in kit:
+                        instance_kit_asset(
+                            kit, "throw_pillows_01", f"{u_tag}_Pillows_{r_idx}", bed_x, by + 0.48, rz - bd * 0.24,
+                            scale=0.64, rot_z_deg=0.0, parent=int_parent
+                        )
+                else:
+                    add_box(bm_shell, M_ESPR, bw + 0.06, 0.22, bd + 0.06, bed_x, by + 0.14, rz + 0.08)
+                    add_rounded_cushion(bm_shell, M_SOFA, bw - 0.04, 0.22, bd - 0.06, bed_x, by + 0.34, rz + 0.08, bevel_r=0.05)
 
-                # Wardrobe inset cleanly inside bedroom bounds (zero overlap with adjoining rooms)
-                add_box(bm_shell, M_OAK, 0.36, min(0.95, wall_h - 0.10), rd * 0.42, rx + rw * 0.28, by + 0.50, rz - rd * 0.12)
-                add_box(bm_shell, M_GOLD, 0.035, 0.36, 0.035, rx + rw * 0.28 - 0.19, by + 0.52, rz - rd * 0.12)
+                if has_wardrobe:
+                    add_box(bm_shell, M_OAK, 0.32, min(0.95, wall_h - 0.10), rd * 0.36, rx + rw * 0.39, by + 0.50, rz - rd * 0.14)
+                    add_box(bm_shell, M_GOLD, 0.035, 0.36, 0.035, rx + rw * 0.39 - 0.17, by + 0.52, rz - rd * 0.14)
 
                 # Real Poly Haven Nightstand + Lamp beside bed
                 instance_kit_asset(
-                    kit, "painted_wooden_nightstand", f"{u_tag}_NStand_{r_idx}", rx - bw * 0.64, by + 0.04, rz - bd * 0.30,
-                    scale=0.82, rot_z_deg=0.0, parent=int_parent
+                    kit, "painted_wooden_nightstand", f"{u_tag}_NStand_{r_idx}", bed_x - bw * 0.62, by + 0.04, rz - bd * 0.30,
+                    scale=0.76, rot_z_deg=0.0, parent=int_parent
                 )
                 instance_kit_asset(
-                    kit, "brass_diya_lantern", f"{u_tag}_BedLamp_{r_idx}", rx - bw * 0.64, by + 0.55, rz - bd * 0.30,
-                    scale=0.95, rot_z_deg=0.0, parent=int_parent
+                    kit, "brass_diya_lantern", f"{u_tag}_BedLamp_{r_idx}", bed_x - bw * 0.62, by + 0.51, rz - bd * 0.30,
+                    scale=0.90, rot_z_deg=0.0, parent=int_parent
                 )
 
             elif kind == "kitchen":
@@ -177,10 +189,20 @@ def populate_wing_interior(
                 add_box(bm_shell, M_GRAN, rw * 0.78, 0.06, 0.54, rx, by + 0.69, rz - rd * 0.28)
                 add_box(bm_shell, M_ESPR, 0.48, 0.66, rd * 0.52, rx - rw * 0.26, by + 0.34, rz + 0.06)
                 add_box(bm_shell, M_GRAN, 0.52, 0.06, rd * 0.56, rx - rw * 0.26, by + 0.69, rz + 0.06)
-                # Stainless sink + tap + induction burner top
+                # Stainless sink + tap + induction burner top + Poly Haven Kettle & Brass Pot
                 add_box(bm_shell, M_CHR, 0.44, 0.04, 0.34, rx + 0.16, by + 0.72, rz - rd * 0.28)
                 add_cyl(bm_shell, M_CHR, 0.028, 0.018, 0.26, rx + 0.16, by + 0.85, rz - rd * 0.40, segs=8)
                 add_box(bm_shell, M_SLATE, 0.36, 0.04, 0.44, rx - rw * 0.26, by + 0.73, rz + 0.06)
+                if "vintage_electric_kettle" in kit:
+                    instance_kit_asset(
+                        kit, "vintage_electric_kettle", f"{u_tag}_Kettle_{r_idx}", rx - 0.18, by + 0.72, rz - rd * 0.28,
+                        scale=0.85, rot_z_deg=28.0, parent=int_parent
+                    )
+                if "brass_pot_01" in kit:
+                    instance_kit_asset(
+                        kit, "brass_pot_01", f"{u_tag}_Pot_{r_idx}", rx - rw * 0.26, by + 0.75, rz + 0.06,
+                        scale=0.78, rot_z_deg=15.0, parent=int_parent
+                    )
 
             elif kind == "bath":
                 add_box(bm_shell, M_BATH, rw * 0.90, 0.05, rd * 0.90, rx, by, rz)
@@ -235,6 +257,14 @@ def export_standalone_wing_glb(blk: str, out_path: Path, data: dict, mats, kit):
     )
     cleanup_kit_templates()
 
+    # Keep standalone interior GLBs compact (<= 2.5 MB) for mobile caching
+    for img in bpy.data.images:
+        if img.size[0] > 256 or img.size[1] > 256:
+            try:
+                img.scale(256, 256)
+            except Exception:
+                pass
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=str(out_path.resolve()),
@@ -246,9 +276,9 @@ def export_standalone_wing_glb(blk: str, out_path: Path, data: dict, mats, kit):
         export_normals=True,
         export_materials="EXPORT",
         export_image_format="WEBP",
-        export_image_quality=80,
+        export_image_quality=68,
         export_draco_mesh_compression_enable=True,
-        export_draco_mesh_compression_level=6,
+        export_draco_mesh_compression_level=7,
     )
     print(f"[Part 4 Wing GLB] Exported {out_path} ({out_path.stat().st_size // 1024} KB)")
 

@@ -495,7 +495,7 @@ export default function ShreeTowerReelStage({
         {show3DEngine && (
           <div className={`${showUnifiedCanvas ? "pointer-events-none lg:absolute lg:inset-0" : "relative w-[100%] h-[100%] flex flex-col lg:block"}`}>
             {viewMode === "floorplan" && (
-              <div className="pointer-events-auto relative z-30 mt-2 mb-1 self-center lg:mt-0 lg:mb-0 lg:absolute lg:top-[142px] lg:left-8 inline-flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl lg:backdrop-blur-xl">
+              <div className="pointer-events-auto relative z-30 mt-2 mb-1 self-center lg:mt-0 lg:mb-0 lg:absolute lg:top-[196px] lg:left-8 inline-flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl lg:backdrop-blur-xl">
                 <button
                   type="button"
                   onClick={() => setFloorDisplayMode("unified")}

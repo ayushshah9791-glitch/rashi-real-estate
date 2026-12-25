@@ -555,28 +555,50 @@ def build_campus(data: dict, mats):
             if p_off < 10:
                 add_box(bm, M_VIT, 2.80, 0.92, 0.48, sx + p_off + 2.0, 1.15, 14.4)
 
-    # Sacred Ganesh Mandir Temple
-    add_box(bm, M_VIT, 4.6, 0.36, 4.6, 0.0, 0.66, -10.5)
-    add_box(bm, M_PIL, 4.0, 0.24, 4.0, 0.0, 0.96, -10.5)
+    # Sacred Ganesh Mandir Temple (Procedural Carved Shikhara Ribs, Corbels, Fluted Pillars & Kalasha)
+    add_box(bm, M_VIT, 4.8, 0.36, 4.8, 0.0, 0.66, -10.5)
+    add_box(bm, M_PIL, 4.2, 0.24, 4.2, 0.0, 0.96, -10.5)
+    # Stepped ceremonial stair risers facing south courtyard
+    for st in range(3):
+        add_box(bm, M_VIT, 2.2 - st * 0.2, 0.12, 0.38, 0.0, 0.54 + st * 0.14, -7.85 - st * 0.32)
     for cx, cz in [(-1.42, -1.42), (1.42, -1.42), (-1.42, 1.42), (1.42, 1.42)]:
         add_lathe_profile(
             bm, M_PIL,
-            [(0.28, 0.0), (0.28, 0.18), (0.19, 0.28), (0.17, 1.88), (0.24, 2.02), (0.27, 2.22)],
+            [(0.30, 0.0), (0.30, 0.16), (0.20, 0.26), (0.18, 1.15), (0.21, 1.24), (0.17, 1.90), (0.26, 2.04), (0.29, 2.24)],
             cx, 1.08, -10.5 + cz, segs=14,
         )
-    add_box(bm, M_PIL, 2.15, 2.18, 2.15, 0.0, 2.17, -10.5)
-    add_box(bm, M_LAMP, 0.95, 1.55, 0.12, 0.0, 1.88, -9.40)
-    add_box(bm, M_TERR, 3.85, 0.18, 3.85, 0.0, 3.36, -10.5)
+        # Brass column capitol collars
+        add_cyl(bm, M_GOLD, 0.23, 0.23, 0.06, cx, 3.04, -10.5 + cz, segs=12)
+    # Carved scalloped sanctum portal & corbel eaves
+    add_box(bm, M_PIL, 2.20, 2.20, 2.20, 0.0, 2.18, -10.5)
+    add_box(bm, M_GOLD, 1.32, 1.72, 0.08, 0.0, 1.94, -9.36)
+    add_box(bm, M_LAMP, 0.98, 1.56, 0.12, 0.0, 1.88, -9.32)
+    # Stepped triple chhajja cornices + carved vertical Urushringa ribs on Shikhara
+    add_box(bm, M_TERR, 4.10, 0.18, 4.10, 0.0, 3.34, -10.5)
+    add_box(bm, M_PIL, 3.60, 0.16, 3.60, 0.0, 3.48, -10.5)
     add_lathe_profile(
         bm, M_TERR,
         [(1.82, 0.0), (1.58, 0.45), (1.22, 1.05), (0.78, 1.68), (0.42, 2.12), (0.20, 2.32)],
-        0.0, 3.45, -10.5, segs=16,
+        0.0, 3.55, -10.5, segs=16,
     )
+    # 8 Carved Radial Shikhara Spine Ribs (Keyword #1 Procedural Detail)
+    for rib_i in range(8):
+        ang = rib_i * (math.pi / 4.0)
+        for tier_idx, (rad, ty, bh, bw) in enumerate([(1.54, 4.02, 0.65, 0.30), (1.16, 4.65, 0.58, 0.24), (0.76, 5.20, 0.48, 0.18)]):
+            rx = math.cos(ang) * rad
+            rz = -10.5 + math.sin(ang) * rad
+            add_box(bm, M_PIL if tier_idx == 1 else M_TERR, bw, bh, bw, rx, ty, rz)
     add_lathe_profile(
         bm, M_GOLD,
-        [(0.24, 0.0), (0.32, 0.16), (0.14, 0.34), (0.22, 0.56), (0.04, 1.05)],
-        0.0, 5.77, -10.5, segs=12,
+        [(0.34, 0.0), (0.26, 0.12), (0.36, 0.22), (0.14, 0.38), (0.24, 0.58), (0.04, 1.08)],
+        0.0, 5.87, -10.5, segs=12,
     )
+
+    # Gate Arch Coffers & Carved Soffit Ribs + Decorative Fluted Urn Finials
+    for gx in (-3.8, -1.9, 0.0, 1.9, 3.8):
+        add_box(bm, M_GOLD, 0.24, 0.12, 3.45, gx, 3.98, 14.4)
+    for px in (-6.8, 6.8):
+        add_lathe_profile(bm, M_GOLD, [(0.26, 0.0), (0.34, 0.24), (0.18, 0.48), (0.24, 0.62)], px, 5.13, 14.4, segs=10)
 
     # Lotus Fountain Basin
     add_lathe_profile(
