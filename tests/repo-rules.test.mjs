@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 
 const ROOT = process.cwd();
 
@@ -126,4 +127,95 @@ test("Guardrail proof: repo rule checkers fail on real past mistake snippets", (
     findInvalidTailwindOpacityTokens(oldOpacitySnippet, "PastNavbar.tsx").length,
     2
   );
+});
+
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    const intersect =
+      yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+export function checkFloorUniformityRatios(counts, minRatio = 0.78) {
+  const maxVal = Math.max(...counts);
+  const weak = [];
+  counts.forEach((c, idx) => {
+    const r = maxVal > 0 ? c / maxVal : 0;
+    if (r < minRatio) {
+      weak.push({ floorNum: 6 - idx, count: c, ratio: r });
+    }
+  });
+  return weak;
+}
+
+test("All 6 floors of both Block A & Block B illuminate uniformly (>=78% of brightest floor)", async () => {
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const { data, info } = await sharp(
+    path.join(ROOT, "public/assets/reel/shree-tower-sides-lights.webp")
+  )
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const W = info.width;
+  const H = info.height;
+  const blockACounts = new Array(6).fill(0);
+  const blockBCounts = new Array(6).fill(0);
+
+  const polysA = [];
+  const polysB = [];
+  for (let idx = 0; idx < 6; idx++) {
+    const t0 = idx / 6;
+    const t1 = (idx + 1) / 6;
+    polysA.push([
+      [0.176 * W, lerp(0.31, 0.698, t0) * H],
+      [0.344 * W, lerp(0.23, 0.776, t0) * H],
+      [0.613 * W, lerp(0.292, 0.736, t0) * H],
+      [0.613 * W, lerp(0.292, 0.736, t1) * H],
+      [0.344 * W, lerp(0.23, 0.776, t1) * H],
+      [0.176 * W, lerp(0.31, 0.698, t1) * H],
+    ]);
+    polysB.push([
+      [0.608 * W, lerp(0.292, 0.71, t0) * H],
+      [0.859 * W, lerp(0.334, 0.645, t0) * H],
+      [0.859 * W, lerp(0.334, 0.645, t1) * H],
+      [0.608 * W, lerp(0.292, 0.71, t1) * H],
+    ]);
+  }
+
+  for (let y = Math.floor(0.22 * H); y < Math.ceil(0.79 * H); y += 2) {
+    for (let x = Math.floor(0.17 * W); x < Math.ceil(0.87 * W); x += 2) {
+      const alpha = data[(y * W + x) * 4 + 3];
+      if (alpha <= 40) continue;
+      for (let i = 0; i < 6; i++) {
+        if (pointInPoly(x, y, polysA[i])) {
+          blockACounts[i]++;
+          break;
+        }
+        if (pointInPoly(x, y, polysB[i])) {
+          blockBCounts[i]++;
+          break;
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(
+    checkFloorUniformityRatios(blockACounts),
+    [],
+    `Block A floor lighting imbalance detected: ${JSON.stringify(blockACounts)}`
+  );
+  assert.deepEqual(
+    checkFloorUniformityRatios(blockBCounts),
+    [],
+    `Block B floor lighting imbalance detected: ${JSON.stringify(blockBCounts)}`
+  );
+
+  // Proof against past missing-window night cutout (where Block A F02 was < 70% of F05)
+  assert.ok(checkFloorUniformityRatios([8703, 8662, 6913, 8392, 6020, 8589]).length > 0);
 });
