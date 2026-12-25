@@ -65,7 +65,9 @@ interface ExteriorFloorNode {
   block: BlockId;
   floor: 1 | 2 | 3 | 4 | 5 | 6;
   obj: THREE.Object3D;
+  baseX: number;
   baseY: number;
+  baseZ: number;
   currentY: number;
   hitMesh: THREE.Mesh;
   warmMats: THREE.MeshStandardMaterial[];
@@ -167,6 +169,13 @@ export default function ShreeTowerUnified3D({
     tapWaterOn: false,
     buildStartMs: 0,
     buildPlaying: true,
+    cutawayAnim: {
+      active: false,
+      block: "Block A" as BlockId,
+      floor: 1 as 1 | 2 | 3 | 4 | 5 | 6,
+      startMs: 0,
+      durationMs: 650,
+    },
     planAnimT: 0,
     camFlyT: 0,
     needsRender: true,
@@ -244,6 +253,9 @@ export default function ShreeTowerUnified3D({
       st.prevZoom = zoomLevel;
       st.prevReset = resetSignal;
       st.camFlyT = 1.0;
+      if (mode === "exterior") {
+        st.cutawayAnim.active = false;
+      }
       if (mode === "floorplan") {
         st.planAnimT = 0.0;
       }
@@ -419,9 +431,10 @@ export default function ShreeTowerUnified3D({
     lawnMesh.position.y = -0.02;
     exteriorRoot.add(lawnMesh);
 
-    // Animated Courtyard Fountain Jets & Ripple Disc
+    // Animated Courtyard Fountain Jets & Ripple Disc (Raised Level-1 Podium Courtyard between Block A & B)
     const fountainGroup = new THREE.Group();
-    fountainGroup.position.set(0, 0.52, 2.2);
+    fountainGroup.position.set(0.42, 2.96, -1.8);
+    fountainGroup.scale.setScalar(0.55);
     exteriorRoot.add(fountainGroup);
 
     const fountainUniforms = {
@@ -507,18 +520,18 @@ export default function ShreeTowerUnified3D({
       new THREE.PlaneGeometry(5.6, 1.35),
       new THREE.MeshBasicMaterial({ map: signTex })
     );
-    signMesh.position.set(0, 4.28, 16.12);
+    signMesh.position.set(0.42, 4.28, 16.12);
     exteriorRoot.add(signMesh);
 
-    // GPU-Instanced Courtyard Lantern Orbs (1 draw call for 14 warm bollard & mandir lamps)
+    // GPU-Instanced Courtyard Lantern Orbs (1 draw call for driveway bollards, Level-1 gazebo & front-right Mandir)
     const lanternPositions: Array<[number, number, number]> = [
-      [-5.85, 1.50, 11.0], [5.85, 1.50, 11.0],
-      [-5.85, 1.50, 7.6], [5.85, 1.50, 7.6],
-      [-5.85, 1.50, 4.4], [5.85, 1.50, 4.4],
-      [-5.85, 1.50, -4.5], [5.85, 1.50, -4.5],
-      [-5.85, 1.50, -8.0], [5.85, 1.50, -8.0],
-      [-1.42, 3.22, -9.08], [1.42, 3.22, -9.08],
-      [-1.42, 3.22, -11.92], [1.42, 3.22, -11.92],
+      [-4.73, 1.50, 10.6], [5.57, 1.50, 10.6],
+      [-4.73, 1.50, 12.0], [5.57, 1.50, 12.0],
+      [-4.73, 1.50, 13.2], [5.57, 1.50, 13.2],
+      [0.42, 5.18, -6.6], [-2.20, 3.85, 4.4],
+      [3.04, 3.85, 4.4], [0.42, 4.28, -1.8],
+      [30.92, 3.22, 9.92], [33.48, 3.22, 9.92],
+      [30.92, 3.22, 12.48], [33.48, 3.22, 12.48],
     ];
     const orbGeo = new THREE.SphereGeometry(0.13, 10, 8);
     const orbMat = new THREE.MeshStandardMaterial({
@@ -545,10 +558,10 @@ export default function ShreeTowerUnified3D({
       const isFountain = i < particleCount * 0.55;
       if (isFountain) {
         const ang = (i / Math.max(1, particleCount * 0.55)) * Math.PI * 2 + i * 0.37;
-        const rad = 0.4 + ((i * 19) % 100) / 100 * 2.1;
-        pPositions[i * 3] = Math.cos(ang) * rad;
-        pPositions[i * 3 + 1] = 1.0 + ((i * 31) % 100) / 100 * 2.2;
-        pPositions[i * 3 + 2] = 2.2 + Math.sin(ang) * rad;
+        const rad = 0.22 + ((i * 19) % 100) / 100 * 1.25;
+        pPositions[i * 3] = 0.42 + Math.cos(ang) * rad;
+        pPositions[i * 3 + 1] = 3.15 + ((i * 31) % 100) / 100 * 1.45;
+        pPositions[i * 3 + 2] = -1.8 + Math.sin(ang) * rad;
       } else {
         const spreadX = (((i * 37) % 100) / 100 - 0.5) * 16.0;
         const spreadZ = -13.0 + ((i * 53) % 100) / 100 * 22.0;
@@ -573,9 +586,24 @@ export default function ShreeTowerUnified3D({
     exteriorRoot.add(ambientParticles);
 
     const floorNodes: ExteriorFloorNode[] = [];
-    const roofNodes: Record<BlockId, { obj: THREE.Object3D | null; baseY: number; curY: number }> = {
-      "Block A": { obj: null, baseY: STILT_H + 0.35 + 6 * FLOOR_PITCH, curY: STILT_H + 0.35 + 6 * FLOOR_PITCH },
-      "Block B": { obj: null, baseY: STILT_H + 0.35 + 6 * FLOOR_PITCH, curY: STILT_H + 0.35 + 6 * FLOOR_PITCH },
+    const roofNodes: Record<
+      BlockId,
+      { obj: THREE.Object3D | null; baseX: number; baseY: number; baseZ: number; curY: number }
+    > = {
+      "Block A": {
+        obj: null,
+        baseX: -16.5,
+        baseY: STILT_H + 0.35 + 6 * FLOOR_PITCH,
+        baseZ: 0,
+        curY: STILT_H + 0.35 + 6 * FLOOR_PITCH,
+      },
+      "Block B": {
+        obj: null,
+        baseX: 16.5,
+        baseY: STILT_H + 0.35 + 6 * FLOOR_PITCH,
+        baseZ: 0,
+        curY: STILT_H + 0.35 + 6 * FLOOR_PITCH,
+      },
     };
     const exteriorWarmMats: THREE.MeshStandardMaterial[] = [];
 
@@ -586,7 +614,7 @@ export default function ShreeTowerUnified3D({
     gltfLoader.setDRACOLoader(dracoLoader);
 
     gltfLoader.load(
-      "/models/shree-tower-exterior-v3.glb",
+      "/models/shree-tower-exterior-v3.glb?v=20261225",
       (gltf) => {
         const root = gltf.scene;
         exteriorRoot.add(root);
@@ -621,7 +649,13 @@ export default function ShreeTowerUnified3D({
           const cfg = BLOCK_CONFIG[blk];
           const roofObj = root.getObjectByName(`${shortB}_Roof`);
           if (roofObj) {
-            roofNodes[blk] = { obj: roofObj, baseY: roofObj.position.y, curY: roofObj.position.y };
+            roofNodes[blk] = {
+              obj: roofObj,
+              baseX: roofObj.position.x,
+              baseY: roofObj.position.y,
+              baseZ: roofObj.position.z,
+              curY: roofObj.position.y,
+            };
           }
 
           for (let f = 1; f <= 6; f++) {
@@ -678,7 +712,9 @@ export default function ShreeTowerUnified3D({
               block: blk,
               floor: flrNum,
               obj: flrObj,
+              baseX: flrObj.position.x,
               baseY: flrObj.position.y,
+              baseZ: flrObj.position.z,
               currentY: flrObj.position.y,
               hitMesh,
               warmMats: floorWarmMats,
@@ -766,7 +802,7 @@ export default function ShreeTowerUnified3D({
     // 3. CAMERA, ORBIT CONTROLS & FIRST-PERSON WALK ENGINE + COLLIDERS
     // =========================================================================
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 320);
-    camera.position.set(0, 21.5, 58);
+    camera.position.set(0, 23.0, 66);
 
     // Desktop-only Selective Golden Evening Bloom + ACES ToneMapping (Mobile keeps fast single-pass render!)
     let composer: EffectComposer | null = null;
@@ -1368,7 +1404,20 @@ export default function ShreeTowerUnified3D({
       const p = pick(e.clientX, e.clientY);
       if (!p) return;
       if (p.kind === "floor") {
-        callbacksRef.current.onSelectFloorCutaway?.(p.node.block, p.node.floor);
+        if (stateRef.current.cutawayAnim.active) return;
+        stateRef.current.buildPlaying = false;
+        stateRef.current.cutawayAnim = {
+          active: true,
+          block: p.node.block,
+          floor: p.node.floor,
+          startMs: performance.now(),
+          durationMs: reducedMotion ? 120 : 750,
+        };
+        stateRef.current.selectedBlock = p.node.block;
+        stateRef.current.selectedFloor = p.node.floor;
+        stateRef.current.hoveredFloorKey = `${p.node.block}::${p.node.floor}`;
+        stateRef.current.needsRender = true;
+        scheduleLoop();
       } else {
         const mapped = mapHouseRoomToUnitSpec(p.rz.room);
         if (mapped) {
@@ -1507,7 +1556,7 @@ export default function ShreeTowerUnified3D({
           const isFountain = i < particleCount * 0.55;
           const phase = pPhases[i];
           if (isFountain) {
-            arr[i * 3 + 1] = 0.95 + ((tSec * 0.42 + phase) % 2.1);
+            arr[i * 3 + 1] = 3.15 + ((tSec * 0.42 + phase) % 1.45);
           } else {
             arr[i * 3 + 1] = 1.6 + ((tSec * 0.18 + phase) % 4.8);
             arr[i * 3] += Math.sin(tSec * 0.6 + phase) * 0.0025;
@@ -1533,26 +1582,70 @@ export default function ShreeTowerUnified3D({
           keepAlive = true;
         }
 
-        // Exterior Build animation + Real Floor Window Lights Illumination (Zero Box Wireframe)
+        // Exterior Build animation + Floor Pop-Out Cutaway Transition + Real Floor Lights Illumination
         const elapsed = nowMs - st.buildStartMs;
         let building = false;
         const baseNightFactor = THREE.MathUtils.smoothstep(sr, 0.2, 0.9);
+        const cut = st.cutawayAnim;
+        let cutProg = 0;
+        let cutEase = 0;
+        if (cut.active) {
+          cutProg = Math.min(1, Math.max(0, (nowMs - cut.startMs) / cut.durationMs));
+          cutEase = 1 - Math.pow(1 - cutProg, 3);
+          keepAlive = true;
+          st.needsRender = true;
+        }
+
         floorNodes.forEach((fn) => {
           let sy = 1;
-          if (st.buildPlaying) {
+          let sx = 1;
+          let sz = 1;
+          let posX = fn.baseX;
+          let posY = fn.baseY;
+          let posZ = fn.baseZ;
+
+          if (cut.active) {
+            if (fn.block === cut.block) {
+              if (fn.floor > cut.floor) {
+                // Smoothly lift upper storeys upward off top of building & fade/retract out
+                posY = fn.baseY + cutEase * 9.5;
+                const retract = THREE.MathUtils.smoothstep(cutProg, 0.56, 1.0);
+                sy = Math.max(0.001, 1 - retract);
+                sx = Math.max(0.001, 1 - retract * 0.12);
+                sz = Math.max(0.001, 1 - retract * 0.12);
+              } else if (fn.floor === cut.floor) {
+                // Pop the selected floor outward from inside the building & highlight softly
+                posZ = fn.baseZ + cutEase * 7.5;
+                posY = fn.baseY + cutEase * 0.65;
+                sx = 1 + cutEase * 0.04;
+                sy = 1 + cutEase * 0.04;
+                sz = 1 + cutEase * 0.04;
+              }
+            }
+          } else if (st.buildPlaying) {
             const delay = (fn.floor - 1) * 95 + (fn.block === "Block B" ? 55 : 0);
             const lt = Math.max(0, Math.min(1, (elapsed - delay) / 300));
             sy = Math.max(0.001, 1 - Math.pow(1 - lt, 3));
             if (lt < 1) building = true;
           }
-          fn.obj.scale.y = sy;
+          fn.obj.position.set(posX, posY, posZ);
+          fn.obj.scale.set(sx, sy, sz);
 
           const hovered = st.hoveredFloorKey === `${fn.block}::${fn.floor}`;
           const activeSel = fn.block === st.selectedBlock && fn.floor === st.selectedFloor;
-          const targetLit = hovered ? 1.0 : activeSel ? 0.78 : st.colorMode === "status" ? 0.42 : 0.0;
+          const isCutTarget = cut.active && fn.block === cut.block && fn.floor === cut.floor;
+          const targetLit = isCutTarget
+            ? 1.0
+            : hovered
+            ? 1.0
+            : activeSel
+            ? 0.78
+            : st.colorMode === "status"
+            ? 0.42
+            : 0.0;
 
           if (Math.abs(fn.litFactor - targetLit) > 0.01) {
-            fn.litFactor += (targetLit - fn.litFactor) * 0.22;
+            fn.litFactor += (targetLit - fn.litFactor) * (isCutTarget ? 0.35 : 0.22);
             keepAlive = true;
             st.needsRender = true;
           } else {
@@ -1563,9 +1656,11 @@ export default function ShreeTowerUnified3D({
           const isAvail = fn.floor <= 4;
           const statusTint = st.colorMode === "status" ? (isAvail ? 0x34d399 : 0xf59e0b) : 0xffcb74;
           const warmStrength =
-            (0.10 + baseNightFactor * 0.35) + fn.litFactor * (hovered ? 2.65 : activeSel ? 1.95 : 1.05);
+            (0.10 + baseNightFactor * 0.35) +
+            fn.litFactor * (isCutTarget ? 2.95 : hovered ? 2.65 : activeSel ? 1.95 : 1.05);
           const glassStrength =
-            (0.04 + baseNightFactor * 0.16) + fn.litFactor * (hovered ? 0.72 : activeSel ? 0.46 : 0.24);
+            (0.04 + baseNightFactor * 0.16) +
+            fn.litFactor * (isCutTarget ? 0.85 : hovered ? 0.72 : activeSel ? 0.46 : 0.24);
 
           fn.warmMats.forEach((wm) => {
             wm.emissive.setHex(statusTint);
@@ -1579,15 +1674,41 @@ export default function ShreeTowerUnified3D({
         (["Block A", "Block B"] as BlockId[]).forEach((blk) => {
           const rn = roofNodes[blk];
           if (!rn.obj) return;
-          if (st.buildPlaying) {
+          if (cut.active && blk === cut.block) {
+            // Lift roof & terrace pergola upward off the building ahead of upper storeys
+            rn.obj.position.set(rn.baseX, rn.baseY + cutEase * 12.5, rn.baseZ);
+            const roofRetract = THREE.MathUtils.smoothstep(cutProg, 0.48, 0.96);
+            const rScale = Math.max(0.001, 1 - roofRetract);
+            rn.obj.scale.set(Math.max(0.001, 1 - roofRetract * 0.14), rScale, Math.max(0.001, 1 - roofRetract * 0.14));
+          } else if (st.buildPlaying) {
             const dly = 6 * 95 + (blk === "Block B" ? 55 : 0);
             const lt = Math.max(0, Math.min(1, (elapsed - dly) / 300));
-            rn.obj.scale.y = Math.max(0.001, 1 - Math.pow(1 - lt, 3));
+            rn.obj.position.set(rn.baseX, rn.baseY, rn.baseZ);
+            rn.obj.scale.set(1, Math.max(0.001, 1 - Math.pow(1 - lt, 3)), 1);
             if (lt < 1) building = true;
           } else {
-            rn.obj.scale.y = 1;
+            rn.obj.position.set(rn.baseX, rn.baseY, rn.baseZ);
+            rn.obj.scale.set(1, 1, 1);
           }
         });
+        if (cut.active && cutProg >= 1) {
+          const finBlock = cut.block;
+          const finFloor = cut.floor;
+          cut.active = false;
+          // Restore exterior rest transforms immediately so returning to tower is instant & crisp
+          floorNodes.forEach((fn) => {
+            fn.obj.position.set(fn.baseX, fn.baseY, fn.baseZ);
+            fn.obj.scale.set(1, 1, 1);
+          });
+          (["Block A", "Block B"] as BlockId[]).forEach((blk) => {
+            const rn = roofNodes[blk];
+            if (rn.obj) {
+              rn.obj.position.set(rn.baseX, rn.baseY, rn.baseZ);
+              rn.obj.scale.set(1, 1, 1);
+            }
+          });
+          callbacksRef.current.onSelectFloorCutaway?.(finBlock, finFloor);
+        }
         if (building) {
           keepAlive = true;
           st.needsRender = true;
@@ -1596,19 +1717,28 @@ export default function ShreeTowerUnified3D({
         }
 
         // Exterior Camera Goals
-        if (st.tourActive) {
+        if (cut.active) {
+          const wingX = cut.block === "Block A" ? -16.5 : 16.5;
+          const targetY = STILT_H + 0.35 + (cut.floor - 0.5) * FLOOR_PITCH + 0.55;
+          camGoal.set(wingX * 0.72, targetY + 13.5, 45.0);
+          targetGoal.set(wingX, targetY + 2.0, 3.2);
+          camera.position.lerp(camGoal, 0.14);
+          controls.target.lerp(targetGoal, 0.16);
+          keepAlive = true;
+          st.needsRender = true;
+        } else if (st.tourActive) {
           const t = nowMs * 0.00022;
-          camGoal.set(Math.sin(t) * 58, 22 + Math.sin(t * 2) * 3.5, Math.cos(t) * 58);
-          targetGoal.set(0, 9.2, 0);
+          camGoal.set(Math.sin(t) * 64, 23.5 + Math.sin(t * 2) * 3.5, Math.cos(t) * 64);
+          targetGoal.set(0.42, 9.2, 0);
           camera.position.lerp(camGoal, 0.06);
           controls.target.lerp(targetGoal, 0.08);
         } else if (st.camFlyT > 0.01) {
           if (st.cameraFocus === "arrival") {
-            camGoal.set(0, 6.2, 26);
-            targetGoal.set(0, 2.2, 2.5);
+            camGoal.set(0.42, 6.4, 24.5);
+            targetGoal.set(0.42, 3.2, -1.0);
           } else {
-            camGoal.set(0, 21.5, 58);
-            targetGoal.set(0, 9.5, 0);
+            camGoal.set(0, 23.0, 66);
+            targetGoal.set(0.42, 9.5, 0);
           }
           camera.position.lerp(camGoal, 0.14);
           controls.target.lerp(targetGoal, 0.14);

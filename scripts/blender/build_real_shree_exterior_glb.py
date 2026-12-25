@@ -514,106 +514,197 @@ def build_campus(data: dict, mats):
     bpy.context.scene.collection.objects.link(campus)
 
     bm = bmesh.new()
-    # Ground Podium, Limestone Curbs, Arrival Drive & Outer Odalbakra Avenue Road
-    add_box(bm, M_VIT, 68.8, 0.46, 34.8, 0.0, 0.23, 0.0)
-    add_box(bm, M_PIL, 69.2, 0.12, 35.2, 0.0, 0.46, 0.0)
-    add_box(bm, 10, 11.4, 0.11, 29.0, 0.0, 0.52, 6.8)
-    for curb_x in (-5.85, 5.85):
-        add_box(bm, M_PIL, 0.32, 0.16, 29.0, curb_x, 0.54, 6.8)
+    # Ground Podium Slab spanning plot borders (Block A x=-29.75..-3.25, Block B x=+4.1..+28.9, right Mandir corner x=+32.2)
+    add_box(bm, M_VIT, 72.4, 0.46, 33.4, 0.8, 0.23, 0.4)
+    add_box(bm, M_PIL, 72.8, 0.12, 33.8, 0.8, 0.46, 0.4)
 
-    # Outer Approach Avenue & Crosswalk Stripes (matching `shree-tower.webp` & `aeirial-view.webp`)
-    add_box(bm, 10, 86.0, 0.08, 9.2, 0.0, 0.04, 21.8)
-    add_box(bm, M_VIT, 86.0, 0.12, 1.1, 0.0, 0.06, 16.9)
-    for stripe_x in range(-32, 34, 6):
+    # Front Landscaped Turf Apron & Right Corner Mandir Lawn (matching `aeirial-view.webp` & `shree-tower-8.webp`)
+    add_box(bm, M_TURF, 26.8, 0.08, 4.4, -18.8, 0.51, 11.8)
+    add_box(bm, M_TURF, 28.4, 0.08, 4.6, 20.6, 0.51, 11.8)
+    # Stone walkway connecting arrival & Block B front apron to the Ganesh Mandir corner
+    add_box(bm, M_VIT, 7.6, 0.09, 2.2, 26.8, 0.52, 11.4)
+
+    # Central Ground Arrival Driveway passing through Gate under Level-1 Podium Courtyard into Stilt Arcade
+    gate_cx = 0.42
+    add_box(bm, 10, 10.2, 0.11, 29.6, gate_cx, 0.52, 4.8)
+    for curb_x in (gate_cx - 5.15, gate_cx + 5.15):
+        add_box(bm, M_PIL, 0.32, 0.16, 29.6, curb_x, 0.54, 4.8)
+
+    # Outer Approach Odalbakra Avenue & Crosswalk Stripes (matching `shree-tower.webp` & `aeirial-view.webp`)
+    add_box(bm, 10, 92.0, 0.08, 9.2, 0.8, 0.04, 21.8)
+    add_box(bm, M_VIT, 92.0, 0.12, 1.1, 0.8, 0.06, 16.9)
+    for stripe_x in range(-34, 38, 6):
         add_box(bm, M_PIL, 2.4, 0.03, 0.22, float(stripe_x), 0.10, 21.8)
 
-    # Signature Angled Trapezoidal Entrance Arch Piers (`\---/` matching `shree-tower.webp`)
-    add_trapezoid_pier(bm, M_VIT, 1.95, 1.35, 4.10, 2.10, -5.2, 0.35, 14.4, slant_x=0.35)
-    add_trapezoid_pier(bm, M_VIT, 1.95, 1.35, 4.10, 2.10, 5.2, 0.35, 14.4, slant_x=-0.35)
-    add_box(bm, M_SLATE, 15.2, 0.92, 3.60, 0.0, 4.46, 14.4)
-    add_box(bm, M_GOLD, 15.4, 0.10, 3.72, 0.0, 4.94, 14.4)
-    add_box(bm, M_PIL, 15.6, 0.14, 3.80, 0.0, 5.06, 14.4)
-    add_box(bm, M_LAMP, 12.6, 0.05, 0.18, 0.0, 3.96, 15.2)
+    # =========================================================================
+    # RAISED LEVEL-1 INTER-BLOCK PODIUM COURTYARD (between Block A & Block B, matching `terrace-garden.webp`)
+    # Deck spans x = -3.25..+4.10 (center 0.42, width 7.55m), z = -9.3..+9.3 at Y = STILT_H + 0.35 (2.90m)
+    # Sequence Front (+Z) -> Back (-Z): Flower Planter Parapet -> Badminton Court -> Circular Fountain -> Garden Gazebo
+    # =========================================================================
+    pod_y = STILT_H + 0.35
+    pod_w = 7.55
+    pod_d = 18.60
+    # Structural deck + travertine court paving
+    add_box(bm, M_PIL, pod_w, 0.24, pod_d, gate_cx, pod_y - 0.10, 0.0)
+    add_box(bm, M_VIT, pod_w - 0.4, 0.06, pod_d - 0.4, gate_cx, pod_y + 0.03, 0.0)
+    # Front & Rear Brick/White Flower Planter Parapet Walls (`terrace-garden.webp`)
+    for p_z in (9.12, -9.12):
+        add_box(bm, M_PIL, pod_w - 0.1, 0.72, 0.38, gate_cx, pod_y + 0.38, p_z)
+        add_box(bm, M_TERR, pod_w - 0.2, 0.14, 0.44, gate_cx, pod_y + 0.76, p_z)
+        add_box(bm, M_TURF, pod_w - 0.6, 0.24, 0.30, gate_cx, pod_y + 0.88, p_z)
+        # Pink/white floral blossoms along front planter parapet
+        for fx_i in range(-6, 7):
+            add_cyl(bm, M_TERR if fx_i % 2 == 0 else M_PIL, 0.14, 0.08, 0.12, gate_cx + fx_i * 0.48, pod_y + 1.04, p_z, segs=6)
 
-    # Waterfall Gate Waterwall Feature right inside Gate Pillar
-    add_box(bm, M_ESPR, 3.6, 1.45, 0.38, 2.2, 1.05, 14.1)
-    add_box(bm, M_WATER, 3.2, 1.25, 0.16, 2.2, 1.05, 14.28)
+    # 1) Green/Blue Badminton Court (Front-Mid Podium z = +4.4)
+    bc_z = 4.4
+    add_box(bm, M_TURF, 5.6, 0.04, 7.6, gate_cx, pod_y + 0.06, bc_z)
+    add_box(bm, M_WATER, 4.4, 0.045, 6.6, gate_cx, pod_y + 0.065, bc_z)
+    # Crisp White Court Boundary & Service Lines
+    for lx in (-2.2, 2.2):
+        add_box(bm, M_PIL, 0.07, 0.05, 6.6, gate_cx + lx, pod_y + 0.07, bc_z)
+    for lz in (-3.3, -1.2, 1.2, 3.3):
+        add_box(bm, M_PIL, 4.4, 0.05, 0.07, gate_cx, pod_y + 0.07, bc_z + lz)
+    add_box(bm, M_PIL, 0.06, 0.05, 6.6, gate_cx, pod_y + 0.07, bc_z)
+    # Net Posts & Top Net Tape across court center
+    for nx in (-2.35, 2.35):
+        add_cyl(bm, M_CHR, 0.04, 0.04, 1.35, gate_cx + nx, pod_y + 0.72, bc_z, segs=8)
+    add_box(bm, M_PIL, 4.70, 0.08, 0.04, gate_cx, pod_y + 1.34, bc_z)
+    add_box(bm, M_GLASS, 4.70, 0.56, 0.02, gate_cx, pod_y + 1.02, bc_z)
+    # Courtyard Corner Palm Planters & Garden Benches flanking court
+    for px in (-2.85, 2.85):
+        add_box(bm, M_ESPR, 0.52, 0.42, 1.55, gate_cx + px, pod_y + 0.25, bc_z + 1.6)
+        add_box(bm, M_PIL, 0.68, 0.42, 0.68, gate_cx + px, pod_y + 0.25, bc_z + 3.4)
+        add_cyl(bm, 7, 0.58, 0.18, 1.05, gate_cx + px, pod_y + 0.88, bc_z + 3.4, segs=8)
 
-    # Avenue Light Bollards flanking the Entrance Drive
-    for z_pos in (11.0, 7.6, 4.4, -4.5, -8.0):
-        for lx in (-5.85, 5.85):
-            add_cyl(bm, M_ESPR, 0.09, 0.11, 0.72, lx, 0.96, z_pos, segs=10)
-            add_cyl(bm, M_LAMP, 0.08, 0.08, 0.22, lx, 1.40, z_pos, segs=10)
-
-    # Boundary compound walls with Inset Stone Panels (exact match to `shree-tower.webp`)
-    for sx in (-19.2, 19.2):
-        add_box(bm, M_STUC, 25.0, 1.65, 0.42, sx, 1.05, 14.4)
-        add_box(bm, M_ESPR, 25.2, 0.15, 0.54, sx, 1.92, 14.4)
-        add_box(bm, M_TURF, 24.0, 0.48, 1.15, sx, 0.62, 15.4)
-        for p_off in range(-10, 11, 4):
-            add_box(bm, M_PIL, 0.46, 2.08, 0.62, sx + p_off, 1.28, 14.4)
-            if p_off < 10:
-                add_box(bm, M_VIT, 2.80, 0.92, 0.48, sx + p_off + 2.0, 1.15, 14.4)
-
-    # Sacred Ganesh Mandir Temple (Procedural Carved Shikhara Ribs, Corbels, Fluted Pillars & Kalasha)
-    add_box(bm, M_VIT, 4.8, 0.36, 4.8, 0.0, 0.66, -10.5)
-    add_box(bm, M_PIL, 4.2, 0.24, 4.2, 0.0, 0.96, -10.5)
-    # Stepped ceremonial stair risers facing south courtyard
-    for st in range(3):
-        add_box(bm, M_VIT, 2.2 - st * 0.2, 0.12, 0.38, 0.0, 0.54 + st * 0.14, -7.85 - st * 0.32)
-    for cx, cz in [(-1.42, -1.42), (1.42, -1.42), (-1.42, 1.42), (1.42, 1.42)]:
-        add_lathe_profile(
-            bm, M_PIL,
-            [(0.30, 0.0), (0.30, 0.16), (0.20, 0.26), (0.18, 1.15), (0.21, 1.24), (0.17, 1.90), (0.26, 2.04), (0.29, 2.24)],
-            cx, 1.08, -10.5 + cz, segs=14,
-        )
-        # Brass column capitol collars
-        add_cyl(bm, M_GOLD, 0.23, 0.23, 0.06, cx, 3.04, -10.5 + cz, segs=12)
-    # Carved scalloped sanctum portal & corbel eaves
-    add_box(bm, M_PIL, 2.20, 2.20, 2.20, 0.0, 2.18, -10.5)
-    add_box(bm, M_GOLD, 1.32, 1.72, 0.08, 0.0, 1.94, -9.36)
-    add_box(bm, M_LAMP, 0.98, 1.56, 0.12, 0.0, 1.88, -9.32)
-    # Stepped triple chhajja cornices + carved vertical Urushringa ribs on Shikhara
-    add_box(bm, M_TERR, 4.10, 0.18, 4.10, 0.0, 3.34, -10.5)
-    add_box(bm, M_PIL, 3.60, 0.16, 3.60, 0.0, 3.48, -10.5)
-    add_lathe_profile(
-        bm, M_TERR,
-        [(1.82, 0.0), (1.58, 0.45), (1.22, 1.05), (0.78, 1.68), (0.42, 2.12), (0.20, 2.32)],
-        0.0, 3.55, -10.5, segs=16,
-    )
-    # 8 Carved Radial Shikhara Spine Ribs (Keyword #1 Procedural Detail)
-    for rib_i in range(8):
-        ang = rib_i * (math.pi / 4.0)
-        for tier_idx, (rad, ty, bh, bw) in enumerate([(1.54, 4.02, 0.65, 0.30), (1.16, 4.65, 0.58, 0.24), (0.76, 5.20, 0.48, 0.18)]):
-            rx = math.cos(ang) * rad
-            rz = -10.5 + math.sin(ang) * rad
-            add_box(bm, M_PIL if tier_idx == 1 else M_TERR, bw, bh, bw, rx, ty, rz)
-    add_lathe_profile(
-        bm, M_GOLD,
-        [(0.34, 0.0), (0.26, 0.12), (0.36, 0.22), (0.14, 0.38), (0.24, 0.58), (0.04, 1.08)],
-        0.0, 5.87, -10.5, segs=12,
-    )
-
-    # Gate Arch Coffers & Carved Soffit Ribs + Decorative Fluted Urn Finials
-    for gx in (-3.8, -1.9, 0.0, 1.9, 3.8):
-        add_box(bm, M_GOLD, 0.24, 0.12, 3.45, gx, 3.98, 14.4)
-    for px in (-6.8, 6.8):
-        add_lathe_profile(bm, M_GOLD, [(0.26, 0.0), (0.34, 0.24), (0.18, 0.48), (0.24, 0.62)], px, 5.13, 14.4, segs=10)
-
-    # Lotus Fountain Basin
+    # 2) Circular Cascading Lotus Fountain on Podium (Mid-Rear Courtyard z = -1.8, behind Badminton Court)
+    ft_z = -1.8
     add_lathe_profile(
         bm, M_PIL,
-        [(3.35, 0.0), (3.45, 0.48), (3.12, 0.52), (3.02, 0.16), (0.62, 0.16)],
-        0.0, 0.50, 2.2, segs=24,
+        [(1.88, 0.0), (1.94, 0.36), (1.72, 0.40), (1.65, 0.12), (0.36, 0.12)],
+        gate_cx, pod_y + 0.04, ft_z, segs=22,
     )
     add_lathe_profile(
         bm, M_VIT,
-        [(0.52, 0.0), (0.35, 0.42), (1.35, 0.68), (1.42, 0.80), (0.42, 0.84), (0.26, 1.40), (0.80, 1.58), (0.14, 1.78)],
-        0.0, 0.66, 2.2, segs=20,
+        [(0.34, 0.0), (0.24, 0.32), (0.86, 0.52), (0.90, 0.62), (0.26, 0.66), (0.18, 1.06), (0.48, 1.20), (0.10, 1.38)],
+        gate_cx, pod_y + 0.16, ft_z, segs=18,
     )
-    add_cyl(bm, M_WATER, 3.00, 3.00, 0.06, 0.0, 0.88, 2.2, segs=24)
+    add_cyl(bm, M_WATER, 1.64, 1.64, 0.05, gate_cx, pod_y + 0.32, ft_z, segs=22)
 
-    # Stilt Parking Columns, Core Lobbies & Parked Sedans under both Wings
+    # 3) Open Pitched-Roof Garden Gazebo at Rear of Podium Courtyard (z = -6.6)
+    gz_z = -6.6
+    add_box(bm, M_VIT, 3.80, 0.18, 3.40, gate_cx, pod_y + 0.11, gz_z)
+    for gx_o in (-1.48, 1.48):
+        for gz_o in (-1.28, 1.28):
+            add_cyl(bm, M_PIL, 0.13, 0.15, 2.25, gate_cx + gx_o, pod_y + 1.30, gz_z + gz_o, segs=10)
+    # Gazebo Seating Benches & Central Tea Pedestal
+    for gz_b in (-1.05, 1.05):
+        add_box(bm, M_ESPR, 2.20, 0.38, 0.48, gate_cx, pod_y + 0.38, gz_z + gz_b)
+    add_cyl(bm, M_ESPR, 0.45, 0.38, 0.52, gate_cx, pod_y + 0.42, gz_z, segs=10)
+    # Gazebo Pitched Roof & Warm Hanging Lantern
+    add_box(bm, M_PIL, 4.10, 0.16, 3.70, gate_cx, pod_y + 2.48, gz_z)
+    add_cyl(bm, M_TERR, 2.55, 0.22, 0.95, gate_cx, pod_y + 3.00, gz_z, segs=4)
+    add_cyl(bm, M_LAMP, 0.16, 0.12, 0.22, gate_cx, pod_y + 2.28, gz_z, segs=10)
+
+    # =========================================================================
+    # FRONT ENTRANCE GATE (`\---/` centered on Arrival Axis x = 0.42, z = 14.4)
+    # =========================================================================
+    add_trapezoid_pier(bm, M_VIT, 1.95, 1.35, 4.10, 2.10, gate_cx - 5.2, 0.35, 14.4, slant_x=0.35)
+    add_trapezoid_pier(bm, M_VIT, 1.95, 1.35, 4.10, 2.10, gate_cx + 5.2, 0.35, 14.4, slant_x=-0.35)
+    add_box(bm, M_SLATE, 15.2, 0.92, 3.60, gate_cx, 4.46, 14.4)
+    add_box(bm, M_GOLD, 15.4, 0.10, 3.72, gate_cx, 4.94, 14.4)
+    add_box(bm, M_PIL, 15.6, 0.14, 3.80, gate_cx, 5.06, 14.4)
+    add_box(bm, M_LAMP, 12.6, 0.05, 0.18, gate_cx, 3.96, 15.2)
+    # Gate Arch Coffers & Brass Urn Finials
+    for gx in (-3.8, -1.9, 0.0, 1.9, 3.8):
+        add_box(bm, M_GOLD, 0.24, 0.12, 3.45, gate_cx + gx, 3.98, 14.4)
+    for px in (-6.8, 6.8):
+        add_lathe_profile(bm, M_GOLD, [(0.26, 0.0), (0.34, 0.24), (0.18, 0.48), (0.24, 0.62)], gate_cx + px, 5.13, 14.4, segs=10)
+
+    # Gate Waterwall Feature right beside East Gate Pier
+    add_box(bm, M_ESPR, 3.2, 1.45, 0.38, gate_cx + 2.4, 1.05, 14.1)
+    add_box(bm, M_WATER, 2.8, 1.25, 0.16, gate_cx + 2.4, 1.05, 14.28)
+
+    # Avenue Light Bollards along Ground Entrance Drive (`z = 10.6..13.2` leading into Stilt Arcade)
+    for z_pos in (10.6, 12.0, 13.2):
+        for lx in (gate_cx - 5.15, gate_cx + 5.15):
+            add_cyl(bm, M_ESPR, 0.09, 0.11, 0.72, lx, 0.96, z_pos, segs=10)
+            add_cyl(bm, M_LAMP, 0.08, 0.08, 0.22, lx, 1.40, z_pos, segs=10)
+
+    # =========================================================================
+    # COMPLETE PROPERTY BOUNDARY WALLS WITH INSET STONE PANELS (`shree-tower-8.webp` & `aeirial-view.webp`)
+    # Front Left (-34.2 .. -6.2), Front Right (+7.0 .. +36.0), Side Return Walls (x = -34.2 & x = +36.0), Rear Wall (z = -15.6)
+    # =========================================================================
+    def add_compound_wall_span_x(x_start: float, x_end: float, z_w: float, add_front_turf: bool = False):
+        cx_w = (x_start + x_end) * 0.5
+        span = abs(x_end - x_start)
+        add_box(bm, M_STUC, span, 1.65, 0.42, cx_w, 1.05, z_w)
+        add_box(bm, M_ESPR, span + 0.2, 0.15, 0.54, cx_w, 1.92, z_w)
+        if add_front_turf:
+            add_box(bm, M_TURF, span - 0.8, 0.48, 1.15, cx_w, 0.62, z_w + 1.0)
+        p_x = min(x_start, x_end) + 0.6
+        end_x = max(x_start, x_end) - 0.4
+        while p_x <= end_x:
+            add_box(bm, M_PIL, 0.46, 2.08, 0.62, p_x, 1.28, z_w)
+            if p_x + 4.0 <= end_x + 0.4:
+                add_box(bm, M_VIT, 2.80, 0.92, 0.48, p_x + 2.0, 1.15, z_w)
+            p_x += 4.2
+
+    add_compound_wall_span_x(-34.2, -6.2, 14.4, add_front_turf=True)
+    add_compound_wall_span_x(7.0, 36.0, 14.4, add_front_turf=True)
+    add_compound_wall_span_x(-34.2, 36.0, -15.6, add_front_turf=False)
+    for side_x in (-34.2, 36.0):
+        add_box(bm, M_STUC, 0.42, 1.65, 30.0, side_x, 1.05, -0.6)
+        add_box(bm, M_ESPR, 0.54, 0.15, 30.2, side_x, 1.92, -0.6)
+        for p_z in range(-15, 15, 5):
+            add_box(bm, M_PIL, 0.62, 2.08, 0.46, side_x, 1.28, float(p_z))
+
+    # =========================================================================
+    # SACRED GANESH MANDIR TEMPLE AT FRONT-RIGHT COMPOUND CORNER BESIDE BLOCK B
+    # Matches exact real location in `aeirial-view.webp`, `shree-tower-1.webp` & `shree-tower-8.webp`!
+    # Center: (mx = 32.2, mz = 11.2) neatly inside boundary wall x = +36.0, z = +14.4
+    # =========================================================================
+    mx, mz = 32.2, 11.2
+    add_box(bm, M_VIT, 4.4, 0.36, 4.4, mx, 0.66, mz)
+    add_box(bm, M_PIL, 3.8, 0.24, 3.8, mx, 0.96, mz)
+    # Ceremonial entry steps facing west/courtyard (-X / +Z toward Block B apron)
+    for st in range(3):
+        add_box(bm, M_VIT, 0.38, 0.12, 2.0 - st * 0.2, mx - 2.35 + st * 0.30, 0.54 + st * 0.14, mz)
+    for cx, cz in [(-1.28, -1.28), (1.28, -1.28), (-1.28, 1.28), (1.28, 1.28)]:
+        add_lathe_profile(
+            bm, M_PIL,
+            [(0.28, 0.0), (0.28, 0.16), (0.18, 0.26), (0.16, 1.15), (0.19, 1.24), (0.15, 1.90), (0.24, 2.04), (0.26, 2.24)],
+            mx + cx, 1.08, mz + cz, segs=14,
+        )
+        add_cyl(bm, M_GOLD, 0.21, 0.21, 0.06, mx + cx, 3.04, mz + cz, segs=12)
+    # Carved scalloped sanctum portal & glowing warm interior Shrine facing courtyard (-X)
+    add_box(bm, M_PIL, 2.00, 2.15, 2.00, mx, 2.15, mz)
+    add_box(bm, M_GOLD, 0.08, 1.68, 1.26, mx - 1.02, 1.92, mz)
+    add_box(bm, M_LAMP, 0.12, 1.52, 0.94, mx - 1.06, 1.88, mz)
+    # Triple stepped eaves + Carved Ribbed White/Terracotta Shikhara + Gold Kalash + Flag
+    add_box(bm, M_TERR, 3.70, 0.16, 3.70, mx, 3.34, mz)
+    add_box(bm, M_PIL, 3.25, 0.16, 3.25, mx, 3.48, mz)
+    add_lathe_profile(
+        bm, M_PIL,
+        [(1.65, 0.0), (1.42, 0.45), (1.10, 1.02), (0.70, 1.62), (0.38, 2.06), (0.18, 2.26)],
+        mx, 3.55, mz, segs=16,
+    )
+    for rib_i in range(8):
+        ang = rib_i * (math.pi / 4.0)
+        for tier_idx, (rad, ty, bh, bw) in enumerate([(1.38, 4.00, 0.62, 0.26), (1.04, 4.62, 0.54, 0.22), (0.68, 5.14, 0.44, 0.16)]):
+            rx = mx + math.cos(ang) * rad
+            rz = mz + math.sin(ang) * rad
+            add_box(bm, M_PIL if tier_idx == 1 else M_TERR, bw, bh, bw, rx, ty, rz)
+    add_lathe_profile(
+        bm, M_GOLD,
+        [(0.32, 0.0), (0.24, 0.12), (0.34, 0.22), (0.12, 0.38), (0.22, 0.56), (0.04, 1.04)],
+        mx, 5.82, mz, segs=12,
+    )
+    # Traditional Crimson Temple Pennant Flag beside Brass Kalasha
+    add_cyl(bm, M_GOLD, 0.025, 0.025, 1.05, mx + 0.12, 6.65, mz, segs=6)
+    add_box(bm, M_TERR, 0.55, 0.26, 0.03, mx + 0.40, 7.04, mz)
+
+    # Stilt Parking Columns, Core Lobbies & Parked Sedans under both Wings (UNTOUCHED)
     for blk in ("Block A", "Block B"):
         cfg = data["BLOCK_CONFIG"][blk]
         cx = -16.5 if blk == "Block A" else 16.5
@@ -624,18 +715,20 @@ def build_campus(data: dict, mats):
                 add_box(bm, M_STUC, 0.92, 0.28, 0.92, cx + dx, 0.50, dz)
                 add_box(bm, M_PIL, 0.86, 0.18, 0.86, cx + dx, STILT_H + 0.24, dz)
         add_box(bm, M_ESPR, 4.0, STILT_H, 5.5, cx, STILT_H * 0.5 + 0.35, 0.0)
-        # Parked sedans under stilt parking bays
         add_parked_sedan(bm, cx - w * 0.28, 0.50, d * 0.24, body_mid=1)
         add_parked_sedan(bm, cx + w * 0.28, 0.50, d * 0.24, body_mid=19)
 
     # Sedan arriving near entrance drive
-    add_parked_sedan(bm, 2.6, 0.12, 18.8, body_mid=1, yaw_rad=1.57)
+    add_parked_sedan(bm, gate_cx + 2.2, 0.12, 18.8, body_mid=1, yaw_rad=1.57)
 
-    # Sculpted Courtyard Palms
+    # Sculpted Courtyard, Perimeter & Rear Boundary Trees/Palms (matching `aeirial-view.webp` & `terrace-garden.webp`)
     for idx, (tx, tz, ht) in enumerate([
-        (-8.2, 12.6, 6.2), (8.2, 12.6, 6.2),
-        (-8.2, -10.0, 5.8), (8.2, -10.0, 5.8),
-        (-32.2, 12.5, 5.6), (32.2, 12.5, 5.6),
+        (-7.4, 12.6, 6.2), (8.2, 12.6, 6.2),
+        (-31.8, 12.2, 5.8), (-22.0, 12.4, 5.2),
+        (22.5, 12.4, 5.2), (33.8, 5.2, 5.8),
+        (33.8, -5.5, 5.6), (-31.8, -5.5, 5.6),
+        (-4.5, -13.4, 6.0), (5.5, -13.4, 6.0),
+        (0.4, -14.0, 5.6),
     ]):
         add_palm_cluster(bm, tx, tz, height=ht, seed=idx + 1)
 
