@@ -4,12 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { Footprints, Compass, RotateCcw, Droplets } from "lucide-react";
+import { Footprints, Compass, RotateCcw, Droplets, Sofa, Play, Eye, Sparkles, Wind } from "lucide-react";
 import {
   BLOCK_CONFIG,
   SHREE_TOWER_UNITS,
@@ -18,6 +14,7 @@ import {
   type UnitSpec3D,
 } from "@/lib/shreeTower3DData";
 import {
+  WALL_SHADES,
   buildRealWingModel,
   getSharedDracoLoader,
   loadSharedHouseData,
@@ -25,12 +22,22 @@ import {
   type HouseData,
   type HouseRoom,
   type InteriorFinishPreset,
+  type WallShadeId,
 } from "@/lib/shreeUnifiedFloorBuilder";
+import { computeGuwahatiSolarState } from "@/lib/guwahatiSolar";
+import { buildRealisticEnvironment } from "@/lib/realisticEnvironmentBuilder";
 import ArchitecturalSkeleton from "@/components/ui/ArchitecturalSkeleton";
 
 export type UnifiedStageMode = "exterior" | "floorplan" | "walk";
 export type OrbitColorMode = "model" | "status";
 export type OrbitCameraFocus = "tower" | "arrival";
+
+export const SOFA_FABRIC_SWATCHES = [
+  { id: "linen", label: "Sand Linen", hex: 0xd6cfc2, dot: "#D6CFC2" },
+  { id: "emerald", label: "Emerald Velvet", hex: 0x285240, dot: "#285240" },
+  { id: "cognac", label: "Cognac Tan", hex: 0x8b5232, dot: "#8B5232" },
+  { id: "slate", label: "Midnight Slate", hex: 0x343b46, dot: "#343B46" },
+] as const;
 
 export interface UnifiedHoveredRoom {
   unit: UnitSpec3D;
@@ -60,6 +67,7 @@ interface ShreeTowerUnified3DProps {
   onSelectRoom?: (unit: UnitSpec3D, room: RoomSpec3D, enterWalk?: boolean) => void;
   onWalkLocationChange?: (unitId: string, roomId: string, title: string, dims: string) => void;
   onModeChange?: (mode: UnifiedStageMode) => void;
+  onSunRatioChange?: (nextRatio: number) => void;
 }
 
 interface ExteriorFloorNode {
@@ -101,6 +109,7 @@ export default function ShreeTowerUnified3D({
   onSelectRoom,
   onWalkLocationChange,
   onModeChange,
+  onSunRatioChange,
 }: ShreeTowerUnified3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const joystickBaseRef = useRef<HTMLDivElement>(null);
@@ -119,6 +128,14 @@ export default function ShreeTowerUnified3D({
   const [playerMini, setPlayerMini] = useState({ x: 0, z: 0, yaw: 0 });
   const [isTouchViewport, setIsTouchViewport] = useState(false);
   const [finishPreset, setFinishPreset] = useState<InteriorFinishPreset>("teak");
+  const [wallShadeId, setWallShadeId] = useState<WallShadeId>("ivory");
+  const [curtainClosure, setCurtainClosure] = useState<number>(0.22);
+  const [fanSpinOn, setFanSpinOn] = useState<boolean>(true);
+  const [liveHomeMode, setLiveHomeMode] = useState<boolean>(false);
+  const [studioDrawerOpen, setStudioDrawerOpen] = useState<boolean>(false);
+  const [sofaSwatchIdx, setSofaSwatchIdx] = useState<number>(0);
+  const [sofaToast, setSofaToast] = useState<string>("");
+  const [tourStageCaption, setTourStageCaption] = useState<string>("");
   const [tapWaterOn, setTapWaterOn] = useState(false);
   const [stageVeil, setStageVeil] = useState(false);
   const [activeWalkRoomKind, setActiveWalkRoomKind] = useState<HouseRoom["kind"] | "corridor">("living");
@@ -132,6 +149,7 @@ export default function ShreeTowerUnified3D({
     onSelectRoom,
     onWalkLocationChange,
     onModeChange,
+    onSunRatioChange,
   });
   callbacksRef.current = {
     onStopTour,
@@ -141,6 +159,7 @@ export default function ShreeTowerUnified3D({
     onSelectRoom,
     onWalkLocationChange,
     onModeChange,
+    onSunRatioChange,
   };
 
   const stateRef = useRef({
@@ -156,6 +175,7 @@ export default function ShreeTowerUnified3D({
     zoomLevel,
     autoOrbit,
     tourActive,
+    prevTourActive: tourActive,
     buildSignal,
     resetSignal,
     hoveredFloorKey: "",
@@ -169,9 +189,19 @@ export default function ShreeTowerUnified3D({
     prevReset: resetSignal,
     prevBuild: buildSignal,
     finishPreset: "teak" as InteriorFinishPreset,
+    wallShadeId: "ivory" as WallShadeId,
+    curtainClosure: 0.22,
+    fanSpinOn: true,
+    liveHomeMode: false,
+    sofaSwatchIdx: 0,
+    sofaColorHex: SOFA_FABRIC_SWATCHES[0].hex as number,
     tapWaterOn: false,
     buildStartMs: 0,
     buildPlaying: true,
+    tourStartMs: 0,
+    tourPhase: -1,
+    tourSofaStep: 0,
+    tourLastSunSyncMs: 0,
     cutawayAnim: {
       active: false,
       block: "Block A" as BlockId,
@@ -206,6 +236,7 @@ export default function ShreeTowerUnified3D({
 
   const wakeRef = useRef<() => void>(() => {});
   const veilTimerRef = useRef<number | null>(null);
+  const sofaToastTimerRef = useRef<number | null>(null);
   const joyPointerIdRef = useRef<number | null>(null);
   const houseDataRef = useRef<HouseData | null>(null);
   const builtWingRef = useRef<BuiltWingScene | null>(null);
@@ -231,10 +262,12 @@ export default function ShreeTowerUnified3D({
     const st = stateRef.current;
     const modeChanged = st.prevMode !== mode;
     const blockChanged = st.prevBlock !== selectedBlock;
+    const floorChanged = st.prevFloor !== selectedFloor;
     const resetTriggered = st.prevReset !== resetSignal;
     const buildTriggered = st.prevBuild !== buildSignal;
     const zoomChanged = Math.abs(st.prevZoom - zoomLevel) > 0.001;
     const roomChanged = st.prevRoomId !== selectedRoomId || st.prevUnitId !== selectedUnitId;
+    const tourToggled = st.prevTourActive !== tourActive;
 
     st.mode = mode;
     st.selectedBlock = selectedBlock;
@@ -247,6 +280,20 @@ export default function ShreeTowerUnified3D({
     st.zoomLevel = zoomLevel;
     st.autoOrbit = autoOrbit;
     st.tourActive = tourActive;
+    st.prevTourActive = tourActive;
+
+    if (tourToggled) {
+      if (tourActive) {
+        st.tourStartMs = performance.now();
+        st.tourPhase = -1;
+        st.tourSofaStep = 0;
+        st.tourLastSunSyncMs = 0;
+        setTourStageCaption("01/04 · Twin Towers Exterior Aerial");
+      } else {
+        st.tourPhase = -1;
+        setTourStageCaption("");
+      }
+    }
 
     if (buildTriggered) {
       st.prevBuild = buildSignal;
@@ -261,7 +308,11 @@ export default function ShreeTowerUnified3D({
       st.prevZoom = zoomLevel;
       st.prevReset = resetSignal;
       st.camFlyT = 1.0;
-      if (modeChanged && typeof window !== "undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (
+        modeChanged &&
+        typeof window !== "undefined" &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
         if (veilTimerRef.current !== null) {
           window.clearTimeout(veilTimerRef.current);
         }
@@ -269,7 +320,7 @@ export default function ShreeTowerUnified3D({
         veilTimerRef.current = window.setTimeout(() => {
           veilTimerRef.current = null;
           setStageVeil(false);
-        }, 320);
+        }, 280);
       }
       if (mode === "exterior") {
         st.cutawayAnim.active = false;
@@ -277,6 +328,9 @@ export default function ShreeTowerUnified3D({
       if (mode === "floorplan") {
         st.planAnimT = 0.45;
       }
+    } else if (floorChanged) {
+      st.prevFloor = selectedFloor;
+      st.needsRender = true;
     }
 
     if (mode === "walk" && (modeChanged || blockChanged || roomChanged)) {
@@ -310,25 +364,34 @@ export default function ShreeTowerUnified3D({
     const container = mountRef.current;
     if (!container) return;
 
+    let initCancelled = false;
+    let disposeInner: (() => void) | null = null;
+    const initRaf = requestAnimationFrame(() => {
+      if (initCancelled) return;
+      disposeInner = initScene(container);
+    });
+
+    function initScene(container: HTMLDivElement): (() => void) | null {
     const width = container.clientWidth || 1280;
     const height = container.clientHeight || 720;
     const isMobile = window.innerWidth < 1024;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rawDpr = window.devicePixelRatio || 1;
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isMobile,
-        powerPreference: "high-performance",
+        antialias: !isMobile && rawDpr <= 1.25,
+        powerPreference: "default",
         preserveDrawingBuffer: false,
       });
     } catch {
       setSceneError(true);
       setSceneReady(true);
-      return;
+      return null;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.0 : 1.5);
+    const dpr = isMobile ? 1.0 : Math.min(rawDpr, 1.2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     renderer.domElement.style.width = "100%";
@@ -336,7 +399,11 @@ export default function ShreeTowerUnified3D({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = false; // Soft contact-shadow decals + Cycles contrast give zero-lag 60 FPS!
+    // Fast demand-driven crisp physical sun shadows (PCFShadowMap eliminates 9-tap ANGLE shader compile freeze!)
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.domElement.id = "shree-tower-unified-3d";
     renderer.domElement.style.touchAction = "none";
     renderer.domElement.setAttribute(
@@ -346,7 +413,6 @@ export default function ShreeTowerUnified3D({
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    let envRT: THREE.WebGLRenderTarget | null = null;
     let disposed = false;
     let rafId = 0;
     let running = false;
@@ -366,34 +432,6 @@ export default function ShreeTowerUnified3D({
 
     const scene = new THREE.Scene();
 
-    // Fast 8ms procedural sky-warm PMREM environment map (guarded for budget mobile WebGL)
-    try {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envScene = new THREE.Scene();
-      const envSky = new THREE.Mesh(
-        new THREE.SphereGeometry(20, 16, 12),
-        new THREE.ShaderMaterial({
-          side: THREE.BackSide,
-          vertexShader: `varying vec3 vP; void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-          fragmentShader: `varying vec3 vP; void main(){
-            float h = normalize(vP).y;
-            vec3 sky = mix(vec3(0.96,0.90,0.80), vec3(0.56,0.74,0.90), smoothstep(0.0,0.85,h));
-            vec3 gnd = vec3(0.54,0.49,0.42);
-            gl_FragColor = vec4(mix(gnd, sky, smoothstep(-0.15,0.15,h)), 1.0);
-          }`,
-        })
-      );
-      envScene.add(envSky);
-      envRT = pmrem.fromScene(envScene, 0.04);
-      scene.environment = envRT.texture;
-      scene.environmentIntensity = isMobile ? 0.38 : 0.56;
-      pmrem.dispose();
-      (envSky.geometry as THREE.BufferGeometry).dispose();
-      (envSky.material as THREE.Material).dispose();
-    } catch {
-      envRT = null;
-    }
-
     // Sky Dome (Active cleanly in Exterior & Walk courtyard backdrop; studio background in Floorplan)
     const skyUniforms = {
       uClock: { value: stateRef.current.smoothedClock },
@@ -408,24 +446,23 @@ export default function ShreeTowerUnified3D({
         uniform float uClock;
         uniform vec3 uSunDir;
         varying vec3 vDir;
+        // 0.0 = 7:00 AM crisp morning golden sky -> 0.45 = 12:00 PM clear Assam noon -> 1.0 = 6:00 PM peach twilight dusk
         vec3 zen(float t){
-          vec3 a=vec3(0.32,0.56,0.80), b=vec3(0.24,0.36,0.56), c=vec3(0.11,0.14,0.24), d=vec3(0.04,0.05,0.09);
-          if(t<0.33) return mix(a,b,t/0.33);
-          if(t<0.66) return mix(b,c,(t-0.33)/0.33);
-          return mix(c,d,(t-0.66)/0.34);
+          vec3 a=vec3(0.42,0.64,0.86), b=vec3(0.28,0.55,0.85), c=vec3(0.14,0.19,0.34);
+          if(t<0.45) return mix(a,b,t/0.45);
+          return mix(b,c,(t-0.45)/0.55);
         }
         vec3 hor(float t){
-          vec3 a=vec3(0.78,0.86,0.92), b=vec3(0.88,0.58,0.36), c=vec3(0.28,0.22,0.27), d=vec3(0.08,0.09,0.13);
-          if(t<0.33) return mix(a,b,t/0.33);
-          if(t<0.66) return mix(b,c,(t-0.33)/0.33);
-          return mix(c,d,(t-0.66)/0.34);
+          vec3 a=vec3(0.94,0.85,0.72), b=vec3(0.80,0.88,0.95), c=vec3(0.92,0.54,0.36);
+          if(t<0.45) return mix(a,b,t/0.45);
+          return mix(b,c,(t-0.45)/0.55);
         }
         void main(){
           float h = clamp(vDir.y, 0.0, 1.0);
-          vec3 col = mix(hor(uClock), zen(uClock), pow(h, 0.52));
+          vec3 col = mix(hor(uClock), zen(uClock), pow(h, 0.50));
           float sg = max(0.0, dot(normalize(vDir), normalize(uSunDir)));
-          vec3 halo = mix(vec3(1.0,0.70,0.34), vec3(0.42,0.52,0.76), smoothstep(0.65,1.0,uClock));
-          col += halo * pow(sg, 8.0) * (1.0 - uClock * 0.65) * 0.50;
+          vec3 halo = mix(vec3(1.0,0.86,0.58), vec3(1.0,0.58,0.32), smoothstep(0.42,1.0,uClock));
+          col += halo * pow(sg, 8.0) * (0.48 + (1.0 - abs(uClock - 0.5)) * 0.25);
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -433,30 +470,46 @@ export default function ShreeTowerUnified3D({
     const skyDome = new THREE.Mesh(new THREE.SphereGeometry(220, 28, 18), skyMat);
     scene.add(skyDome);
 
-    // Three-Point Architectural Daylight / Golden Hour Lighting
+    // Three-Point Guwahati Daylight / Golden Hour Lighting + Real-Physics Demand Shadow Rig
+    const skyFog = new THREE.FogExp2(0xd8e4ed, isMobile ? 0.0038 : 0.0044);
+    scene.fog = skyFog;
     const hemiLight = new THREE.HemisphereLight(0xfff5e4, 0x3b352c, 0.92);
     const sunLight = new THREE.DirectionalLight(0xffeed2, 1.55);
-    sunLight.position.set(34, 38, 28);
-    const fillLight = new THREE.DirectionalLight(0xd9e8f5, 0.52);
+    sunLight.position.set(42, 34, -12);
+    sunLight.castShadow = true;
+    const shadowRes = isMobile ? 512 : 768;
+    sunLight.shadow.mapSize.set(shadowRes, shadowRes);
+    sunLight.shadow.bias = -0.00055;
+    sunLight.shadow.normalBias = 0.028;
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 140;
+    sunLight.shadow.camera.left = -42;
+    sunLight.shadow.camera.right = 42;
+    sunLight.shadow.camera.top = 42;
+    sunLight.shadow.camera.bottom = -42;
+    const fillLight = new THREE.DirectionalLight(0xd9e8f5, 0.45);
     fillLight.position.set(-28, 22, -26);
+    const portalFillLight = new THREE.DirectionalLight(0xffe8c8, 0.18);
+    portalFillLight.position.set(-18, 8, 26);
     const walkBounceLight = new THREE.PointLight(0xffe1b5, 0, 10.5, 1.3);
-    scene.add(hemiLight, sunLight, fillLight, walkBounceLight);
+    scene.add(hemiLight, sunLight, sunLight.target, fillLight, portalFillLight, walkBounceLight);
 
     const dayStudioBg = new THREE.Color("#EAE6DE");
     const nightStudioBg = new THREE.Color("#14171F");
     const curStudioBg = dayStudioBg.clone();
 
     // =========================================================================
-    // 1. EXTERIOR GROUP (SCULPTED BLENDER GLB + LOTUS FOUNTAIN + FLOOR RINGS)
+    // 1. EXTERIOR GROUP (REAL BLENDER GLB + FOUNTAIN + SKELETAL TREES + BALCONY CONTEXT)
     // =========================================================================
     const exteriorRoot = new THREE.Group();
     scene.add(exteriorRoot);
 
-    const lawnGeo = new THREE.CircleGeometry(140, 36);
+    const lawnGeo = new THREE.CircleGeometry(148, 36);
     lawnGeo.rotateX(-Math.PI / 2);
     const lawnMat = new THREE.MeshStandardMaterial({ color: 0x334632, roughness: 0.95 });
     const lawnMesh = new THREE.Mesh(lawnGeo, lawnMat);
     lawnMesh.position.y = -0.02;
+    lawnMesh.receiveShadow = true;
     exteriorRoot.add(lawnMesh);
 
     // Animated Courtyard Fountain Jets & Ripple Disc (Raised Level-1 Podium Courtyard between Block A & B)
@@ -551,6 +604,10 @@ export default function ShreeTowerUnified3D({
     signMesh.position.set(0.42, 4.28, 16.12);
     exteriorRoot.add(signMesh);
 
+    // Authentic Stratified Odalbakra Streetscape, Skeletal Branching Trees & Dual-Ring Assam Hills
+    const envBundle = buildRealisticEnvironment(isMobile);
+    exteriorRoot.add(envBundle.group);
+
     // GPU-Instanced Courtyard Lantern Orbs (1 draw call for driveway bollards, Level-1 gazebo & front-right Mandir)
     const lanternPositions: Array<[number, number, number]> = [
       [-4.73, 1.50, 10.6], [5.57, 1.50, 10.6],
@@ -578,10 +635,10 @@ export default function ShreeTowerUnified3D({
     instancedOrbs.instanceMatrix.needsUpdate = true;
     exteriorRoot.add(instancedOrbs);
 
-    // Lightweight Ambient Fountain Mist & Golden Evening Motes Particle System (THREE.Points)
-    const particleCount = isMobile ? 42 : 120;
-    const pPositions = new Float32Array(particleCount * 3);
-    const pPhases = new Float32Array(particleCount);
+    // Lightweight Desktop-only Ambient Fountain Mist & Golden Motes (skipped completely on Mobile for clean FPS)
+    const particleCount = isMobile ? 0 : 96;
+    const pPositions = new Float32Array(Math.max(1, particleCount) * 3);
+    const pPhases = new Float32Array(Math.max(1, particleCount));
     for (let i = 0; i < particleCount; i++) {
       const isFountain = i < particleCount * 0.55;
       if (isFountain) {
@@ -602,7 +659,7 @@ export default function ShreeTowerUnified3D({
     const particleGeo = new THREE.BufferGeometry();
     particleGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
     const particleMat = new THREE.PointsMaterial({
-      size: isMobile ? 0.16 : 0.20,
+      size: 0.20,
       color: 0xf7dca4,
       transparent: true,
       opacity: 0.42,
@@ -611,7 +668,9 @@ export default function ShreeTowerUnified3D({
       sizeAttenuation: true,
     });
     const ambientParticles = new THREE.Points(particleGeo, particleMat);
-    exteriorRoot.add(ambientParticles);
+    if (particleCount > 0) {
+      exteriorRoot.add(ambientParticles);
+    }
 
     const floorNodes: ExteriorFloorNode[] = [];
     const roofNodes: Record<
@@ -635,12 +694,15 @@ export default function ShreeTowerUnified3D({
     };
     const exteriorWarmMats: THREE.MeshStandardMaterial[] = [];
 
-    // Load real sculpted Blender v3 exterior GLB with shared singleton DracoLoader
+    // Load compressed adaptive GLB (Mobile gets light 256px model; Desktop gets crisp 512px quantized model)
     const gltfLoader = new GLTFLoader();
     gltfLoader.setDRACOLoader(getSharedDracoLoader());
+    const exteriorGlbUrl = isMobile
+      ? "/models/shree-tower-exterior-mobile.glb?v=20261229b"
+      : "/models/shree-tower-exterior-v3.glb?v=20261229b";
 
     gltfLoader.load(
-      "/models/shree-tower-exterior-v3.glb?v=20261229",
+      exteriorGlbUrl,
       (gltf) => {
         if (disposed) {
           gltf.scene.traverse((obj) => {
@@ -664,9 +726,19 @@ export default function ShreeTowerUnified3D({
         exteriorRoot.add(root);
 
         root.traverse((obj) => {
-          const m = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          const mesh = obj as THREE.Mesh;
+          const m = mesh.material as THREE.MeshStandardMaterial | undefined;
           if (m) {
-            // Preserve glTF PBR normal/roughness & COLOR_0 AO while matching official cream/espresso warmth
+            if (mesh.isMesh) {
+              const isTransp = m.name.includes("ArchGlass") || m.name.includes("Pool");
+              const isHeavyStruct =
+                m.name.includes("Stucco") ||
+                m.name.includes("Classical") ||
+                m.name.includes("Espresso") ||
+                m.name.includes("Terracotta");
+              mesh.castShadow = isHeavyStruct && !isTransp;
+              mesh.receiveShadow = !isTransp && !m.name.includes("Alpha");
+            }
             if (m.name.includes("StuccoCream")) m.color.setHex(0xf3e4ca);
             else if (m.name.includes("ClassicalWhite")) m.color.setHex(0xfaf7f0);
             else if (m.name.includes("EspressoPier")) m.color.setHex(0x6c4c38);
@@ -682,13 +754,18 @@ export default function ShreeTowerUnified3D({
               m.roughness = 0.68;
             }
 
-            if (m.name.includes("ArchGlass") || m.name.includes("Brushed")) {
-              m.envMapIntensity = 1.25;
+            m.envMapIntensity = 0;
+            if (isMobile) {
+              // Single-pass diffuse shaders on mobile phones prevent GPU thermal stall & OOM
+              m.normalMap?.dispose();
+              m.roughnessMap?.dispose();
+              m.aoMap?.dispose();
+              m.normalMap = null;
+              m.roughnessMap = null;
+              m.aoMap = null;
             } else {
-              m.envMapIntensity = 0.65;
+              if (m.normalScale) m.normalScale.set(0.32, 0.32);
             }
-            if (m.normalScale) m.normalScale.set(0.36, 0.36);
-            // Keep campus-level warm lights (mandir, gate soffit, bollards) responsive to Day/Night
             const inWingFloor = obj.parent?.name?.includes("_F") || obj.name?.includes("_F");
             if (!inWingFloor && m.emissive && (m.name.includes("Warm") || m.name.includes("Lamp"))) {
               if (!exteriorWarmMats.includes(m)) exteriorWarmMats.push(m);
@@ -715,7 +792,6 @@ export default function ShreeTowerUnified3D({
             const flrObj = root.getObjectByName(`${shortB}_F${f}`);
             if (!flrObj) continue;
 
-            // Invisible tight hit collider per floor
             const hitMesh = new THREE.Mesh(
               new THREE.BoxGeometry(cfg.widthM + 0.9, FLOOR_PITCH, cfg.depthM + 1.5),
               new THREE.MeshBasicMaterial({ visible: false })
@@ -723,37 +799,22 @@ export default function ShreeTowerUnified3D({
             hitMesh.position.y = FLOOR_PITCH * 0.5;
             flrObj.add(hitMesh);
 
-            // Clone warm interior & balcony glass materials per-floor so hovering/selecting
-            // switches ON the actual lights inside that exact floor (zero wireframe box!)
-            const floorWarmMats: THREE.MeshStandardMaterial[] = [];
-            const floorGlassMats: THREE.MeshStandardMaterial[] = [];
-            const cloneCache = new Map<THREE.Material, THREE.MeshStandardMaterial>();
+            // Share ONE single cloned warm material per (block, floor) = max 12 shaders instead of 72!
+            let sharedFloorWarmMat: THREE.MeshStandardMaterial | null = null;
 
             flrObj.traverse((child) => {
               const mesh = child as THREE.Mesh;
               if (!mesh.isMesh || !mesh.material) return;
               const swapMat = (orig: THREE.Material): THREE.Material => {
                 const sm = orig as THREE.MeshStandardMaterial;
-                if (
-                  !sm.name?.includes("Warm") &&
-                  !sm.name?.includes("Lamp") &&
-                  !sm.name?.includes("ArchGlass")
-                ) {
+                if (!sm.name?.includes("Warm") && !sm.name?.includes("Lamp")) {
                   return orig;
                 }
-                if (!cloneCache.has(orig)) {
-                  const cloned = sm.clone();
-                  cloneCache.set(orig, cloned);
+                if (!sharedFloorWarmMat) {
+                  sharedFloorWarmMat = sm.clone();
                   replacedOrigMats.add(orig);
-                  if (sm.name?.includes("ArchGlass")) {
-                    cloned.emissive = new THREE.Color(0xffcf7a);
-                    cloned.emissiveIntensity = 0.08;
-                    floorGlassMats.push(cloned);
-                  } else {
-                    floorWarmMats.push(cloned);
-                  }
                 }
-                return cloneCache.get(orig)!;
+                return sharedFloorWarmMat;
               };
               if (Array.isArray(mesh.material)) {
                 mesh.material = mesh.material.map(swapMat);
@@ -771,16 +832,18 @@ export default function ShreeTowerUnified3D({
               baseZ: flrObj.position.z,
               currentY: flrObj.position.y,
               hitMesh,
-              warmMats: floorWarmMats,
-              glassMats: floorGlassMats,
+              warmMats: sharedFloorWarmMat ? [sharedFloorWarmMat] : [],
+              glassMats: [],
               litFactor: 0,
             });
           }
         });
 
         stateRef.current.buildStartMs = performance.now();
-        stateRef.current.buildPlaying = !reducedMotion;
+        // Start straight in finished pose (play floor build only when clicking Build button)
+        stateRef.current.buildPlaying = false;
         stateRef.current.needsRender = true;
+        renderer.shadowMap.needsUpdate = true;
         setLoadProgress(100);
         setSceneReady(true);
         scheduleLoop();
@@ -800,44 +863,35 @@ export default function ShreeTowerUnified3D({
     );
 
     // =========================================================================
-    // 2. ACTIVE REAL HOUSE.JSON WING ROOT (FOR FLOORPLAN + WALK IN ONE CANVAS!)
+    // 2. SINGLE-ACTIVE-WING HOUSE.JSON BUILDER (DISPOSES INACTIVE WING!)
     // =========================================================================
     const wingContainer = new THREE.Group();
     wingContainer.visible = false;
     scene.add(wingContainer);
-
-    const wingCache = new Map<BlockId, BuiltWingScene>();
-    let idlePrewarmHandle: number | null = null;
-
-    const getOrBuildWing = (blkKey: BlockId): BuiltWingScene | null => {
-      const hd = houseDataRef.current;
-      if (!hd) return null;
-      const existing = wingCache.get(blkKey);
-      if (existing) return existing;
-      const built = buildRealWingModel(hd.blocks[blkKey], stateRef.current.selectedUnitId, () => {
-        stateRef.current.needsRender = true;
-        scheduleLoop();
-      });
-      wingCache.set(blkKey, built);
-      return built;
-    };
 
     const ensureWingBuilt = (blkKey: BlockId) => {
       const hd = houseDataRef.current;
       if (!hd || builtWingBlockRef.current === blkKey) return;
       if (builtWingRef.current) {
         wingContainer.remove(builtWingRef.current.root);
+        builtWingRef.current.dispose();
+        builtWingRef.current = null;
+        builtWingBlockRef.current = null;
       }
-      const built = getOrBuildWing(blkKey);
-      if (!built) return;
+      const built = buildRealWingModel(hd.blocks[blkKey], stateRef.current.selectedUnitId, () => {
+        stateRef.current.needsRender = true;
+        scheduleLoop();
+      });
       const blkData = hd.blocks[blkKey];
       builtWingRef.current = built;
       builtWingBlockRef.current = blkKey;
       built.applyFinishPreset(stateRef.current.finishPreset);
+      built.setWallShade(stateRef.current.wallShadeId);
+      built.setCurtainClosure(stateRef.current.curtainClosure, 0);
+      built.setSofaFabricColor(stateRef.current.sofaColorHex);
       built.setAllFaucets(stateRef.current.tapWaterOn);
       wingContainer.add(built.root);
 
-      // Generate exact SVG CAD Minimap paths directly from house.json walls!
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
       let dStr = "";
       for (const w of blkData.walls) {
@@ -863,24 +917,8 @@ export default function ShreeTowerUnified3D({
       .then((data: HouseData | null) => {
         if (disposed || !data) return;
         houseDataRef.current = data;
-        if (stateRef.current.mode !== "exterior") {
+        if (stateRef.current.mode === "floorplan" || stateRef.current.mode === "walk") {
           ensureWingBuilt(stateRef.current.selectedBlock);
-        } else {
-          // Pre-warm active block off the critical frame so floor cutaway handoff & room selection have ZERO lag
-          const prewarm = () => {
-            if (disposed) return;
-            getOrBuildWing(stateRef.current.selectedBlock);
-            if (!isMobile) {
-              const other: BlockId = stateRef.current.selectedBlock === "Block A" ? "Block B" : "Block A";
-              getOrBuildWing(other);
-            }
-          };
-          const w = window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
-          if (typeof w.requestIdleCallback === "function") {
-            idlePrewarmHandle = w.requestIdleCallback(prewarm, { timeout: 1400 });
-          } else {
-            idlePrewarmHandle = window.setTimeout(prewarm, 450);
-          }
         }
         stateRef.current.needsRender = true;
         scheduleLoop();
@@ -892,26 +930,6 @@ export default function ShreeTowerUnified3D({
     // =========================================================================
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 320);
     camera.position.set(0, 23.0, 66);
-
-    // Desktop-only Selective Golden Evening Bloom + ACES ToneMapping (Mobile keeps fast single-pass render!)
-    let composer: EffectComposer | null = null;
-    let bloomPass: UnrealBloomPass | null = null;
-    if (!isMobile && !reducedMotion) {
-      try {
-        composer = new EffectComposer(renderer);
-        composer.setPixelRatio(dpr);
-        composer.setSize(width, height);
-        const renderPass = new RenderPass(scene, camera);
-        bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.10, 0.42, 0.88);
-        const outputPass = new OutputPass();
-        composer.addPass(renderPass);
-        composer.addPass(bloomPass);
-        composer.addPass(outputPass);
-      } catch {
-        composer = null;
-        bloomPass = null;
-      }
-    }
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -1055,15 +1073,29 @@ export default function ShreeTowerUnified3D({
             break;
           }
         }
-        // Aim comfortably outward across balcony railing toward the real Odalbakra road, courtyard or property border
-        const outX = longAlongX ? match.cx : match.cx + (match.cx >= 0 ? 6.5 : -6.5);
-        const outZ = longAlongX ? match.cz + (match.cz >= 0 ? 6.5 : -6.5) : match.cz;
-        const oppX = longAlongX ? match.cx + (match.cx - sx) * 0.6 : outX;
-        const oppZ = longAlongX ? outZ : match.cz + (match.cz - sz) * 0.6;
-        const lookX = outX * 0.68 + oppX * 0.32;
-        const lookZ = outZ * 0.68 + oppZ * 0.32;
-        const yaw = Math.atan2(-(lookX - sx), -(lookZ - sz));
-        return { sx, sz, yaw, pitch: -0.025 };
+        // Look outward directly over the glass balcony railing so lower floors, courtyard/road, Odalbakra homes & Assam hills align per storey height
+        let outDx = longAlongX ? 0 : (match.cx >= 0 ? 1 : -1);
+        let outDz = longAlongX ? (match.cz >= 0 ? 1 : -1) : 0;
+        for (const w of blk.walls) {
+          if (w.kind !== "balcony") continue;
+          const mx = (w.x1 + w.x2) * 0.5;
+          const mz = (w.z1 + w.z2) * 0.5;
+          if (
+            mx >= match.x0 - 0.5 &&
+            mx <= match.x1 + 0.5 &&
+            mz >= match.z0 - 0.5 &&
+            mz <= match.z1 + 0.5
+          ) {
+            outDx = mx - match.cx;
+            outDz = mz - match.cz;
+            break;
+          }
+        }
+        const nLen = Math.hypot(outDx, outDz) || 1;
+        outDx /= nLen;
+        outDz /= nLen;
+        const yaw = Math.atan2(-outDx, -outDz);
+        return { sx, sz, yaw, pitch: -0.15 };
       }
 
       if (match.kind === "kitchen") {
@@ -1398,9 +1430,10 @@ export default function ShreeTowerUnified3D({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
       downX = e.clientX;
       downY = e.clientY;
-      if (stateRef.current.mode === "walk" && walkInputRef.current.lookPointerId === null) {
+      if (stateRef.current.mode === "walk") {
         walkInputRef.current.draggingLook = true;
         walkInputRef.current.lookPointerId = e.pointerId;
         walkInputRef.current.lastLookX = e.clientX;
@@ -1509,23 +1542,43 @@ export default function ShreeTowerUnified3D({
     const onClick = (e: MouseEvent) => {
       if (Math.hypot(e.clientX - downX, e.clientY - downY) > 7) return;
       if (stateRef.current.mode === "walk") {
-        if (builtWingRef.current && builtWingRef.current.faucets.length > 0) {
+        if (builtWingRef.current) {
           const rect = renderer.domElement.getBoundingClientRect();
           if (rect.width > 0 && rect.height > 0) {
             pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
             pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
             raycaster.setFromCamera(pointerNdc, camera);
-            const fHits = raycaster.intersectObjects(
-              builtWingRef.current.faucets.map((f) => f.hitMesh),
-              false
-            );
-            if (fHits.length > 0) {
-              const nextWater = !stateRef.current.tapWaterOn;
-              stateRef.current.tapWaterOn = nextWater;
-              setTapWaterOn(nextWater);
-              builtWingRef.current.setAllFaucets(nextWater);
-              stateRef.current.needsRender = true;
-              scheduleLoop();
+            if (builtWingRef.current.faucets.length > 0) {
+              const fHits = raycaster.intersectObjects(
+                builtWingRef.current.faucets.map((f) => f.hitMesh),
+                false
+              );
+              if (fHits.length > 0) {
+                const nextWater = !stateRef.current.tapWaterOn;
+                stateRef.current.tapWaterOn = nextWater;
+                setTapWaterOn(nextWater);
+                builtWingRef.current.setAllFaucets(nextWater);
+                stateRef.current.needsRender = true;
+                scheduleLoop();
+                return;
+              }
+            }
+            if (builtWingRef.current.sofaMeshes.length > 0) {
+              const sHits = raycaster.intersectObjects(builtWingRef.current.sofaMeshes, true);
+              if (sHits.length > 0) {
+                const nextIdx = (stateRef.current.sofaSwatchIdx + 1) % SOFA_FABRIC_SWATCHES.length;
+                const sw = SOFA_FABRIC_SWATCHES[nextIdx];
+                stateRef.current.sofaSwatchIdx = nextIdx;
+                stateRef.current.sofaColorHex = sw.hex;
+                setSofaSwatchIdx(nextIdx);
+                builtWingRef.current.setSofaFabricColor(sw.hex);
+                setSofaToast(sw.label);
+                if (sofaToastTimerRef.current !== null) window.clearTimeout(sofaToastTimerRef.current);
+                sofaToastTimerRef.current = window.setTimeout(() => setSofaToast(""), 2000);
+                stateRef.current.needsRender = true;
+                scheduleLoop();
+                return;
+              }
             }
           }
         }
@@ -1629,6 +1682,7 @@ export default function ShreeTowerUnified3D({
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onWindowBlur);
     let isOrbitActive = false;
+    let inTick = false;
     controls.addEventListener("start", () => {
       isOrbitActive = true;
       if (stateRef.current.tourActive) callbacksRef.current.onStopTour?.();
@@ -1636,8 +1690,10 @@ export default function ShreeTowerUnified3D({
       scheduleLoop();
     });
     controls.addEventListener("change", () => {
-      stateRef.current.needsRender = true;
-      scheduleLoop();
+      if (!inTick) {
+        stateRef.current.needsRender = true;
+        scheduleLoop();
+      }
     });
     controls.addEventListener("end", () => {
       isOrbitActive = false;
@@ -1650,25 +1706,91 @@ export default function ShreeTowerUnified3D({
     // =========================================================================
     let prevNow = performance.now();
     let minimapTick = 0;
+    let lastShadowSig = "";
     const camGoal = new THREE.Vector3();
     const targetGoal = new THREE.Vector3();
-    const sunColorDay = new THREE.Color(0xfff1d6);
-    const sunColorGold = new THREE.Color(0xffb46e);
-    const sunColorMoon = new THREE.Color(0x9fb8db);
-    const dayLawn = new THREE.Color(0x334632);
-    const duskLawn = new THREE.Color(0x181c17);
+    const fogDayCol = new THREE.Color(0xdbe7ef);
+    const fogDuskCol = new THREE.Color(0x524654);
 
     const tick = (nowMs: number) => {
       rafId = 0;
       running = false;
       if (disposed || document.hidden) return;
+      inTick = true;
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - prevNow) * 0.001));
       prevNow = nowMs;
 
       const st = stateRef.current;
       let keepAlive = false;
 
-      // Clock / Lighting smooth interpolation
+      // Guided Architectural Tour Timeline (?tour=1 or Tour button)
+      if (st.tourActive) {
+        keepAlive = true;
+        st.needsRender = true;
+        const ts = (nowMs - st.tourStartMs) * 0.001;
+        let wantPhase = 0;
+        if (ts >= 36) wantPhase = 3;
+        else if (ts >= 17) wantPhase = 2;
+        else if (ts >= 9.5) wantPhase = 1;
+
+        if (wantPhase !== st.tourPhase) {
+          st.tourPhase = wantPhase;
+          if (wantPhase === 0) {
+            setTourStageCaption("01/04 · Twin Towers Exterior Aerial");
+            callbacksRef.current.onModeChange?.("exterior");
+          } else if (wantPhase === 1) {
+            setTourStageCaption("02/04 · Block 3D Floorplan Cutaway");
+            callbacksRef.current.onModeChange?.("floorplan");
+          } else if (wantPhase === 2) {
+            setTourStageCaption("03/04 · Living Hall, Sofa Swatches & Real Sun Study");
+            const unitSpec =
+              SHREE_TOWER_UNITS.find((u) => u.block === st.selectedBlock && u.id === st.selectedUnitId) ||
+              SHREE_TOWER_UNITS.find((u) => u.block === st.selectedBlock) ||
+              SHREE_TOWER_UNITS[0];
+            const livSpec = unitSpec.rooms.find((r) => r.id === "living") || unitSpec.rooms[0];
+            callbacksRef.current.onSelectRoom?.(unitSpec, livSpec, true);
+          } else if (wantPhase === 3) {
+            setTourStageCaption("04/04 · Elevated Balcony Valley Vista");
+            const unitSpec =
+              SHREE_TOWER_UNITS.find((u) => u.block === st.selectedBlock && u.id === st.selectedUnitId) ||
+              SHREE_TOWER_UNITS.find((u) => u.block === st.selectedBlock) ||
+              SHREE_TOWER_UNITS[0];
+            const balSpec = unitSpec.rooms.find((r) => r.id === "balcony") || unitSpec.rooms[0];
+            callbacksRef.current.onSelectRoom?.(unitSpec, balSpec, true);
+            callbacksRef.current.onSunRatioChange?.(0.84);
+          }
+        }
+
+        if (wantPhase === 2) {
+          walkInputRef.current.yaw += dt * 0.16;
+          if (ts >= 22.0 && st.tourSofaStep < 1) {
+            st.tourSofaStep = 1;
+            const sw = SOFA_FABRIC_SWATCHES[1];
+            st.sofaSwatchIdx = 1;
+            st.sofaColorHex = sw.hex;
+            setSofaSwatchIdx(1);
+            builtWingRef.current?.setSofaFabricColor(sw.hex);
+          } else if (ts >= 29.0 && st.tourSofaStep < 2) {
+            st.tourSofaStep = 2;
+            const sw = SOFA_FABRIC_SWATCHES[2];
+            st.sofaSwatchIdx = 2;
+            st.sofaColorHex = sw.hex;
+            setSofaSwatchIdx(2);
+            builtWingRef.current?.setSofaFabricColor(sw.hex);
+          }
+          if (nowMs - st.tourLastSunSyncMs > 180) {
+            st.tourLastSunSyncMs = nowMs;
+            const ratio = THREE.MathUtils.clamp(0.14 + ((ts - 17.0) / 18.0) * 0.76, 0.14, 0.90);
+            callbacksRef.current.onSunRatioChange?.(Number(ratio.toFixed(2)));
+          }
+        }
+
+        if (ts >= 48.0) {
+          callbacksRef.current.onStopTour?.();
+        }
+      }
+
+      // Real Guwahati (26.14° N, 91.74° E) Solar Azimuth, Elevation & Shade Physics
       const clockDiff = st.targetClock - st.smoothedClock;
       if (Math.abs(clockDiff) > 0.002) {
         st.smoothedClock += clockDiff * 0.14;
@@ -1678,34 +1800,82 @@ export default function ShreeTowerUnified3D({
         st.smoothedClock = st.targetClock;
       }
       const sr = st.smoothedClock;
+      const solar = computeGuwahatiSolarState(sr);
       skyUniforms.uClock.value = sr;
+      skyUniforms.uSunDir.value.set(solar.sunDir.x, solar.sunDir.y, solar.sunDir.z).normalize();
       fountainUniforms.uClock.value = sr;
       fountainUniforms.uTime.value = nowMs * 0.001;
 
-      const az = -0.95 + sr * 2.1;
-      const el = Math.max(0.20, Math.sin((1 - sr * 0.72) * Math.PI * 0.45));
-      skyUniforms.uSunDir.value.set(Math.cos(az), el, Math.sin(az)).normalize();
-      sunLight.position.copy(skyUniforms.uSunDir.value).multiplyScalar(55);
-      if (sr < 0.45) {
-        sunLight.color.copy(sunColorDay).lerp(sunColorGold, sr / 0.45);
-        sunLight.intensity = 1.6;
+      sunLight.color.setRGB(solar.sunColor.r, solar.sunColor.g, solar.sunColor.b);
+      sunLight.intensity = st.mode === "walk" ? solar.sunIntensity * 1.15 : solar.sunIntensity;
+      hemiLight.intensity = st.mode === "walk" ? solar.hemiIntensity * 0.58 : solar.hemiIntensity;
+      portalFillLight.position.set(-solar.sunDir.x * 24, 6.5, -solar.sunDir.z * 24);
+      portalFillLight.intensity = st.mode === "walk" ? 0.24 * (1 - solar.lampGlowFactor * 0.6) : 0;
+      scene.environmentIntensity = isMobile
+        ? 0
+        : 0.48 * THREE.MathUtils.lerp(1.0, st.mode === "walk" ? 0.36 : 0.72, solar.lampGlowFactor);
+
+      // Update Real-Physics Shadow Camera Frustum Strictly per Stage (±7.5m in Walk for sharp 1.5cm mullion/leaf shadows)
+      if (st.mode === "walk") {
+        sunLight.target.position.set(walkInputRef.current.x, 1.1, walkInputRef.current.z);
+        sunLight.position.copy(sunLight.target.position).addScaledVector(skyUniforms.uSunDir.value, 28);
+        if (sunLight.shadow.camera.right !== 7.5) {
+          sunLight.shadow.camera.left = -7.5;
+          sunLight.shadow.camera.right = 7.5;
+          sunLight.shadow.camera.top = 7.5;
+          sunLight.shadow.camera.bottom = -7.5;
+          sunLight.shadow.camera.far = 60;
+          sunLight.shadow.camera.updateProjectionMatrix();
+        }
+      } else if (st.mode === "floorplan") {
+        sunLight.target.position.set(0, 0.5, 0);
+        sunLight.position.copy(skyUniforms.uSunDir.value).multiplyScalar(42);
+        if (sunLight.shadow.camera.right !== 24) {
+          sunLight.shadow.camera.left = -24;
+          sunLight.shadow.camera.right = 24;
+          sunLight.shadow.camera.top = 24;
+          sunLight.shadow.camera.bottom = -24;
+          sunLight.shadow.camera.far = 96;
+          sunLight.shadow.camera.updateProjectionMatrix();
+        }
       } else {
-        sunLight.color.copy(sunColorGold).lerp(sunColorMoon, (sr - 0.45) / 0.55);
-        sunLight.intensity = THREE.MathUtils.lerp(1.45, 0.72, (sr - 0.45) / 0.55);
-      }
-      hemiLight.intensity = THREE.MathUtils.lerp(0.95, 0.44, sr);
-      lawnMat.color.copy(dayLawn).lerp(duskLawn, sr);
-      exteriorWarmMats.forEach((m) => {
-        m.emissiveIntensity = 0.25 + THREE.MathUtils.smoothstep(sr, 0.18, 0.85) * 1.45;
-      });
-      orbMat.emissiveIntensity = 0.35 + THREE.MathUtils.smoothstep(sr, 0.15, 0.85) * 1.85;
-      particleMat.opacity = 0.26 + THREE.MathUtils.smoothstep(sr, 0.2, 0.85) * 0.44;
-      if (bloomPass) {
-        bloomPass.strength = 0.06 + THREE.MathUtils.smoothstep(sr, 0.18, 0.90) * 0.24;
+        sunLight.target.position.set(0.42, 4.0, 0);
+        sunLight.position.copy(sunLight.target.position).addScaledVector(skyUniforms.uSunDir.value, 68);
+        if (sunLight.shadow.camera.right !== 42) {
+          sunLight.shadow.camera.left = -42;
+          sunLight.shadow.camera.right = 42;
+          sunLight.shadow.camera.top = 42;
+          sunLight.shadow.camera.bottom = -42;
+          sunLight.shadow.camera.far = 140;
+          sunLight.shadow.camera.updateProjectionMatrix();
+        }
       }
 
-      // Gentle ambient motion of fountain mist & golden evening sparks in courtyard
-      if (st.mode === "exterior" && !reducedMotion) {
+      const dayHill = new THREE.Color(0x3f6348);
+      const duskHill = new THREE.Color(0x232d3b);
+      const duskFoliage = THREE.MathUtils.smoothstep(sr, 0.65, 1.0);
+      envBundle.hillMat.color.copy(dayHill).lerp(duskHill, duskFoliage);
+      const leafSunGlow = Math.max(0.08, solar.altitudeDeg / 90) * 0.24;
+      envBundle.canopyMat.emissive.setRGB(
+        solar.sunColor.r * leafSunGlow * 0.65,
+        solar.sunColor.g * leafSunGlow,
+        solar.sunColor.b * leafSunGlow * 0.42
+      );
+      envBundle.palmMat.emissive.copy(envBundle.canopyMat.emissive);
+      envBundle.streetLampMat.emissiveIntensity = 0.08 + solar.lampGlowFactor * 1.9;
+      envBundle.houseWindowMat.emissiveIntensity = 0.04 + solar.lampGlowFactor * 0.85;
+      lawnMat.color.setHex(0x334632).lerp(new THREE.Color(0x181c17), duskFoliage);
+      skyFog.color.copy(fogDayCol).lerp(fogDuskCol, duskFoliage);
+      scene.fog = st.mode === "floorplan" ? null : skyFog;
+
+      exteriorWarmMats.forEach((m) => {
+        m.emissiveIntensity = 0.08 + solar.lampGlowFactor * 1.45;
+      });
+      orbMat.emissiveIntensity = 0.16 + solar.lampGlowFactor * 1.75;
+      particleMat.opacity = 0.24 + solar.lampGlowFactor * 0.42;
+
+      // Update fountain mist ONLY during active renders (never poll 60fps when idle!)
+      if (!isMobile && particleCount > 0 && st.mode === "exterior" && !reducedMotion && (st.tourActive || st.autoOrbit || isOrbitActive)) {
         const posAttr = particleGeo.getAttribute("position") as THREE.BufferAttribute;
         const arr = posAttr.array as Float32Array;
         const tSec = nowMs * 0.001;
@@ -1729,15 +1899,18 @@ export default function ShreeTowerUnified3D({
         wingContainer.visible = false;
         scene.background = null;
         skyDome.visible = true;
+        walkBounceLight.intensity = 0;
         controls.enabled = true;
         controls.maxPolarAngle = Math.PI * 0.47;
-        walkBounceLight.intensity = 0;
 
-        if (st.tourActive || (!reducedMotion && (!isMobile || Math.floor(nowMs / 34) % 2 === 0))) {
+        // Strict demand-driven idle guard: 0% GPU/CPU usage when idle on BOTH Desktop & Mobile!
+        if (renderer.shadowMap.enabled !== true) {
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.needsUpdate = true;
+        }
+        if (st.tourActive || st.autoOrbit || isOrbitActive) {
           keepAlive = true;
           st.needsRender = true;
-        } else if (!reducedMotion && isMobile) {
-          keepAlive = true;
         }
 
         // Exterior Build animation + Floor Pop-Out Cutaway Transition + Real Floor Lights Illumination
@@ -1927,6 +2100,12 @@ export default function ShreeTowerUnified3D({
           st.needsRender = true;
         }
       } else {
+        // Mobile skips directional shadow pass in interior modes for locked 60 FPS (baked AO + floor sunbeams carry depth cleanly)
+        const wantInteriorShadow = !isMobile;
+        if (renderer.shadowMap.enabled !== wantInteriorShadow) {
+          renderer.shadowMap.enabled = wantInteriorShadow;
+          renderer.shadowMap.needsUpdate = true;
+        }
         // UNIFIED REAL HOUSE.JSON FLOORPLAN + WALK STAGE
         ensureWingBuilt(st.selectedBlock);
         exteriorRoot.visible = false;
@@ -1936,10 +2115,16 @@ export default function ShreeTowerUnified3D({
         if (built) {
           built.waterUniforms.uTime.value = nowMs * 0.001;
           built.waterUniforms.uClock.value = sr;
-          if (st.finishPreset !== "evening") {
-            built.emissiveMaterials.forEach((m) => {
-              m.emissiveIntensity = 0.85 + sr * 1.15;
-            });
+          built.setLightingClock(sr, st.finishPreset);
+          const animateBreeze = (st.mode === "walk" || st.liveHomeMode) && !reducedMotion && (!isMobile || st.liveHomeMode);
+          built.setCurtainClosure(st.curtainClosure, animateBreeze ? nowMs * 0.001 : 0);
+          if (st.fanSpinOn && (st.mode === "walk" || st.liveHomeMode) && !reducedMotion && (!isMobile || st.liveHomeMode)) {
+            const spinStep = dt * 5.2;
+            for (const fan of built.ceilingFans) {
+              fan.rotation.y += spinStep;
+            }
+            keepAlive = true;
+            st.needsRender = true;
           }
           if (st.tapWaterOn && built.faucets.some((f) => f.isOn)) {
             keepAlive = true;
@@ -1953,13 +2138,16 @@ export default function ShreeTowerUnified3D({
           curStudioBg.copy(dayStudioBg).lerp(nightStudioBg, THREE.MathUtils.smoothstep(sr, 0.45, 0.92));
           scene.background = curStudioBg;
           controls.enabled = true;
-          controls.autoRotate = st.autoOrbit;
-          controls.autoRotateSpeed = 0.65;
+          controls.autoRotate = st.autoOrbit || st.liveHomeMode;
+          controls.autoRotateSpeed = st.liveHomeMode ? 0.42 : 0.65;
           controls.maxPolarAngle = Math.PI * 0.45;
-          walkBounceLight.intensity = 0;
+          walkBounceLight.position.set(0, 3.2, 0);
+          walkBounceLight.color.setHex(0xffc988);
+          walkBounceLight.intensity = THREE.MathUtils.smoothstep(sr, 0.45, 1.0) * 0.65;
 
           if (built) {
-            built.ceilingGroup.visible = false;
+            built.studioYardGroup.visible = true;
+            built.ceilingGroup.visible = st.liveHomeMode;
             // Plan -> 3D Fast Architectural Wall Rise Animation (zero lag handoff)
             if (st.planAnimT < 1.0) {
               st.planAnimT = Math.min(1.0, st.planAnimT + dt * (reducedMotion ? 6 : 3.2));
@@ -1969,12 +2157,17 @@ export default function ShreeTowerUnified3D({
               keepAlive = true;
               st.needsRender = true;
             } else {
-              built.wallsRiseGroup.scale.y = 0.70;
+              built.wallsRiseGroup.scale.y = st.liveHomeMode ? 0.88 : 0.70;
               built.furnitureRiseGroup.scale.y = 1.0;
             }
 
-            // Highlight Active Unit & Hovered Room cleanly
+            // Highlight Active Unit & Hovered Room cleanly (hidden in distraction-free Live Home View!)
             built.roomZones.forEach((rz) => {
+              if (st.liveHomeMode) {
+                rz.fillMat.opacity = 0;
+                rz.outlineMat.opacity = 0;
+                return;
+              }
               const rk = `${rz.room.unitId}::${rz.room.id}`;
               const isHover = st.hoveredRoomKey === rk;
               const isSelRoom = rz.room.unitId === st.selectedUnitId && rz.room.id === st.selectedRoomId;
@@ -2018,13 +2211,13 @@ export default function ShreeTowerUnified3D({
             st.needsRender = true;
           }
         } else {
-          // MODE === "walk": SMOOTH CAMERA SWOOP + REAL EXTERIOR BALCONY HORIZON (ROAD, COURTYARD, MANDIR & BORDER TREES)!
+          // MODE === "walk": SMOOTH CAMERA SWOOP + REAL EXTERIOR BALCONY HORIZON (LOWER FLOORS, COURTYARD, MANDIR, ODALBAKRA & HILLS!)
           exteriorRoot.visible = true;
           const activeShiftX = st.selectedBlock === "Block A" ? 16.5 : -16.5;
           const activeFloorY = STILT_H + 0.35 + (st.selectedFloor - 1) * FLOOR_PITCH;
           exteriorRoot.position.set(activeShiftX, -activeFloorY, 0);
           floorNodes.forEach((fn) => {
-            fn.obj.visible = fn.block !== st.selectedBlock;
+            fn.obj.visible = fn.block !== st.selectedBlock || fn.floor < st.selectedFloor;
             if (fn.obj.visible) {
               fn.obj.position.set(fn.baseX, fn.baseY, fn.baseZ);
               fn.obj.scale.set(1, 1, 1);
@@ -2047,6 +2240,7 @@ export default function ShreeTowerUnified3D({
           controls.autoRotate = false;
 
           if (built) {
+            built.studioYardGroup.visible = false;
             built.ceilingGroup.visible = true;
             // Extend cutaway walls smoothly up to full 2.70m room height!
             if (Math.abs(built.wallsRiseGroup.scale.y - 1.0) > 0.005) {
@@ -2156,8 +2350,14 @@ export default function ShreeTowerUnified3D({
             camera.updateProjectionMatrix();
           }
 
-          walkBounceLight.position.set(wi.x, 2.28, wi.z);
-          walkBounceLight.intensity = 0.85 + sr * 0.45;
+          walkBounceLight.position.set(wi.x, 2.34, wi.z);
+          const duskWarm = THREE.MathUtils.smoothstep(sr, 0.42, 0.96);
+          walkBounceLight.color.setRGB(
+            1.0,
+            THREE.MathUtils.lerp(0.95, 0.66, duskWarm),
+            THREE.MathUtils.lerp(0.86, 0.36, duskWarm)
+          );
+          walkBounceLight.intensity = 0.42 + duskWarm * 1.95;
 
           minimapTick++;
           if (minimapTick % 6 === 0) {
@@ -2170,17 +2370,21 @@ export default function ShreeTowerUnified3D({
       }
 
       if (st.needsRender || keepAlive) {
-        if (composer && st.mode === "exterior") {
-          composer.render();
-        } else {
-          renderer.render(scene, camera);
+        const curSig = `${st.mode}:${sr.toFixed(3)}:${st.selectedFloor}:${st.selectedBlock}:${st.cutawayAnim.active}:${st.buildPlaying}:${
+          st.mode === "walk" ? `${Math.round(walkInputRef.current.x * 4)},${Math.round(walkInputRef.current.z * 4)}` : ""
+        }:${st.planAnimT < 1 ? st.planAnimT.toFixed(2) : "1"}`;
+        if (curSig !== lastShadowSig) {
+          lastShadowSig = curSig;
+          renderer.shadowMap.needsUpdate = true;
         }
+        renderer.render(scene, camera);
         st.needsRender = false;
       }
 
       if (keepAlive) {
         scheduleLoop();
       }
+      inTick = false;
     };
 
     const scheduleLoop = () => {
@@ -2207,7 +2411,6 @@ export default function ShreeTowerUnified3D({
       renderer.setSize(w, h, false);
       renderer.domElement.style.width = "100%";
       renderer.domElement.style.height = "100%";
-      composer?.setSize(w, h);
       stateRef.current.needsRender = true;
       scheduleLoop();
     };
@@ -2277,10 +2480,9 @@ export default function ShreeTowerUnified3D({
         window.clearTimeout(veilTimerRef.current);
         veilTimerRef.current = null;
       }
-      if (idlePrewarmHandle !== null) {
-        const w = window as unknown as { cancelIdleCallback?: (id: number) => void };
-        if (typeof w.cancelIdleCallback === "function") w.cancelIdleCallback(idlePrewarmHandle);
-        else window.clearTimeout(idlePrewarmHandle);
+      if (sofaToastTimerRef.current !== null) {
+        window.clearTimeout(sofaToastTimerRef.current);
+        sofaToastTimerRef.current = null;
       }
       if (toastTimer) window.clearTimeout(toastTimer);
       resizeObserver?.disconnect();
@@ -2301,15 +2503,16 @@ export default function ShreeTowerUnified3D({
         delete (window as unknown as Record<string, unknown>).__shreeUnifiedDebug;
       }
       controls.dispose();
-      envRT?.dispose();
       signTex.dispose();
-      composer?.dispose();
+      envBundle.dispose();
       instancedOrbs.dispose();
       particleGeo.dispose();
       particleMat.dispose();
-      wingCache.forEach((w) => w.dispose());
-      wingCache.clear();
-      builtWingRef.current = null;
+      if (builtWingRef.current) {
+        builtWingRef.current.dispose();
+        builtWingRef.current = null;
+        builtWingBlockRef.current = null;
+      }
       skyDome.geometry.dispose();
       skyMat.dispose();
       const disposeMatTex = (mat: THREE.Material) => {
@@ -2331,6 +2534,13 @@ export default function ShreeTowerUnified3D({
       replacedOrigMats.clear();
       renderer.forceContextLoss?.();
       renderer.dispose();
+    };
+    }
+
+    return () => {
+      initCancelled = true;
+      cancelAnimationFrame(initRaf);
+      disposeInner?.();
     };
   }, []);
 
@@ -2395,6 +2605,57 @@ export default function ShreeTowerUnified3D({
     wakeRef.current();
   };
 
+  const handleSelectWallShade = (id: WallShadeId) => {
+    stateRef.current.wallShadeId = id;
+    setWallShadeId(id);
+    builtWingRef.current?.setWallShade(id);
+    stateRef.current.needsRender = true;
+    wakeRef.current();
+  };
+
+  const handleCurtainSlider = (val: number) => {
+    const clamped = Math.max(0, Math.min(1, val));
+    stateRef.current.curtainClosure = clamped;
+    setCurtainClosure(clamped);
+    builtWingRef.current?.setCurtainClosure(clamped, 0);
+    stateRef.current.needsRender = true;
+    wakeRef.current();
+  };
+
+  const handleToggleFan = () => {
+    const next = !stateRef.current.fanSpinOn;
+    stateRef.current.fanSpinOn = next;
+    setFanSpinOn(next);
+    stateRef.current.needsRender = true;
+    wakeRef.current();
+  };
+
+  const handleToggleLiveHome = () => {
+    const next = !stateRef.current.liveHomeMode;
+    stateRef.current.liveHomeMode = next;
+    setLiveHomeMode(next);
+    if (next) {
+      stateRef.current.fanSpinOn = true;
+      setFanSpinOn(true);
+      setStudioDrawerOpen(false);
+    }
+    stateRef.current.needsRender = true;
+    wakeRef.current();
+  };
+
+  const handleSelectSofaSwatch = (idx: number) => {
+    const sw = SOFA_FABRIC_SWATCHES[idx] || SOFA_FABRIC_SWATCHES[0];
+    stateRef.current.sofaSwatchIdx = idx;
+    stateRef.current.sofaColorHex = sw.hex;
+    setSofaSwatchIdx(idx);
+    builtWingRef.current?.setSofaFabricColor(sw.hex);
+    setSofaToast(sw.label);
+    if (sofaToastTimerRef.current !== null) window.clearTimeout(sofaToastTimerRef.current);
+    sofaToastTimerRef.current = window.setTimeout(() => setSofaToast(""), 2000);
+    stateRef.current.needsRender = true;
+    wakeRef.current();
+  };
+
   const handleToggleTapWater = () => {
     const next = !stateRef.current.tapWaterOn;
     stateRef.current.tapWaterOn = next;
@@ -2434,51 +2695,234 @@ export default function ShreeTowerUnified3D({
         </div>
       )}
 
-      {/* APPLE FINISH SWATCHES (ZERO-REBUILD MATERIAL TOGGLE IN FLOORPLAN & WALK) */}
-      {(mode === "floorplan" || mode === "walk") && sceneReady && (
-        <div
-          aria-label="Interior Finish Swatches"
-          className="pointer-events-auto hidden md:inline-flex items-center gap-1.5 absolute top-[242px] left-8 z-20 px-2.5 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/15 lg:backdrop-blur-xl shadow-lg"
-        >
-          <span className="text-[0.625rem] font-mono uppercase tracking-[0.14em] text-[#A1A1A6] pl-1 pr-0.5">
-            Finish
+      {/* GUIDED TOUR LIVE CAPTION BANNER */}
+      {tourActive && tourStageCaption && (
+        <div className="pointer-events-auto absolute top-3 left-1/2 -translate-x-1/2 lg:top-[146px] z-30 flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-[#D4BE98]/60 shadow-xl max-w-[92%]">
+          <Play className="w-3.5 h-3.5 text-[#D4BE98] shrink-0" />
+          <span className="text-[0.6875rem] font-mono text-[#F6F3EC] truncate">
+            {tourStageCaption}
           </span>
-          {(
-            [
-              { id: "teak", label: "Warm Teak", dot: "#B98F60" },
-              { id: "marble", label: "Carrara Ice", dot: "#F5F5F7" },
-              { id: "evening", label: "Titanium Dusk", dot: "#6B5642" },
-            ] as const
-          ).map((sw) => {
-            const active = finishPreset === sw.id;
-            return (
+          <button
+            type="button"
+            onClick={() => onStopTour?.()}
+            className="py-[0.2em] px-[0.65em] rounded-full bg-[#D4BE98] text-[#111214] text-[0.625rem] font-bold cursor-pointer shrink-0"
+          >
+            Stop
+          </button>
+        </div>
+      )}
+
+      {/* LIVE HOME IMAGINATION LENS + FINISH & SHADES CUSTOMIZER STUDIO */}
+      {(mode === "floorplan" || mode === "walk") && sceneReady && (
+        <>
+          <div
+            className={`pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2 absolute ${
+              mode === "walk"
+                ? "top-14 left-3 max-w-[calc(100%-7.25rem)]"
+                : "top-3 left-3 max-w-[calc(100%-4.75rem)]"
+            } ${
+              liveHomeMode
+                ? "md:top-[206px]"
+                : mode === "floorplan"
+                ? "md:top-[244px]"
+                : "md:top-[248px]"
+            } md:left-8 md:max-w-none z-25`}
+          >
+            <button
+              type="button"
+              onClick={handleToggleLiveHome}
+              aria-pressed={liveHomeMode}
+              title="Toggle clutter-free Live Home Imagination View"
+              className={`py-[0.38em] px-[0.8em] sm:py-[0.42em] sm:px-[0.95em] rounded-full border-[1px] text-[0.625rem] sm:text-[0.6875rem] font-mono inline-flex items-center gap-1.5 cursor-pointer shadow-xl transition-colors ${
+                liveHomeMode
+                  ? "bg-[#D4BE98] border-[#F6F3EC] text-[#111214] font-bold"
+                  : "bg-[#0B0B0D]/90 border-white/20 text-[#F6F3EC] hover:border-[#D4BE98]"
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <span>{liveHomeMode ? "Exit Live View" : "Live Home View"}</span>
+            </button>
+
+            {!liveHomeMode && (
               <button
-                key={sw.id}
                 type="button"
-                onClick={() => handleSelectFinish(sw.id)}
-                aria-pressed={active}
-                title={`${sw.label} Interior Finish`}
-                className={`inline-flex items-center gap-1.5 py-[0.3em] px-[0.65em] rounded-full text-[0.625rem] font-mono transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[#FFFFFF] text-[#1D1D1F] font-semibold shadow-sm"
-                    : "text-[#F5F5F7]/80 hover:text-white"
+                onClick={() => setStudioDrawerOpen((o) => !o)}
+                aria-expanded={studioDrawerOpen}
+                className={`py-[0.38em] px-[0.8em] sm:py-[0.42em] sm:px-[0.9em] rounded-full border-[1px] text-[0.625rem] sm:text-[0.6875rem] font-mono inline-flex items-center gap-1.5 cursor-pointer shadow-xl transition-colors ${
+                  studioDrawerOpen
+                    ? "bg-white text-[#111214] border-white font-semibold"
+                    : "bg-[#0B0B0D]/90 border-white/20 text-[#D4BE98] hover:border-white"
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className="w-3 h-3 rounded-[3px] border-[1px] border-black/25 shrink-0"
-                  style={{ backgroundColor: sw.dot }}
-                />
-                <span>{sw.label}</span>
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Textures &amp; Shades</span>
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          {studioDrawerOpen && !liveHomeMode && (
+            <div
+              aria-label="Live Home Imagination Studio"
+              className={`pointer-events-auto flex flex-col items-start gap-2 absolute ${
+                mode === "walk"
+                  ? "bottom-3 left-3 right-3 md:bottom-auto md:right-auto md:top-[290px]"
+                  : "top-14 left-3 right-[4.35rem] md:right-auto md:top-[286px]"
+              } md:left-8 z-40 p-2.5 sm:p-3 rounded-[16px] bg-[#0B0B0D]/95 border-[1px] border-white/15 shadow-2xl md:max-w-[30rem] max-h-[65%] overflow-y-auto`}
+            >
+              <div className="flex items-center justify-between gap-2 w-[100%] pb-1 border-b-[1px] border-white/10 md:hidden">
+                <span className="text-[0.625rem] font-mono uppercase tracking-[0.14em] text-[#D4BE98]">
+                  Live Home Imagination
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStudioDrawerOpen(false)}
+                  className="py-[0.2em] px-[0.65em] rounded-full bg-[#D4BE98] text-[#111214] text-[0.625rem] font-mono font-bold cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+              {/* Wood & Marble Finish */}
+              <div className="flex flex-wrap items-center gap-1.5 w-[100%]">
+                <span className="text-[0.625rem] font-mono uppercase tracking-[0.12em] text-[#A1A1A6] w-[4.2rem] shrink-0">
+                  Flooring
+                </span>
+                {(
+                  [
+                    { id: "teak", label: "Warm Teak", dot: "#B98F60" },
+                    { id: "marble", label: "Carrara Ice", dot: "#F5F5F7" },
+                    { id: "evening", label: "Titanium Dusk", dot: "#6B5642" },
+                  ] as const
+                ).map((sw) => {
+                  const active = finishPreset === sw.id;
+                  return (
+                    <button
+                      key={sw.id}
+                      type="button"
+                      onClick={() => handleSelectFinish(sw.id)}
+                      aria-pressed={active}
+                      className={`inline-flex items-center gap-1.5 py-[0.3em] px-[0.65em] rounded-full text-[0.625rem] font-mono transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#FFFFFF] text-[#1D1D1F] font-semibold shadow-sm"
+                          : "text-[#F5F5F7]/80 hover:text-white bg-white/5"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="w-3 h-3 rounded-[3px] border-[1px] border-black/25 shrink-0"
+                        style={{ backgroundColor: sw.dot }}
+                      />
+                      <span>{sw.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Wall Paint Limewash Shades */}
+              <div className="flex flex-wrap items-center gap-1.5 w-[100%]">
+                <span className="text-[0.625rem] font-mono uppercase tracking-[0.12em] text-[#A1A1A6] w-[4.2rem] shrink-0">
+                  Walls
+                </span>
+                {WALL_SHADES.map((ws) => {
+                  const active = wallShadeId === ws.id;
+                  return (
+                    <button
+                      key={ws.id}
+                      type="button"
+                      onClick={() => handleSelectWallShade(ws.id)}
+                      aria-pressed={active}
+                      className={`inline-flex items-center gap-1.5 py-[0.3em] px-[0.65em] rounded-full text-[0.625rem] font-mono transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#D4BE98] text-[#111214] font-semibold shadow-sm"
+                          : "text-[#F5F5F7]/80 hover:text-white bg-white/5"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="w-3 h-3 rounded-[3px] border-[1px] border-black/25 shrink-0"
+                        style={{ backgroundColor: ws.swatch }}
+                      />
+                      <span>{ws.label.split(" ")[1] || ws.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Sofa Upholstery */}
+              <div className="flex flex-wrap items-center gap-1.5 w-[100%]">
+                <span className="text-[0.625rem] font-mono uppercase tracking-[0.12em] text-[#A1A1A6] w-[4.2rem] shrink-0 inline-flex items-center gap-1">
+                  <Sofa className="w-3 h-3 text-[#D4BE98]" />
+                  <span>Sofa</span>
+                </span>
+                {SOFA_FABRIC_SWATCHES.map((sw, idx) => {
+                  const active = sofaSwatchIdx === idx;
+                  return (
+                    <button
+                      key={sw.id}
+                      type="button"
+                      onClick={() => handleSelectSofaSwatch(idx)}
+                      aria-pressed={active}
+                      className={`inline-flex items-center gap-1.5 py-[0.3em] px-[0.65em] rounded-full text-[0.625rem] font-mono transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#D4BE98] text-[#111214] font-semibold shadow-sm"
+                          : "text-[#F5F5F7]/80 hover:text-white bg-white/5"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="w-3 h-3 rounded-[3px] border-[1px] border-black/25 shrink-0"
+                        style={{ backgroundColor: sw.dot }}
+                      />
+                      <span>{sw.label.split(" ")[0]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Motorized Linen Curtain Shade Slider & Fan Physics */}
+              <div className="flex flex-wrap items-center justify-between gap-2 w-[100%] pt-1 border-t-[1px] border-white/10">
+                <label className="flex items-center gap-2 text-[0.625rem] font-mono text-[#E8D5B3] flex-1 min-w-[11rem]">
+                  <span className="uppercase tracking-[0.1em] text-[#A1A1A6] shrink-0">Curtains</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(curtainClosure * 100)}
+                    onChange={(e) => handleCurtainSlider(Number(e.target.value) / 100)}
+                    aria-label="Curtain shade closure percentage"
+                    className="w-[100%] accent-[#D4BE98] cursor-pointer"
+                  />
+                  <span className="tabular-nums w-[2.4rem] text-right">{Math.round(curtainClosure * 100)}%</span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={handleToggleFan}
+                  aria-pressed={fanSpinOn}
+                  className={`inline-flex items-center gap-1 py-[0.32em] px-[0.75em] rounded-full border-[1px] text-[0.625rem] font-mono cursor-pointer transition-colors ${
+                    fanSpinOn
+                      ? "bg-[#D4BE98]/20 border-[#D4BE98]/70 text-[#F6F3EC]"
+                      : "bg-white/5 border-white/15 text-white/60"
+                  }`}
+                >
+                  <Wind className="w-3 h-3 text-[#D4BE98]" />
+                  <span>{fanSpinOn ? "Fans On" : "Fans Off"}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* SOFA FABRIC LIVE TOAST */}
+      {sofaToast && mode === "walk" && (
+        <div className="pointer-events-none absolute bottom-20 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-[#D4BE98]/60 text-[0.6875rem] font-mono text-[#E8D5B3] shadow-lg whitespace-nowrap">
+          Sofa Fabric · {sofaToast}
         </div>
       )}
 
       {/* FLOORPLAN FLOATING WALK CALLOUT */}
-      {mode === "floorplan" && sceneReady && (
-        <div className="pointer-events-none hidden xl:flex items-center gap-2 absolute bottom-4 left-[48%] -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/15 backdrop-blur-xl shadow-xl whitespace-nowrap">
+      {mode === "floorplan" && sceneReady && !liveHomeMode && (
+        <div className="pointer-events-none hidden xl:flex items-center gap-2 absolute top-[194px] left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/15 shadow-xl whitespace-nowrap">
           <span className="text-[0.6875rem] font-mono text-white/85">
             Hover room to inspect · Click any room to walk inside
           </span>
@@ -2488,40 +2932,47 @@ export default function ShreeTowerUnified3D({
       {/* WALK MODE IN-ENGINE HUD OVERLAYS (TOP ROOM BADGE + CAD MINIMAP + JOYSTICK) */}
       {mode === "walk" && (
         <>
-          {/* Live Room Status Pill (top-left inside canvas on mobile, top-center on desktop) */}
-          <div className="pointer-events-none absolute top-3 left-3 lg:top-[146px] lg:left-1/2 lg:-translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/15 lg:backdrop-blur-xl shadow-xl max-w-[60%] lg:max-w-none">
-            <Compass className="w-3.5 h-3.5 text-[#D4B483] shrink-0" />
-            <span className="text-[0.6875rem] sm:text-xs font-semibold text-white truncate">{walkRoomTitle}</span>
-            <span className="text-[0.625rem] sm:text-[0.6875rem] font-mono text-[#D4B483] shrink-0">{walkRoomDims}</span>
-          </div>
+          {!liveHomeMode && (
+            <>
+              {/* Live Room + Floor Height Status Pill */}
+              <div className="pointer-events-none absolute top-3 left-3 lg:top-[168px] lg:left-1/2 lg:-translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0B0B0D]/90 border-[1px] border-white/15 shadow-xl max-w-[58%] lg:max-w-none">
+                <Compass className="w-3.5 h-3.5 text-[#D4B483] shrink-0" />
+                <span className="text-[0.6875rem] sm:text-xs font-semibold text-white truncate">
+                  {walkRoomTitle} · Floor {selectedFloor}
+                </span>
+                <span className="text-[0.625rem] sm:text-[0.6875rem] font-mono text-[#D4B483] shrink-0">{walkRoomDims}</span>
+              </div>
 
-          {/* Wall Collision Toast */}
-          {wallToast && (
-            <div className="pointer-events-none absolute top-14 lg:top-[188px] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-[#0B0B0D]/90 border-[1px] border-[#D4B483]/60 text-[0.6875rem] font-mono text-[#E8D5B3] shadow-lg whitespace-nowrap">
-              SOLID PARTITION · USE DOORWAY
-            </div>
+              {/* Wall Collision Toast */}
+              {wallToast && (
+                <div className="pointer-events-none absolute top-14 lg:top-[210px] left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-[#0B0B0D]/90 border-[1px] border-[#D4B483]/60 text-[0.6875rem] font-mono text-[#E8D5B3] shadow-lg whitespace-nowrap">
+                  SOLID PARTITION · USE DOORWAY
+                </div>
+              )}
+
+              {/* Top-Right Live CAD Minimap (clears desktop Floor L1..L6 rail at lg:right-24) */}
+              <div className="pointer-events-none absolute top-3 right-3 lg:top-[168px] lg:right-24 z-20 w-[5.75rem] sm:w-[7.25rem] lg:w-[8.25rem] rounded-[14px] border-[1px] border-white/15 bg-[#0B0B0D]/90 p-1.5 sm:p-2 shadow-2xl">
+                <svg viewBox={minimapPaths.viewBox} className="w-[100%] h-auto block">
+                  <path
+                    d={minimapPaths.d}
+                    fill="none"
+                    stroke="rgba(246,243,236,0.55)"
+                    strokeWidth="0.32"
+                  />
+                  <g
+                    transform={`translate(${playerMini.x.toFixed(2)}, ${playerMini.z.toFixed(2)}) rotate(${(-playerMini.yaw * 180 / Math.PI).toFixed(1)})`}
+                  >
+                    <path d="M0,0 L-1.8,-3.8 A4.2,4.2 0 0,1 1.8,-3.8 Z" fill="rgba(212,180,131,0.38)" />
+                    <circle r="0.65" fill="#D4B483" stroke="#111214" strokeWidth="0.22" />
+                  </g>
+                </svg>
+              </div>
+            </>
           )}
 
-          {/* Top-Right Live CAD Minimap (clears desktop Floor L1..L6 rail at lg:right-24) */}
-          <div className="pointer-events-none absolute top-3 right-3 lg:top-[152px] lg:right-24 z-20 w-[5.75rem] sm:w-[7.25rem] lg:w-[8.25rem] rounded-[14px] border-[1px] border-white/15 bg-[#0B0B0D]/90 lg:backdrop-blur-xl p-1.5 sm:p-2 shadow-2xl">
-            <svg viewBox={minimapPaths.viewBox} className="w-[100%] h-auto block">
-              <path
-                d={minimapPaths.d}
-                fill="none"
-                stroke="rgba(246,243,236,0.55)"
-                strokeWidth="0.32"
-              />
-              <g
-                transform={`translate(${playerMini.x.toFixed(2)}, ${playerMini.z.toFixed(2)}) rotate(${(-playerMini.yaw * 180 / Math.PI).toFixed(1)})`}
-              >
-                <path d="M0,0 L-1.8,-3.8 A4.2,4.2 0 0,1 1.8,-3.8 Z" fill="rgba(212,180,131,0.38)" />
-                <circle r="0.65" fill="#D4B483" stroke="#111214" strokeWidth="0.22" />
-              </g>
-            </svg>
-          </div>
-
           {/* Quick Teleport Bar + Workable Faucet Water Toggle + Return to 3D Floorplan */}
-          <div className="pointer-events-auto hidden md:flex items-center gap-1.5 absolute top-[196px] left-8 z-20">
+          {!liveHomeMode && (
+          <div className="pointer-events-auto hidden md:flex items-center gap-1.5 absolute top-[206px] left-8 z-20">
             <button
               type="button"
               onClick={() => onModeChange?.("floorplan")}
@@ -2554,9 +3005,21 @@ export default function ShreeTowerUnified3D({
               </button>
             )}
           </div>
+          )}
 
-          {/* Mobile Quick Actions (Tap Water / Lift to Plan / Walk Corridor) */}
+          {/* Mobile Quick Actions (hidden cleanly while bottom Style drawer is expanded on phone) */}
+          {!studioDrawerOpen && (
           <div className="pointer-events-auto flex md:hidden items-center gap-1.5 absolute bottom-3 right-3 z-20">
+            {activeWalkRoomKind === "living" && (
+              <button
+                type="button"
+                onClick={() => handleSelectSofaSwatch((sofaSwatchIdx + 1) % SOFA_FABRIC_SWATCHES.length)}
+                className="py-[0.45em] px-[0.75em] rounded-full bg-[#0B0B0D]/90 border-[1px] border-[#D4BE98]/50 text-[0.6875rem] font-mono text-[#E8D5B3] inline-flex items-center gap-1 cursor-pointer shadow-lg"
+              >
+                <Sofa className="w-3.5 h-3.5 text-[#D4BE98]" />
+                <span>{SOFA_FABRIC_SWATCHES[sofaSwatchIdx].label.split(" ")[0]}</span>
+              </button>
+            )}
             {(activeWalkRoomKind === "kitchen" || activeWalkRoomKind === "bath" || activeWalkFaucetRoom) && (
               <button
                 type="button"
@@ -2589,8 +3052,10 @@ export default function ShreeTowerUnified3D({
               <span>Plan</span>
             </button>
           </div>
+          )}
 
-          {/* Touch & Phone Virtual Analog Joystick (Pinned cleanly bottom-left inside Walk canvas) */}
+          {/* Touch & Phone Virtual Analog Joystick (hidden cleanly while Style drawer is open on phone) */}
+          {!studioDrawerOpen && (
           <div
             id="unified-walk-joy"
             className={`${isTouchViewport ? "flex" : "flex md:hidden"} absolute left-3 bottom-3 lg:left-8 lg:bottom-8 z-30 flex-col items-center touch-none select-none`}
@@ -2615,7 +3080,7 @@ export default function ShreeTowerUnified3D({
                 e.stopPropagation();
                 handleJoystickPointer("up", e);
               }}
-              className="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-full border-[1px] border-white/30 bg-[#111214]/85 lg:backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center relative touch-none"
+              className="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-full border-[1px] border-white/30 bg-[#111214]/85 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center relative touch-none"
             >
               <div
                 ref={joystickKnobRef}
@@ -2626,6 +3091,7 @@ export default function ShreeTowerUnified3D({
               WALK · {isTouchViewport ? "DRAG" : "WASD"}
             </span>
           </div>
+          )}
         </>
       )}
     </div>

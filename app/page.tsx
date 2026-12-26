@@ -6,11 +6,6 @@ import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import TowerHeroInteractive from "@/components/TowerHeroInteractive";
-
-const ThreeSunMotesOverlay = dynamic(
-  () => import("@/components/ui/ThreeSunMotesOverlay"),
-  { ssr: false }
-);
 import ShreeTowerScrollShowcase from "@/components/ShreeTowerScrollShowcase";
 import IntroAnimation from "@/components/ui/scroll-morph-hero";
 import ResidencesOverviewSection from "@/components/ResidencesOverviewSection";
@@ -138,7 +133,6 @@ export default function HomePage() {
 
       {/* 06. VISUAL ARCHIVE & ENGINEERING KEYPOINTS */}
       <section className="relative bg-[#0B0B0D] text-[#F5F5F7] border-t-[1px] border-white/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12 overflow-hidden">
-        <ThreeSunMotesOverlay />
         <div className="relative z-10 w-[100%] max-w-[1440px] mx-auto space-y-10 sm:space-y-16">
           <ArchitecturalReveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b-[1px] border-white/12 pb-8">
             <div className="space-y-3">

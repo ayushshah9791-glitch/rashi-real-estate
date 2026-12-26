@@ -162,12 +162,21 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const onOpenConcierge = (ev: Event) => {
+      setOpen(true);
+      const custom = ev as CustomEvent<{ prompt?: string }>;
+      if (custom?.detail?.prompt) {
+        setInput(custom.detail.prompt);
+      }
+    };
+    window.addEventListener("rashi:open-concierge", onOpenConcierge);
     const w = window as unknown as {
       SpeechRecognition?: new () => SpeechRecLike;
       webkitSpeechRecognition?: new () => SpeechRecLike;
     };
     setVoiceSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
     return () => {
+      window.removeEventListener("rashi:open-concierge", onOpenConcierge);
       abortCtrlRef.current?.abort();
       try {
         recognitionRef.current?.stop();
@@ -200,7 +209,8 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
     threadEndRef.current?.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth" });
   }, [open, messages, actionMode, bookingResult, prefersReduced]);
 
-  if (!showFab || pathname?.startsWith("/shree-tower")) {
+  const onShreeTower = Boolean(pathname?.startsWith("/shree-tower"));
+  if (!showFab || (onShreeTower && !open)) {
     return null;
   }
 
@@ -850,34 +860,36 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
         )}
       </AnimatePresence>
 
-      {/* Dual Branded Floating Launcher Bar */}
-      <div className="flex items-center gap-2.5">
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Chat on WhatsApp with Rashi Real Estate"
-          className="flex items-center justify-center w-11 h-11 rounded-full bg-[#25D366] text-[#111214] shadow-[0_6px_22px_rgba(37,211,102,0.35)] border-[1px] border-[#111214]/20 hover:scale-105 transition-transform"
-        >
-          <MessageCircle className="w-5 h-5" />
-        </a>
+      {/* Dual Branded Floating Launcher Bar (suppressed on /shree-tower unless triggered from 3D Lobby) */}
+      {!onShreeTower && (
+        <div className="flex items-center gap-2.5">
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Chat on WhatsApp with Rashi Real Estate"
+            className="flex items-center justify-center w-11 h-11 rounded-full bg-[#25D366] text-[#111214] shadow-[0_6px_22px_rgba(37,211,102,0.35)] border-[1px] border-[#111214]/20 hover:scale-105 transition-transform"
+          >
+            <MessageCircle className="w-5 h-5" />
+          </a>
 
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-label="Open Shree Tower AI Property Advisor"
-          className="py-[0.55em] px-[1.15em] rounded-full bg-[#111214] text-[#FFFFFF] border-[1px] border-[#D4BE98]/50 shadow-[0_10px_28px_rgba(0,0,0,0.45)] hover:border-[#D4BE98] inline-flex items-center gap-2 text-[0.8125rem] font-medium transition-all cursor-pointer"
-        >
-          <img
-            src={brandLogo}
-            alt={brandName}
-            className="w-4 h-4 rounded-[4px] object-contain bg-[#FFFFFF] p-0.5 shrink-0"
-          />
-          <span>Ask Shree AI</span>
-          <Sparkles className="w-3.5 h-3.5 text-[#D4BE98]" />
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-label="Open Shree Tower AI Property Advisor"
+            className="py-[0.55em] px-[1.15em] rounded-full bg-[#111214] text-[#FFFFFF] border-[1px] border-[#D4BE98]/50 shadow-[0_10px_28px_rgba(0,0,0,0.45)] hover:border-[#D4BE98] inline-flex items-center gap-2 text-[0.8125rem] font-medium transition-all cursor-pointer"
+          >
+            <img
+              src={brandLogo}
+              alt={brandName}
+              className="w-4 h-4 rounded-[4px] object-contain bg-[#FFFFFF] p-0.5 shrink-0"
+            />
+            <span>Ask Shree AI</span>
+            <Sparkles className="w-3.5 h-3.5 text-[#D4BE98]" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -5,8 +5,6 @@ import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import gsap from "gsap";
 import {
-  Sun,
-  Moon,
   ChevronDown,
   ChevronUp,
   ArrowLeft,
@@ -23,14 +21,11 @@ import {
   RefreshCw,
   Play,
   Box,
-  CheckCircle2,
-  Clock,
   Hammer,
   Move3d,
-  PanelRightClose,
-  PanelRightOpen,
   Footprints,
 } from "lucide-react";
+import { computeGuwahatiSolarState } from "@/lib/guwahatiSolar";
 import PhotorealFloorPlanViewer from "@/components/PhotorealFloorPlanViewer";
 import PhotoSphere360Modal, {
   type SphereSpecialSpace,
@@ -60,7 +55,7 @@ const ShreeTowerUnified3D = dynamic(
           alt="Shree Tower elevation preview while 3D workspace initializes"
           className="absolute inset-0 w-[100%] h-[100%] object-cover opacity-40"
         />
-        <div className="relative z-10 max-w-md w-[100%] rounded-[20px] border-[1px] border-white/15 bg-[#0B0B0D]/80 backdrop-blur-xl p-6 text-center space-y-2">
+        <div className="relative z-10 max-w-md w-[100%] rounded-[20px] border-[1px] border-white/15 bg-[#0B0B0D]/80 p-6 text-center space-y-2">
           <span className="text-[0.625rem] font-mono uppercase tracking-[0.22em] text-[#D4BE98] block">
             Preparing 3D Workspace
           </span>
@@ -136,11 +131,13 @@ export default function ShreeTowerReelStage({
     title: string;
   } | null>(null);
 
-  // Lighting & Measurements (0 = 3:30 PM Afternoon -> 0.6538 = 7:45 PM Twilight -> 1 = 10:00 PM Night)
-  const [sunRatio, setSunRatio] = useState<number>(0.6538);
+  // Lighting & Measurements (0 = 7:00 AM Crisp Morning -> 0.45 = 12:00 PM Noon -> 1 = 6:00 PM Dusk & Room Lamps ON)
+  const [sunRatio, setSunRatio] = useState<number>(0.22);
   const [unitMeasure, setUnitMeasure] = useState<"ft2" | "m2">("ft2");
-  const [floorDropdownOpen, setFloorDropdownOpen] = useState<boolean>(false);
   const [floorDisplayMode, setFloorDisplayMode] = useState<"unified" | "photoreal">("unified");
+  const [unitStripExpanded, setUnitStripExpanded] = useState<boolean>(false);
+  const railTrackRef = useRef<HTMLDivElement>(null);
+  const draggingRailRef = useRef<boolean>(false);
 
   // Orbit zoom & reset
   const [zoomLevel, setZoomLevel] = useState<number>(1);
@@ -152,7 +149,6 @@ export default function ShreeTowerReelStage({
   const [orbitColorMode, setOrbitColorMode] = useState<"model" | "status">("model");
   const [orbitBuildTick, setOrbitBuildTick] = useState<number>(0);
   const [orbitTourActive, setOrbitTourActive] = useState<boolean>(false);
-  const [floorPanelCollapsed, setFloorPanelCollapsed] = useState<boolean>(false);
   const [webglFallbackError, setWebglFallbackError] = useState<boolean>(false);
   const [webglRetryTick, setWebglRetryTick] = useState<number>(0);
 
@@ -166,6 +162,7 @@ export default function ShreeTowerReelStage({
     const flrParam = Number(params.get("floor"));
     const unitParam = params.get("unit");
     const viewParam = params.get("view");
+    const tourParam = params.get("tour");
 
     if (blkParam === "Block A" || blkParam === "Block B") {
       handleSelectBlock(blkParam);
@@ -176,7 +173,10 @@ export default function ShreeTowerReelStage({
     if (unitParam) {
       setSelectedUnitId(unitParam);
     }
-    if (viewParam === "floorplan") {
+    if (tourParam === "1" || tourParam === "true") {
+      setReelVideoActive(false);
+      setOrbitTourActive(true);
+    } else if (viewParam === "floorplan") {
       setViewMode("floorplan");
     } else if (viewParam === "walk") {
       setViewMode("firstPersonRoom");
@@ -230,7 +230,9 @@ export default function ShreeTowerReelStage({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isNativeWebGL =
-      nextView === "floorplan" || nextView === "firstPersonRoom" || nextView === "exterior";
+      nextView === "floorplan" ||
+      nextView === "firstPersonRoom" ||
+      nextView === "exterior";
 
     if (!el || reduced || isNativeWebGL) {
       action?.();
@@ -311,7 +313,6 @@ export default function ShreeTowerReelStage({
   const handleFloorNumberSelect = (flr: 1 | 2 | 3 | 4 | 5 | 6) => {
     setHoveredExteriorLevel(null);
     setSelectedFloor(flr);
-    setFloorDropdownOpen(false);
     if (viewMode === "exterior") {
       setOrbitCameraFocus("tower");
       setFloorDisplayMode("unified");
@@ -348,20 +349,19 @@ export default function ShreeTowerReelStage({
     [selectedBlock]
   );
 
-  const clockFormatted = useMemo(() => {
-    const mins = Math.round(930 + sunRatio * (1320 - 930)); // 15:30 -> 22:00
-    const h24 = Math.floor(mins / 60);
-    const m = mins % 60;
-    const h12 = h24 > 12 ? h24 - 12 : h24;
-    return `${h12}:${m.toString().padStart(2, "0")} PM`;
-  }, [sunRatio]);
+  const floorFromRailPointer = (clientY: number): 1 | 2 | 3 | 4 | 5 | 6 => {
+    const el = railTrackRef.current;
+    if (!el) return selectedFloor;
+    const rect = el.getBoundingClientRect();
+    const rel = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+    const idx = Math.min(5, Math.max(0, Math.round(rel * 5)));
+    return (6 - idx) as 1 | 2 | 3 | 4 | 5 | 6;
+  };
 
-  const timeLabel = useMemo(() => {
-    if (sunRatio < 0.25) return "Afternoon Sun, Sky Mirror";
-    if (sunRatio < 0.55) return "Golden Dusk, Warm Hills";
-    if (sunRatio < 0.8) return "Twilight Glow, Interiors ON";
-    return "Moonlit Night, Courtyard Lamps";
-  }, [sunRatio]);
+  const solarStudy = useMemo(
+    () => computeGuwahatiSolarState(sunRatio, activeUnit.facing),
+    [sunRatio, activeUnit.facing]
+  );
 
   const show3DEngine = viewMode === "floorplan" || viewMode === "firstPersonRoom";
   const showUnifiedCanvas =
@@ -456,12 +456,17 @@ export default function ShreeTowerReelStage({
                   setSelectedRoomId(roomId);
                 }}
                 onModeChange={(nextM) => {
-                  if (nextM === "walk") setViewMode("firstPersonRoom");
-                  else if (nextM === "floorplan") {
+                  if (nextM === "walk") {
+                    setFloorDisplayMode("unified");
+                    setViewMode("firstPersonRoom");
+                  } else if (nextM === "floorplan") {
                     setFloorDisplayMode("unified");
                     setViewMode("floorplan");
-                  } else setViewMode("exterior");
+                  } else {
+                    setViewMode("exterior");
+                  }
                 }}
+                onSunRatioChange={setSunRatio}
               />
               )}
             </WebGL3DErrorBoundary>
@@ -469,7 +474,7 @@ export default function ShreeTowerReelStage({
             {/* Exterior Compact Bar (Model / Build / Tour / Arrival Gate) */}
             {unifiedMode === "exterior" && (
               <div className="pointer-events-auto absolute bottom-2.5 left-2.5 right-2.5 lg:right-auto lg:bottom-4 lg:left-8 z-30 flex flex-wrap items-center gap-1.5 max-w-2xl">
-                <div className="flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl lg:backdrop-blur-xl">
+                <div className="flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl">
                   <button
                     type="button"
                     onClick={() => setOrbitColorMode("model")}
@@ -497,7 +502,7 @@ export default function ShreeTowerReelStage({
                 <button
                   type="button"
                   onClick={() => setOrbitBuildTick((t) => t + 1)}
-                  className="py-[0.42em] px-[0.85em] rounded-full bg-[#111214]/95 lg:backdrop-blur-xl border-[1px] border-white/25 hover:border-[#D4BE98] text-[0.625rem] font-mono text-white flex items-center gap-1 cursor-pointer shadow-lg transition-colors"
+                  className="py-[0.42em] px-[0.85em] rounded-full bg-[#111214]/95 border-[1px] border-white/25 hover:border-[#D4BE98] text-[0.625rem] font-mono text-white flex items-center gap-1 cursor-pointer shadow-lg transition-colors"
                 >
                   <Hammer className="w-3 h-3 text-[#D4BE98]" />
                   <span>Build</span>
@@ -507,7 +512,7 @@ export default function ShreeTowerReelStage({
                   type="button"
                   onClick={() => setOrbitTourActive((t) => !t)}
                   aria-pressed={orbitTourActive}
-                  className={`py-[0.42em] px-[0.85em] rounded-full border-[1px] text-[0.625rem] font-mono flex items-center gap-1 cursor-pointer shadow-lg lg:backdrop-blur-xl transition-colors ${
+                  className={`py-[0.42em] px-[0.85em] rounded-full border-[1px] text-[0.625rem] font-mono flex items-center gap-1 cursor-pointer shadow-lg transition-colors ${
                     orbitTourActive
                       ? "bg-[#D9C7A3] border-[#D9C7A3] text-[#111214] font-bold"
                       : "bg-[#111214]/95 border-white/25 text-white hover:border-[#D4BE98]"
@@ -521,7 +526,7 @@ export default function ShreeTowerReelStage({
                   type="button"
                   onClick={() => setOrbitCameraFocus((f) => (f === "arrival" ? "tower" : "arrival"))}
                   aria-pressed={orbitCameraFocus === "arrival"}
-                  className={`py-[0.42em] px-[0.85em] rounded-full border-[1px] text-[0.625rem] font-mono flex items-center gap-1 cursor-pointer shadow-lg lg:backdrop-blur-xl transition-colors ${
+                  className={`py-[0.42em] px-[0.85em] rounded-full border-[1px] text-[0.625rem] font-mono flex items-center gap-1 cursor-pointer shadow-lg transition-colors ${
                     orbitCameraFocus === "arrival"
                       ? "bg-[#D9C7A3] border-[#D9C7A3] text-[#111214] font-bold"
                       : "bg-[#111214]/95 border-white/25 text-white hover:border-[#D4BE98]"
@@ -559,7 +564,7 @@ export default function ShreeTowerReelStage({
         {show3DEngine && (
           <div className={`${showUnifiedCanvas ? "pointer-events-none lg:absolute lg:inset-0" : "relative w-[100%] h-[100%] flex flex-col lg:block"}`}>
             {viewMode === "floorplan" && (
-              <div className="pointer-events-auto hidden lg:inline-flex lg:absolute lg:top-[196px] lg:left-8 z-30 items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl lg:backdrop-blur-xl">
+              <div className="pointer-events-auto hidden lg:inline-flex lg:absolute lg:top-[196px] lg:left-8 z-30 items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl">
                 <button
                   type="button"
                   onClick={() => setFloorDisplayMode("unified")}
@@ -610,7 +615,7 @@ export default function ShreeTowerReelStage({
 
             {/* Stage 2 Live Hover Room Tooltip (Exact Room Name + Dimensions) */}
             {hoveredRoomInfo && viewMode === "floorplan" && (
-              <div className="pointer-events-none hidden md:flex fixed top-[186px] left-1/2 -translate-x-1/2 z-40 items-center gap-3 px-4 py-2 rounded-full bg-[#111214]/95 border-[1px] border-[#D4BE98]/60 backdrop-blur-xl shadow-2xl">
+              <div className="pointer-events-none hidden md:flex fixed top-[186px] left-1/2 -translate-x-1/2 z-40 items-center gap-3 px-4 py-2 rounded-full bg-[#111214]/95 border-[1px] border-[#D4BE98]/60 shadow-2xl">
                 <Move3d className="w-3.5 h-3.5 text-[#D4B483] shrink-0" />
                 <span className="text-xs font-mono text-[#D4B483]">
                   {hoveredRoomInfo.unit.id}
@@ -675,7 +680,7 @@ export default function ShreeTowerReelStage({
               decoding="async"
               className="w-[100%] h-[100%] object-contain bg-[#090807]"
             />
-            <div className="absolute bottom-4 sm:bottom-6 left-4 right-4 sm:left-6 sm:right-6 flex flex-wrap items-center justify-between gap-3 bg-[#0E231D]/95 backdrop-blur-xl p-4 rounded-xl border-[1px] border-white/15">
+            <div className="absolute bottom-4 sm:bottom-6 left-4 right-4 sm:left-6 sm:right-6 flex flex-wrap items-center justify-between gap-3 bg-[#0E231D]/95 p-4 rounded-xl border-[1px] border-white/15">
               <div>
                 <span className="text-[10px] font-mono uppercase text-[#D4B483] block">
                   Real Project Photo · Between Block A & Block B
@@ -737,7 +742,7 @@ export default function ShreeTowerReelStage({
               decoding="async"
               className="w-[100%] h-[100%] object-contain bg-[#090807]"
             />
-            <div className="absolute bottom-4 sm:bottom-6 left-4 right-4 sm:left-6 sm:right-6 flex flex-wrap items-center justify-between gap-3 bg-[#111214]/95 backdrop-blur-xl p-4 rounded-xl border-[1px] border-white/15">
+            <div className="absolute bottom-4 sm:bottom-6 left-4 right-4 sm:left-6 sm:right-6 flex flex-wrap items-center justify-between gap-3 bg-[#111214]/95 p-4 rounded-xl border-[1px] border-white/15">
               <div>
                 <span className="text-[10px] font-mono uppercase text-[#D4B483] block">
                   Real Project Photo · Above Floor 6
@@ -765,6 +770,158 @@ export default function ShreeTowerReelStage({
           </div>
         </div>
       )}
+
+        {/* UNIFIED COMPACT MOBILE + PC 6..1 FLOOR PILL (DOCKED INSIDE 3D STAGE, INCLUDING LIVE WALK BALCONY HEIGHT!) */}
+        {(viewMode === "exterior" || viewMode === "floorplan" || viewMode === "firstPersonRoom") && (
+          <div
+            className={`pointer-events-auto ${
+              viewMode === "firstPersonRoom" ? "hidden sm:flex" : "flex"
+            } absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-30 flex-col items-center gap-1 py-1.5 px-1.5 rounded-full bg-[#111214]/90 border-[1px] border-white/20 shadow-[0_14px_38px_rgba(0,0,0,0.65)] select-none`}
+            aria-label="Choose Shree Tower floor 1 to 6"
+          >
+            <span className="text-[0.625rem] font-mono text-[#ECD987] font-bold">
+              F{hoveredExteriorLevel ?? selectedFloor}
+            </span>
+
+            <div
+              ref={railTrackRef}
+              role="slider"
+              aria-label={`Select ${selectedBlock} floor 1 to 6`}
+              aria-valuemin={1}
+              aria-valuemax={6}
+              aria-valuenow={typeof hoveredExteriorLevel === "number" ? hoveredExteriorLevel : selectedFloor}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowUp" && selectedFloor < 6) {
+                  setSelectedFloor((selectedFloor + 1) as 1 | 2 | 3 | 4 | 5 | 6);
+                } else if (e.key === "ArrowDown" && selectedFloor > 1) {
+                  setSelectedFloor((selectedFloor - 1) as 1 | 2 | 3 | 4 | 5 | 6);
+                }
+              }}
+              onPointerDown={(e) => {
+                draggingRailRef.current = true;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                const flr = floorFromRailPointer(e.clientY);
+                setHoveredExteriorLevel(null);
+                setSelectedFloor(flr);
+              }}
+              onPointerMove={(e) => {
+                if (!draggingRailRef.current) return;
+                const flr = floorFromRailPointer(e.clientY);
+                if (flr !== selectedFloor) {
+                  setHoveredExteriorLevel(null);
+                  setSelectedFloor(flr);
+                }
+              }}
+              onPointerUp={() => {
+                draggingRailRef.current = false;
+              }}
+              onPointerCancel={() => {
+                draggingRailRef.current = false;
+              }}
+              className="relative flex flex-col items-center justify-between gap-1 py-0.5 touch-none cursor-ns-resize"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2.5 bottom-2.5 left-1/2 -translate-x-1/2 w-[2px] rounded-full bg-white/15"
+              />
+              {RESIDENTIAL_LEVELS.map((flr) => {
+                const isFlrActive =
+                  (typeof hoveredExteriorLevel === "number" ? hoveredExteriorLevel : selectedFloor) === flr;
+                return (
+                  <button
+                    key={flr}
+                    type="button"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      handleFloorNumberSelect(flr);
+                    }}
+                    onMouseEnter={() => viewMode === "exterior" && setHoveredExteriorLevel(flr)}
+                    onMouseLeave={() => viewMode === "exterior" && setHoveredExteriorLevel(null)}
+                    className={`relative z-10 w-6 h-6 sm:w-8 sm:h-8 rounded-full text-[0.625rem] font-mono font-bold transition-all cursor-pointer flex items-center justify-center ${
+                      isFlrActive
+                        ? "bg-[#ECD987] text-[#111214] shadow-[0_0_12px_rgba(236,217,135,0.65)] scale-105"
+                        : "bg-[#1A1C22] text-white/75 border-[1px] border-white/15 hover:border-[#ECD987]/70 hover:text-white"
+                    }`}
+                  >
+                    {flr}
+                  </button>
+                );
+              })}
+            </div>
+
+            {viewMode === "exterior" ? (
+              <button
+                type="button"
+                id="enter"
+                onClick={() => handleSelectExteriorTarget(selectedBlock, activeExteriorBand)}
+                title={`Open ${selectedBlock} Floor ${selectedFloor} 3D Cutaway`}
+                className="py-[0.26em] px-[0.5em] rounded-full bg-[#ECD987] hover:bg-white text-[#111214] text-[0.625rem] font-bold cursor-pointer whitespace-nowrap transition-colors"
+              >
+                Open
+              </button>
+            ) : viewMode === "floorplan" ? (
+              <button
+                type="button"
+                onClick={() => setViewMode("firstPersonRoom")}
+                title="Step inside 3D Walkthrough"
+                className="py-[0.26em] px-[0.5em] rounded-full bg-[#ECD987] hover:bg-white text-[#111214] text-[0.625rem] font-bold cursor-pointer whitespace-nowrap transition-colors"
+              >
+                Walk
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSelectedRoomId("balcony")}
+                title="Look out from this floor's balcony"
+                className="py-[0.26em] px-[0.5em] rounded-full bg-[#ECD987] hover:bg-white text-[#111214] text-[0.625rem] font-bold cursor-pointer whitespace-nowrap transition-colors"
+              >
+                View
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* RIGHT-EDGE ZOOM RAIL IN FLOORPLAN ONLY */}
+        {show3DEngine && viewMode === "floorplan" && floorDisplayMode === "unified" && (
+          <div className="pointer-events-auto hidden sm:flex absolute right-3 sm:right-6 bottom-24 z-30 flex-col items-center gap-1 bg-[#111214]/95 p-1.5 rounded-full border-[1px] border-white/20">
+            <button
+              onClick={() => setZoomLevel((z) => Math.max(0.65, z - 0.14))}
+              className="p-2 text-white/75 hover:text-white rounded-full cursor-pointer"
+              aria-label="Zoom In"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => setZoomLevel((z) => Math.min(1.5, z + 0.14))}
+              className="p-2 text-white/75 hover:text-white rounded-full cursor-pointer"
+              aria-label="Zoom Out"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => {
+                setZoomLevel(1);
+                setResetTick((t) => t + 1);
+              }}
+              className="p-2 text-white/75 hover:text-[#ecd987] rounded-full cursor-pointer"
+              aria-label="Reset 3D View"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => setAutoOrbit((v) => !v)}
+              className={`p-2 rounded-full cursor-pointer transition-colors ${
+                autoOrbit ? "bg-[#D4B483] text-[#1F190E]" : "text-white/75 hover:text-[#ecd987]"
+              }`}
+              title="Toggle 3D Turntable Auto-Orbit"
+              aria-label="Toggle 3D Turntable Orbit"
+              aria-pressed={autoOrbit}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${autoOrbit ? "animate-spin" : ""}`} />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ============================================================ */}
@@ -784,13 +941,13 @@ export default function ShreeTowerReelStage({
           ) : viewMode !== "exterior" ? (
             <button
               onClick={() => transitionToView("exterior")}
-              className="py-[0.5em] px-[1.15em] rounded-full bg-[#111214]/95 border-[1px] border-white/25 hover:border-[#D4BE98] text-xs font-jost tracking-wide text-[#FFFFFF] flex items-center gap-2 cursor-pointer shadow-lg lg:backdrop-blur-xl transition-colors"
+              className="py-[0.5em] px-[1.15em] rounded-full bg-[#111214]/95 border-[1px] border-white/25 hover:border-[#D4BE98] text-xs font-jost tracking-wide text-[#FFFFFF] flex items-center gap-2 cursor-pointer shadow-lg transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#D4BE98]" />
               <span>Back to tower</span>
             </button>
           ) : (
-            <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 whitespace-nowrap lg:backdrop-blur-xl shadow-xl">
+            <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 whitespace-nowrap shadow-xl">
               <button
                 type="button"
                 onClick={() => {
@@ -824,7 +981,7 @@ export default function ShreeTowerReelStage({
           )}
 
           {/* Wing Divider (Block A 56 Units vs Block B 36 Units) */}
-          <div className="flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 lg:backdrop-blur-xl shadow-xl">
+          <div className="flex items-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-xl">
             {(["Block A", "Block B"] as BlockId[]).map((blk) => (
               <button
                 key={blk}
@@ -844,7 +1001,7 @@ export default function ShreeTowerReelStage({
         </div>
 
         {/* Top-Center: 3-Stage Switcher (Guaranteed Single-Row on Desktop) */}
-        <div className="pointer-events-auto flex flex-wrap xl:flex-nowrap items-center justify-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-2xl whitespace-nowrap lg:backdrop-blur-xl">
+        <div className="pointer-events-auto flex flex-wrap xl:flex-nowrap items-center justify-center gap-1 p-1 rounded-full bg-[#111214]/95 border-[1px] border-white/25 shadow-2xl whitespace-nowrap">
           <button
             onClick={() => {
               transitionToView("exterior");
@@ -937,7 +1094,7 @@ export default function ShreeTowerReelStage({
         <div className="pointer-events-auto flex items-center gap-2 self-end lg:self-auto shrink-0 whitespace-nowrap">
           <button
             onClick={() => setUnitMeasure((m) => (m === "ft2" ? "m2" : "ft2"))}
-            className="py-[0.45em] px-[0.95em] rounded-full border-[1px] border-white/25 bg-[#111214]/95 lg:backdrop-blur-xl text-[0.6875rem] font-mono text-white hover:border-white cursor-pointer whitespace-nowrap shrink-0"
+            className="py-[0.45em] px-[0.95em] rounded-full border-[1px] border-white/25 bg-[#111214]/95 text-[0.6875rem] font-mono text-white hover:border-white cursor-pointer whitespace-nowrap shrink-0"
           >
             <span className={unitMeasure === "ft2" ? "font-bold text-[#ecd987]" : "opacity-50"}>FT²</span>
             <span className="mx-1 opacity-30">/</span>
@@ -959,351 +1116,111 @@ export default function ShreeTowerReelStage({
         </div>
       </div>
 
-      {/* ============================================================ */}
-      {/* COLLAPSIBLE RIGHT-DOCKED FLOOR PANEL (COMMANDS FULL 3D VIEW) */}
-      {/* ============================================================ */}
-      {viewMode === "exterior" && floorPanelCollapsed && (
-        <button
-          type="button"
-          onClick={() => setFloorPanelCollapsed(false)}
-          className="hidden lg:inline-flex fixed right-8 top-1/2 -translate-y-1/2 z-30 items-center gap-2 py-[0.55em] px-[1.05em] rounded-full bg-[#11100E]/90 border-[1px] border-[#D4B483]/55 text-[#FFFFFF] text-xs font-mono shadow-xl hover:border-[#D4B483] cursor-pointer"
-        >
-          <PanelRightOpen className="w-4 h-4 text-[#D4B483]" />
-          <span>Floor {selectedFloor}</span>
-        </button>
-      )}
-      {viewMode === "exterior" && !floorPanelCollapsed && (
+      {/* SLIM EXPANDABLE FLOOR & UNIT SPEC CARD (EXTERIOR ONLY — KEEPS 90%+ VIEWPORT PURE 3D) */}
+      {viewMode === "exterior" && (
         <aside
           id="panel"
-          className="order-3 lg:order-none relative lg:absolute mx-3 mt-1.5 lg:m-0 lg:top-[164px] lg:right-8 z-30 w-auto lg:w-[332px] lg:max-h-[calc(100dvh-182px)] lg:overflow-y-auto rounded-xl bg-[#11100E]/95 border-[1px] border-white/20 p-4 sm:p-5 lg:p-4 shadow-[0_24px_60px_rgba(0,0,0,0.65)] space-y-2.5 lg:space-y-2.5"
+          className="order-3 lg:order-none relative lg:absolute mx-3 mt-1.5 lg:m-0 lg:bottom-20 lg:left-8 z-30 w-[94%] sm:w-auto lg:max-w-[360px] rounded-[16px] bg-[#11100E]/90 border-[1px] border-white/20 p-3 shadow-[0_18px_48px_rgba(0,0,0,0.65)] space-y-2"
         >
-          <button
-            type="button"
-            onClick={() => setFloorPanelCollapsed(true)}
-            aria-label="Collapse floor selector panel"
-            title="Expand full 3D tower view"
-            className="hidden lg:inline-flex absolute top-3.5 right-3.5 p-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-white/75 hover:text-white cursor-pointer"
-          >
-            <PanelRightClose className="w-3.5 h-3.5" />
-          </button>
-          <div className="flex items-baseline justify-between gap-3 lg:block lg:space-y-1.5">
-            <h1 className="font-serif font-light text-2xl sm:text-3xl lg:text-[2.7rem] leading-[1.0] text-[#FFFFFF] tracking-tight">
-              Choose<br className="hidden lg:inline" /> your floor
-            </h1>
-            <span
-              className={`lg:hidden text-[0.6875rem] font-mono uppercase ${
-                selectedBlock === "Block A" ? "text-[#D4B483]" : "text-[#94B8D8]"
-              }`}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setUnitStripExpanded((v) => !v)}
+              className="flex items-center gap-2 text-left cursor-pointer min-w-0"
             >
-              {selectedBlock} · Level {activeExteriorBand.shortNum}
-            </span>
-            <p className="hidden lg:block text-xs text-[rgba(245,241,234,0.78)] leading-relaxed">
-              Point at any of the 6 floors on Shree Tower. Click to inspect {selectedBlock}&rsquo;s custom 3D floorplan.
-            </p>
-          </div>
-
-          <div className="space-y-1 pt-2 border-t-[1px] border-white/15">
-            <div className="hidden lg:flex items-baseline gap-2.5">
-              <span className="text-xs font-jost uppercase tracking-widest text-white/70">
-                Level
-              </span>
               <span
-                id="lvNum"
-                className={`font-serif font-normal text-5xl sm:text-6xl leading-[0.9] ${
+                className={`text-[0.6875rem] font-mono font-bold whitespace-nowrap ${
                   selectedBlock === "Block A" ? "text-[#D4B483]" : "text-[#94B8D8]"
                 }`}
               >
-                {activeExteriorBand.shortNum}
+                {selectedBlock} · F{activeExteriorBand.shortNum}
               </span>
-              <span
-                className={`ml-auto text-[11px] font-mono uppercase ${
-                  selectedBlock === "Block A" ? "text-[#D4B483]" : "text-[#94B8D8]"
-                }`}
-              >
-                {selectedBlock}
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm font-medium text-white lg:pt-1">{activeExteriorBand.typeLabel}</p>
-            <p className="hidden sm:block text-xs text-[rgba(246,243,236,0.76)] leading-relaxed line-clamp-2">
-              {activeExteriorBand.description}
-            </p>
-          </div>
-
-          {/* 1..6 Authentic Floor Slider */}
-          <div className="space-y-1.5">
-            <input
-              id="slider"
-              type="range"
-              min={1}
-              max={6}
-              step={1}
-              value={typeof hoveredExteriorLevel === "number" ? hoveredExteriorLevel : selectedFloor}
-              onChange={(e) => {
-                const lv = Math.max(1, Math.min(6, parseInt(e.target.value, 10))) as
-                  | 1
-                  | 2
-                  | 3
-                  | 4
-                  | 5
-                  | 6;
-                setHoveredExteriorLevel(null);
-                setSelectedFloor(lv);
-              }}
-              aria-label="Choose Shree Tower floor 1 to 6"
-              className="w-[100%] tower-floor-slider"
-            />
-            <div className="flex justify-between items-center text-[11px] font-mono text-white/65">
-              <span>Floor 1 (Podium)</span>
-              <div className="inline-flex items-center gap-1">
-                {[
-                  { label: "Day", val: 0 },
-                  { label: "Dusk", val: 0.6538 },
-                  { label: "Night", val: 1 },
-                ].map((p) => {
-                  const activeL =
-                    (p.val === 0 && sunRatio < 0.25) ||
-                    (p.val === 1 && sunRatio >= 0.85) ||
-                    (p.val === 0.6538 && sunRatio >= 0.25 && sunRatio < 0.85);
-                  return (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => setSunRatio(p.val)}
-                      className={`py-[0.2em] px-[0.55em] rounded-full text-[10px] border-[1px] transition-colors cursor-pointer ${
-                        activeL
-                          ? "bg-[#D4B483] text-[#1F190E] border-[#D4B483] font-bold"
-                          : "border-white/20 text-white/75 hover:text-white"
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <span>Floor 6 (Top)</span>
-            </div>
-          </div>
-
-          {/* Structured 6-Floor Quick Grid + Unit Preview Chips (mobile clearance for WhatsApp FAB) */}
-          <div className="grid grid-cols-6 gap-1 pt-0.5 pr-14 lg:pr-0">
-            {([1, 2, 3, 4, 5, 6] as const).map((flr) => {
-              const isFlrActive = selectedFloor === flr;
-              return (
-                <button
-                  type="button"
-                  key={flr}
-                  onClick={() => {
-                    setHoveredExteriorLevel(null);
-                    setSelectedFloor(flr);
-                  }}
-                  className={`py-[0.38em] px-[0.25em] rounded-md text-[11px] font-mono font-semibold border-[1px] transition-colors cursor-pointer ${
-                    isFlrActive
-                      ? "bg-[#D4B483] text-[#1F190E] border-[#D4B483]"
-                      : "bg-white/[0.04] text-white/75 border-white/15 hover:border-[#D4B483]/60 hover:text-white"
-                  }`}
-                >
-                  0{flr}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Floor Configuration Unit Strip (Verified Real BHK Mix) */}
-          <div className="space-y-1.5 pt-1 border-t-[1px] border-white/12">
-            <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-white/75">
-              <span>
-                {selectedBlock} Floor 0{selectedFloor}
-              </span>
-              <span className="text-[#D4B483] font-semibold">
+              <span className="text-[0.6875rem] text-white/80 truncate">
                 {floorConfigSummary.bhk2Count}× 2 BHK · {floorConfigSummary.bhk3Count}× 3 BHK
               </span>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {blockUnits.map((u) => {
-                const activeU = activeUnit.id === u.id;
-                const is3Bhk = u.bhk === "3 BHK";
-                return (
-                  <button
-                    type="button"
-                    key={u.id}
-                    onClick={() => {
-                      setSelectedUnitId(u.id);
-                      setSelectedRoomId(u.rooms[0]?.id || "living");
-                    }}
-                    className={`py-[0.28em] px-[0.55em] rounded text-[10px] font-mono border-[1px] transition-colors cursor-pointer ${
-                      activeU
-                        ? "bg-white text-[#0E231D] border-white font-bold"
-                        : is3Bhk
-                        ? "bg-[#8D7147]/35 text-[#F6E6C6] border-[#D4BE98]/50 hover:border-white/50"
-                        : "bg-[#2F6B4F]/35 text-[#CDE7D8] border-[#2F6B4F]/60 hover:border-white/50"
-                    }`}
-                    title={`${u.id} (${u.bhk}, ${u.sbuaSqFt} Sq. Ft. SBUA) — Enquire with Sales Desk for live availability`}
-                  >
-                    {u.shortCode}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-[11px] font-mono text-white/80 flex items-center justify-start gap-2.5">
-              <span>
-                {activeUnit.id} ({activeUnit.bhk})
-              </span>
-              <span className="text-[#D4B483] font-semibold">{formatArea(activeUnit.sbuaSqFt)}</span>
-            </p>
-          </div>
+              {unitStripExpanded ? (
+                <ChevronDown className="w-3.5 h-3.5 text-white/70 shrink-0" />
+              ) : (
+                <ChevronUp className="w-3.5 h-3.5 text-white/70 shrink-0" />
+              )}
+            </button>
 
-          <div className="pr-14 lg:pr-0">
             <button
-              id="enter"
+              type="button"
               onClick={() => handleSelectExteriorTarget(selectedBlock, activeExteriorBand)}
-              className={`w-[100%] py-[0.62em] px-[1.25em] rounded-full font-medium text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer shadow-lg transition-colors ${
+              className={`py-[0.34em] px-[0.85em] rounded-full text-[0.6875rem] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                 selectedBlock === "Block A"
                   ? "bg-[#D4B483] hover:bg-[#E8D2A6] text-[#1F190E]"
                   : "bg-[#94B8D8] hover:bg-[#B2CDE6] text-[#0F1822]"
               }`}
             >
-              <span>Enter Floor {activeExteriorBand.shortNum} ({selectedBlock})</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Inspect F{activeExteriorBand.shortNum}</span>
+              <ArrowRight className="w-3 h-3" />
             </button>
           </div>
+
+          {unitStripExpanded && (
+            <div className="pt-2 border-t-[1px] border-white/15 space-y-1.5">
+              <p className="text-[0.6875rem] font-medium text-white">{activeExteriorBand.typeLabel}</p>
+              <div className="flex flex-wrap gap-1">
+                {blockUnits.map((u) => {
+                  const activeU = activeUnit.id === u.id;
+                  const is3Bhk = u.bhk === "3 BHK";
+                  return (
+                    <button
+                      type="button"
+                      key={u.id}
+                      onClick={() => {
+                        setSelectedUnitId(u.id);
+                        setSelectedRoomId(u.rooms[0]?.id || "living");
+                      }}
+                      className={`py-[0.26em] px-[0.55em] rounded-[6px] text-[0.625rem] font-mono border-[1px] transition-colors cursor-pointer ${
+                        activeU
+                          ? "bg-white text-[#0E231D] border-white font-bold"
+                          : is3Bhk
+                          ? "bg-[#8D7147]/35 text-[#F6E6C6] border-[#D4BE98]/50 hover:border-white/50"
+                          : "bg-[#2F6B4F]/35 text-[#CDE7D8] border-[#2F6B4F]/60 hover:border-white/50"
+                      }`}
+                    >
+                      {u.shortCode} ({u.bhk})
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[0.6875rem] font-mono text-white/80 flex items-center justify-between">
+                <span>
+                  {activeUnit.id} · {activeUnit.bhk}
+                </span>
+                <span className="text-[#D4B483] font-semibold">{formatArea(activeUnit.sbuaSqFt)}</span>
+              </p>
+            </div>
+          )}
         </aside>
       )}
 
       {/* ============================================================ */}
-      {/* RIGHT-EDGE FLOOR PICKER RAIL (DESKTOP ONLY)                  */}
-      {/* ============================================================ */}
-      {show3DEngine && (
-        <div className="hidden lg:flex absolute right-8 top-40 z-30 flex-col items-end gap-2.5">
-          <div className="relative">
-            <button
-              onClick={() => setFloorDropdownOpen((o) => !o)}
-              className="py-[0.48em] px-[1.1em] rounded-full bg-[#111214]/95 border-[1px] border-white/25 text-xs font-medium text-white flex items-center gap-2 shadow-xl hover:border-[#D4BE98] backdrop-blur-xl cursor-pointer"
-            >
-              <span className="text-white/75">Floor:</span>
-              <span className="font-mono font-bold text-[#ecd987]">0{selectedFloor}</span>
-              {floorDropdownOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
-
-            {floorDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#111214]/95 border-[1px] border-white/20 backdrop-blur-xl shadow-2xl p-3 space-y-2 z-40">
-                <div className="space-y-1">
-                  {RESIDENTIAL_LEVELS.map((flr) => {
-                    const band = EXTERIOR_FLOOR_BANDS.find((b) => b.levelId === flr);
-                    const isSel = selectedFloor === flr;
-                    return (
-                      <button
-                        key={flr}
-                        onClick={() => handleFloorNumberSelect(flr)}
-                        className={`w-[100%] px-3 py-2 rounded-xl flex items-center justify-between text-left cursor-pointer ${
-                          isSel
-                            ? "bg-[#ecd987] text-[#2a2414] font-semibold"
-                            : "hover:bg-white/[0.08] text-white"
-                        }`}
-                      >
-                        <div>
-                          <span className="text-xs font-bold block">{band?.title || `Floor ${flr}`}</span>
-                          <span className={`text-[10px] font-mono block ${isSel ? "text-[#2a2414]/75" : "text-white/55"}`}>
-                            {band?.typeLabel}
-                          </span>
-                        </div>
-                        {flr >= 5 ? (
-                          <Clock className={`w-3.5 h-3.5 shrink-0 ${isSel ? "text-[#2a2414]" : "text-[#D4BE98]"}`} />
-                        ) : (
-                          <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${isSel ? "text-[#2a2414]" : "text-[#D4BE98]"}`} />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="hidden md:flex flex-col items-center gap-1 bg-[#111214]/95 backdrop-blur-xl p-1.5 rounded-full border-[1px] border-white/20">
-            {RESIDENTIAL_LEVELS.map((flr) => {
-              const active = selectedFloor === flr;
-              return (
-                <button
-                  key={flr}
-                  onClick={() => handleFloorNumberSelect(flr)}
-                  className={`w-8 h-8 rounded-full text-[11px] font-mono font-bold transition-all cursor-pointer ${
-                    active ? "bg-[#ecd987] text-[#111214] shadow scale-105" : "text-white/75 hover:text-white"
-                  }`}
-                >
-                  L{flr}
-                </button>
-              );
-            })}
-          </div>
-
-          {viewMode === "floorplan" && floorDisplayMode === "unified" && (
-            <div className="hidden md:flex flex-col items-center gap-1 bg-[#111214]/95 backdrop-blur-xl p-1.5 rounded-full border-[1px] border-white/20">
-              <button
-                onClick={() => setZoomLevel((z) => Math.max(0.65, z - 0.14))}
-                className="p-2 text-white/75 hover:text-white rounded-full cursor-pointer"
-                aria-label="Zoom In"
-              >
-                <ZoomIn className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => setZoomLevel((z) => Math.min(1.5, z + 0.14))}
-                className="p-2 text-white/75 hover:text-white rounded-full cursor-pointer"
-                aria-label="Zoom Out"
-              >
-                <ZoomOut className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => {
-                  setZoomLevel(1);
-                  setResetTick((t) => t + 1);
-                }}
-                className="p-2 text-white/75 hover:text-[#ecd987] rounded-full cursor-pointer"
-                aria-label="Reset Orbit"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => setAutoOrbit((v) => !v)}
-                className={`p-2 rounded-full cursor-pointer transition-colors ${
-                  autoOrbit
-                    ? "bg-[#D4B483] text-[#1F190E]"
-                    : "text-white/75 hover:text-[#ecd987]"
-                }`}
-                title="Toggle 3D Turntable Auto-Orbit"
-                aria-label="Toggle 3D Turntable Orbit"
-                aria-pressed={autoOrbit}
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${autoOrbit ? "animate-spin" : ""}`} />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ============================================================ */}
-      {/* BOTTOM STAGE: RESIDENCE + ALL-ROOMS HUD & DAY/NIGHT SLIDER   */}
+      {/* BOTTOM STAGE: RESIDENCE + ALL-ROOMS HUD & 7AM-6PM SCRUBBER   */}
       {/* ============================================================ */}
       <div className="order-4 lg:order-none relative lg:absolute mt-3 lg:mt-0 lg:bottom-4 left-0 right-0 z-30 px-3 sm:px-8 w-[100%] max-w-[1440px] mx-auto flex flex-col lg:flex-row items-center lg:items-end justify-between gap-3 lg:gap-4 pointer-events-none">
         {show3DEngine ? (
           <aside className="pointer-events-auto w-[100%] lg:max-w-[400px] rounded-2xl bg-[#11100E]/95 border-[1px] border-white/20 shadow-2xl p-3.5 sm:p-4 space-y-2.5">
-            {/* Compact Mobile Floor Selector Strip */}
-            <div className="flex lg:hidden items-center justify-between gap-1.5 pb-2 border-b-[1px] border-white/10">
-              <span className="text-[0.6875rem] font-mono uppercase text-white/60">Floor</span>
+            {/* Compact Mobile Floor Height Switcher inside Floorplan / Walk HUD */}
+            <div className="flex sm:hidden items-center justify-between gap-1.5 pb-2 border-b-[1px] border-white/10">
               <div className="flex items-center gap-1">
-                {RESIDENTIAL_LEVELS.map((flr) => {
-                  const active = selectedFloor === flr;
-                  return (
-                    <button
-                      key={flr}
-                      onClick={() => handleFloorNumberSelect(flr)}
-                      className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-mono font-bold cursor-pointer ${
-                        active ? "bg-[#D4B483] text-[#1F190E]" : "bg-white/10 text-white/75"
-                      }`}
-                    >
-                      L{flr}
-                    </button>
-                  );
-                })}
+                {RESIDENTIAL_LEVELS.map((flr) => (
+                  <button
+                    key={flr}
+                    type="button"
+                    onClick={() => handleFloorNumberSelect(flr)}
+                    className={`w-6 h-6 rounded-full text-[0.625rem] font-mono font-bold cursor-pointer ${
+                      selectedFloor === flr
+                        ? "bg-[#ECD987] text-[#111214]"
+                        : "bg-white/10 text-white/75"
+                    }`}
+                  >
+                    {flr}
+                  </button>
+                ))}
               </div>
               <button
                 onClick={() =>
@@ -1311,7 +1228,7 @@ export default function ShreeTowerReelStage({
                     m === "unified" ? "photoreal" : "unified"
                   )
                 }
-                className="text-[0.6875rem] font-mono text-[#D4B483] underline cursor-pointer"
+                className="text-[0.6875rem] font-mono text-[#D4B483] underline cursor-pointer shrink-0"
               >
                 {floorDisplayMode === "unified" ? "Brochure Plate" : "Unified 3D"}
               </button>
@@ -1445,7 +1362,7 @@ export default function ShreeTowerReelStage({
         ) : viewMode === "exterior" ? (
           <div className="hidden lg:block" />
         ) : (
-          <div className="pointer-events-none hidden lg:block max-w-md space-y-1 px-4 py-2.5 rounded-xl bg-[#111214]/95 backdrop-blur-xl border-[1px] border-white/20 shadow-xl">
+          <div className="pointer-events-none hidden lg:block max-w-md space-y-1 px-4 py-2.5 rounded-xl bg-[#111214]/95 border-[1px] border-white/20 shadow-xl">
             <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E5D2AA] block">
               Rashi Real Estate, Odalbakra, Guwahati
             </span>
@@ -1458,23 +1375,28 @@ export default function ShreeTowerReelStage({
           </div>
         )}
 
-        {/* PREMIER CLOCK TIME SLIDER (3:30 PM -> 7:45 PM DEFAULT -> 10:00 PM) */}
-        <div className="pointer-events-auto relative flex items-center gap-3 px-4 pt-6 pb-2.5 rounded-full bg-[#11100E]/95 border-[1px] border-white/20 shadow-xl w-[100%] max-w-xs sm:max-w-sm lg:mr-20">
+        {/* UNIFIED 7:00 AM -> 12:00 PM -> 6:00 PM SOLAR LIGHTING SCRUBBER (ALL ROOMS + EXTERIOR) */}
+        <div className="pointer-events-auto relative flex items-center gap-2.5 px-3.5 sm:px-4 pt-6 pb-2.5 rounded-full bg-[#11100E]/95 border-[1px] border-white/20 shadow-xl w-[100%] max-w-xs sm:max-w-md lg:mr-20">
           <button
+            type="button"
             onClick={() => setSunRatio(0)}
-            className="text-amber-300 hover:scale-110 transition-transform cursor-pointer shrink-0"
-            title="3:30 PM Afternoon Light"
-            aria-label="3:30 PM Afternoon"
+            className={`text-[0.625rem] font-mono px-2 py-0.5 rounded-full border-[1px] cursor-pointer shrink-0 transition-colors ${
+              sunRatio < 0.25
+                ? "bg-[#ECD987] text-[#111214] border-[#ECD987] font-bold"
+                : "border-white/20 text-amber-300 hover:border-amber-300"
+            }`}
+            title="7:00 AM Morning Sunbeams"
+            aria-label="7:00 AM Morning Light"
           >
-            <Sun className="w-4 h-4" />
+            7 AM
           </button>
 
           <div className="relative flex-1 flex flex-col gap-1">
             <span
-              style={{ left: `${Math.max(12, Math.min(88, sunRatio * 100))}%` }}
+              style={{ left: `${Math.max(14, Math.min(86, sunRatio * 100))}%` }}
               className="pointer-events-none absolute -top-5 -translate-x-1/2 px-2 py-[1px] rounded-full bg-[#FFFFFF] text-[#111214] font-mono font-bold text-[10px] leading-tight shadow-md whitespace-nowrap"
             >
-              {clockFormatted}
+              {solarStudy.clockLabel} · {solarStudy.altitudeDeg}° {solarStudy.compassLabel}
             </span>
             <input
               type="range"
@@ -1483,22 +1405,41 @@ export default function ShreeTowerReelStage({
               step={0.01}
               value={sunRatio}
               onChange={(e) => setSunRatio(parseFloat(e.target.value))}
-              aria-label="Slide time of day from 3:30 PM to 10:00 PM"
+              aria-label="Slide time of day from 7:00 AM morning to 6:00 PM evening dusk"
               className="w-[100%] tower-floor-slider"
             />
-            <span className="text-[9px] font-mono text-white/80 text-center flex items-center justify-center gap-1">
-              <Sparkles className="w-2.5 h-2.5 text-[#ecd987]" />
-              <span>{timeLabel}</span>
+            <span className="text-[9px] font-mono text-white/85 text-center flex items-center justify-center gap-1 truncate">
+              <Sparkles className="w-2.5 h-2.5 text-[#ecd987] shrink-0" />
+              <span>{solarStudy.shadeSummary} · {solarStudy.kelvin}K</span>
             </span>
           </div>
 
           <button
-            onClick={() => setSunRatio(1)}
-            className="text-sky-200 hover:scale-110 transition-transform cursor-pointer shrink-0"
-            title="10:00 PM Moonlit Night"
-            aria-label="10:00 PM Night"
+            type="button"
+            onClick={() => setSunRatio(0.45)}
+            className={`text-[0.625rem] font-mono px-2 py-0.5 rounded-full border-[1px] cursor-pointer shrink-0 transition-colors ${
+              sunRatio >= 0.35 && sunRatio <= 0.58
+                ? "bg-[#ECD987] text-[#111214] border-[#ECD987] font-bold"
+                : "border-white/20 text-white/80 hover:border-white"
+            }`}
+            title="12:00 PM Noon Daylight"
+            aria-label="12:00 PM Noon Light"
           >
-            <Moon className="w-4 h-4" />
+            12 PM
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSunRatio(1)}
+            className={`text-[0.625rem] font-mono px-2 py-0.5 rounded-full border-[1px] cursor-pointer shrink-0 transition-colors ${
+              sunRatio >= 0.85
+                ? "bg-[#ECD987] text-[#111214] border-[#ECD987] font-bold"
+                : "border-white/20 text-amber-200 hover:border-amber-200"
+            }`}
+            title="6:00 PM Dusk & Warm Lamps"
+            aria-label="6:00 PM Dusk Light"
+          >
+            6 PM
           </button>
         </div>
       </div>
@@ -1531,7 +1472,7 @@ export default function ShreeTowerReelStage({
             role="dialog"
             aria-modal="true"
             aria-label={refPhotoModal.title}
-            className="fixed inset-0 z-[150] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
+            className="fixed inset-0 z-[150] bg-black/90 flex items-center justify-center p-4"
             onClick={() => setRefPhotoModal(null)}
           >
             <div

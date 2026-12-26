@@ -436,17 +436,27 @@ export function qualifyLeadIntent(input: {
       ? "2 BHK Residence"
       : "Shree Tower 2 & 3 BHK";
 
-  const hasVisit =
+  const hasVisitWithin30Days =
     Boolean(input.preferredDate && input.preferredDate !== "Flexible") ||
-    /visit|tour|tomorrow|weekend|slot|book|schedule/.test(corpus);
-  const hasHighIntent = /loan|emi|price|cost|quote|floor|down payment|urgent|ready/.test(corpus);
+    /visit|tour|tomorrow|today|this week|within 30|immediate|weekend|slot|book|schedule|buy soon|ready to move/.test(corpus);
+  const hasWarmTimeline =
+    /1.?to.?6|few months|next month|loan|emi|price|cost|quote|floor|down payment|urgent|ready|compare/.test(corpus);
+  const hasColdSignal =
+    /6\+?\s*month|next year|just looking|browsing|only checking|later/.test(corpus);
 
-  const priority: LeadPriorityScore = hasVisit ? "hot" : hasHighIntent ? "warm" : "standard";
-  const intentSummary = hasVisit
-    ? `Site visit intent (${detectedBhk})`
-    : hasHighIntent
-      ? `Pricing / Home-loan inquiry (${detectedBhk})`
-      : `General brochure inquiry (${detectedBhk})`;
+  const priority: LeadPriorityScore = hasColdSignal
+    ? "standard"
+    : hasVisitWithin30Days
+      ? "hot"
+      : hasWarmTimeline
+        ? "warm"
+        : "standard";
+  const intentSummary =
+    priority === "hot"
+      ? `HOT (<30d / Site Visit Intent · ${detectedBhk})`
+      : priority === "warm"
+        ? `WARM (1–6 mo / Pricing & EMI Intent · ${detectedBhk})`
+        : `COLD / Standard (>6 mo or Browsing · ${detectedBhk})`;
 
   const suggestedAction =
     priority === "hot"

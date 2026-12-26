@@ -13,7 +13,7 @@ export default function MiniTowerCrest3D({ reducedMotion = false }: MiniTowerCre
   const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion || !hostRef.current) {
+    if (reducedMotion || !hostRef.current || (typeof window !== "undefined" && window.innerWidth < 1024)) {
       setFallback(true);
       return;
     }

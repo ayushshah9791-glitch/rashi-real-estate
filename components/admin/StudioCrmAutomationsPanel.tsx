@@ -220,6 +220,11 @@ export default function StudioCrmAutomationsPanel({
     };
   }, []);
 
+  const hotLeads = useMemo(
+    () => leads.filter((l) => l.priority === "hot" && l.status !== "resolved"),
+    [leads]
+  );
+
   const filteredLeads = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     const list = leads.filter((l) => {
@@ -528,15 +533,15 @@ export default function StudioCrmAutomationsPanel({
           </div>
 
           <select
-            aria-label="Filter leads by priority"
+            aria-label="Filter leads by buyer score"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as typeof priorityFilter)}
             className="sm:col-span-2 rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FBFBFD] px-2.5 py-2 text-[0.75rem]"
           >
-            <option value="all">All Priorities</option>
-            <option value="hot">Hot Only</option>
-            <option value="warm">Warm Only</option>
-            <option value="standard">Standard</option>
+            <option value="all">All Scores ({leads.length})</option>
+            <option value="hot">HOT (Visit / &lt;30d)</option>
+            <option value="warm">WARM (1–6 mo / EMI)</option>
+            <option value="standard">COLD (&gt;6 mo / Browsing)</option>
           </select>
 
           <select
@@ -581,6 +586,37 @@ export default function StudioCrmAutomationsPanel({
             </button>
           ))}
         </div>
+
+        {/* Live HOT Buyer Priority Alert Banner */}
+        {hotLeads.length > 0 && (
+          <div className="rounded-[16px] border-[1px] border-[#D4B483]/60 bg-[#111214] text-[#F6F3EC] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+            <div className="space-y-0.5">
+              <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-mono uppercase tracking-[0.16em] text-[#ECD987] font-bold">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{hotLeads.length} Active HOT Buyer Alert{hotLeads.length > 1 ? "s" : ""}</span>
+              </span>
+              <p className="text-[0.75rem] text-[#F6F3EC]/85">
+                Latest: <strong>{hotLeads[0].name}</strong> ({hotLeads[0].unitPreference || "Shree Tower"} · {hotLeads[0].preferredDate || "Immediate Visit"})
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPriorityFilter((f) => (f === "hot" ? "all" : "hot"))}
+                className="py-[0.35em] px-[0.85em] rounded-full bg-[#ECD987] text-[#111214] text-[0.6875rem] font-bold cursor-pointer"
+              >
+                {priorityFilter === "hot" ? "Show All" : "Filter HOT"}
+              </button>
+              <a
+                href={buildSafeTelHref(hotLeads[0].phone)}
+                className="py-[0.35em] px-[0.85em] rounded-full border-[1px] border-white/25 text-[0.6875rem] font-mono text-white hover:border-[#ECD987] inline-flex items-center gap-1"
+              >
+                <Phone className="w-3 h-3 text-[#ECD987]" />
+                <span>Call Now</span>
+              </a>
+            </div>
+          </div>
+        )}
 
         {filteredLeads.length === 0 ? (
           <p className="py-6 text-[0.875rem] text-[#5A5D64]">
@@ -628,11 +664,11 @@ export default function StudioCrmAutomationsPanel({
                           item.priority === "hot"
                             ? "bg-[#1D1D1F] text-[#D4BE98] font-bold"
                             : item.priority === "warm"
-                              ? "bg-[#F6F3EC] text-[#6E542B] border-[1px] border-[#B59461]/40"
+                              ? "bg-[#F6F3EC] text-[#6E542B] border-[1px] border-[#B59461]/40 font-semibold"
                               : "bg-[#F5F5F7] text-[#5A5D64]"
                         }`}
                       >
-                        {item.priority || "standard"}
+                        {item.priority === "hot" ? "HOT" : item.priority === "warm" ? "WARM" : "COLD"}
                       </span>
                     </td>
                     <td className="py-2.5 px-3 align-top">
