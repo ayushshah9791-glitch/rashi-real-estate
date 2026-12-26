@@ -26,3 +26,6 @@ docs/*.pdf
 *.blend1
 *.zip
 tsconfig.tsbuildinfo
+
+.vercel
+.env*
