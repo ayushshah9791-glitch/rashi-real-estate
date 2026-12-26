@@ -3,10 +3,12 @@ import { promises as fs } from "fs";
 import os from "os";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
+import { verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
   authorizeSuperadminRequest,
   checkRateLimit,
   getClientIp,
+  getOrCreateTraceparent,
   writeRedisKey,
 } from "@/lib/server/ops";
 
@@ -32,6 +34,10 @@ export interface StoredMediaAsset {
 }
 
 export async function POST(req: NextRequest) {
+  const traceparent = getOrCreateTraceparent(req);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
   const auth = await authorizeSuperadminRequest(req);
   if (!auth.authorized) {
     return NextResponse.json({ ok: false, error: "Sign in required to upload images." }, { status: 401 });

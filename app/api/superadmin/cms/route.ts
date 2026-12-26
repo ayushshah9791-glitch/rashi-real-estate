@@ -14,6 +14,7 @@ import {
   logStructured,
   recordApiLatency,
 } from "@/lib/server/ops";
+import { verifySameOriginCsrf } from "@/lib/server/auth-guards";
 
 export async function GET(req: NextRequest) {
   const start = performance.now();
@@ -95,6 +96,9 @@ function validateCmsUrls(payload: Partial<CmsState>): string | null {
 async function handleSave(req: NextRequest) {
   const start = performance.now();
   const traceparent = getOrCreateTraceparent(req);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
   const auth = await authorizeSuperadminRequest(req);
   if (!auth.authorized) {
     recordApiLatency("/api/superadmin/cms", performance.now() - start, 401);
@@ -166,6 +170,9 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const start = performance.now();
   const traceparent = getOrCreateTraceparent(req);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
   const auth = await authorizeSuperadminRequest(req);
   if (!auth.authorized) {
     recordApiLatency("/api/superadmin/cms", performance.now() - start, 401);

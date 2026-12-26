@@ -16,6 +16,8 @@ function applySecurityHeaders(res: NextResponse, noIndex = false, isHttps = fals
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.headers.set("X-Frame-Options", "SAMEORIGIN");
+  res.headers.set("X-DNS-Prefetch-Control", "off");
+  res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
   res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
   if (isHttps) {
     res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
@@ -74,7 +76,9 @@ export async function middleware(req: NextRequest) {
     req.headers.get("x-forwarded-proto") === "https";
 
   if (pathname.startsWith("/api/")) {
-    return NextResponse.next();
+    const isProtectedApi =
+      pathname.startsWith("/api/superadmin") || pathname.startsWith("/api/admin");
+    return applySecurityHeaders(NextResponse.next(), isProtectedApi, isHttps);
   }
 
   // Allowlist canonical domain for production 308 subdomain redirect (prevents Host open redirect)

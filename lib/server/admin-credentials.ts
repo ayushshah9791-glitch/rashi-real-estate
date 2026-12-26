@@ -41,12 +41,57 @@ const DATA_DIR =
     : path.join(process.cwd(), "data");
 const CREDS_FILE = path.join(DATA_DIR, "admin-credentials.json");
 
-const SCRYPT_N = 16384;
+const SCRYPT_N = 32768;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
+const SCRYPT_MAXMEM = 64 * 1024 * 1024;
 const KEYLEN = 64;
 
+const MAX_FAILED_AUTH = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
+const localLockouts = new Map<string, { fails: number; lockedUntil: number }>();
+
 export { safeTimingEqual };
+
+function lockoutRedisKey(scope: string, identifier: string): string {
+  const digest = crypto.createHash("sha256").update(`${scope}:${identifier}`).digest("hex").slice(0, 24);
+  return `rashi:lockout:${digest}`;
+}
+
+export async function checkAuthLockout(
+  scope: string,
+  identifier: string
+): Promise<{ locked: boolean; retryAfterSec: number }> {
+  const key = lockoutRedisKey(scope, identifier.trim().toLowerCase());
+  const now = Date.now();
+  const fromRedis = await readRedisKey<{ fails: number; lockedUntil: number }>(key);
+  if (fromRedis && typeof fromRedis.lockedUntil === "number" && fromRedis.lockedUntil > now) {
+    return { locked: true, retryAfterSec: Math.ceil((fromRedis.lockedUntil - now) / 1000) };
+  }
+  const mem = localLockouts.get(key);
+  if (mem && mem.lockedUntil > now) {
+    return { locked: true, retryAfterSec: Math.ceil((mem.lockedUntil - now) / 1000) };
+  }
+  return { locked: false, retryAfterSec: 0 };
+}
+
+export async function recordAuthFailure(scope: string, identifier: string): Promise<void> {
+  const key = lockoutRedisKey(scope, identifier.trim().toLowerCase());
+  const now = Date.now();
+  const existing = (await readRedisKey<{ fails: number; lockedUntil: number }>(key)) ||
+    localLockouts.get(key) || { fails: 0, lockedUntil: 0 };
+  const nextFails = (existing.lockedUntil > now ? MAX_FAILED_AUTH : existing.fails) + 1;
+  const lockedUntil = nextFails >= MAX_FAILED_AUTH ? now + LOCKOUT_MS : 0;
+  const nextState = { fails: nextFails, lockedUntil };
+  localLockouts.set(key, nextState);
+  await writeRedisKey(key, nextState, Math.ceil(LOCKOUT_MS / 1000) + 60);
+}
+
+export async function clearAuthFailures(scope: string, identifier: string): Promise<void> {
+  const key = lockoutRedisKey(scope, identifier.trim().toLowerCase());
+  localLockouts.delete(key);
+  await writeRedisKey(key, { fails: 0, lockedUntil: 0 }, 10);
+}
 
 export function validateStrongPassword(password: string): string | null {
   if (typeof password !== "string" || password.length < 10) {
@@ -71,7 +116,7 @@ export async function hashSecretScrypt(secret: string): Promise<string> {
       secret,
       salt,
       KEYLEN,
-      { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P },
+      { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: SCRYPT_MAXMEM },
       (err, key) => (err ? reject(err) : resolve(key))
     );
   });
@@ -91,8 +136,12 @@ export async function verifySecretScrypt(candidate: string, encodedHash: string)
   }
   try {
     const derived = await new Promise<Buffer>((resolve, reject) => {
-      crypto.scrypt(candidate, salt, KEYLEN, { N, r, p }, (err, key) =>
-        err ? reject(err) : resolve(key)
+      crypto.scrypt(
+        candidate,
+        salt,
+        KEYLEN,
+        { N, r, p, maxmem: SCRYPT_MAXMEM },
+        (err, key) => (err ? reject(err) : resolve(key))
       );
     });
     const expectedBuf = Buffer.from(expectedHex, "hex");
@@ -189,16 +238,6 @@ export async function verifyAdminPassword(
 
   const envPassHash = process.env.SUPERADMIN_PASSWORD_HASH?.trim();
   if (envPassHash && (await verifySecretScrypt(passwordInput, envPassHash))) {
-    return { valid: true, sessionVersion: creds.sessionVersion, resolvedEmail: creds.email };
-  }
-
-  const envPassword = process.env.SUPERADMIN_PASSWORD?.trim();
-  if (envPassword && safeTimingEqual(passwordInput, envPassword)) {
-    return { valid: true, sessionVersion: creds.sessionVersion, resolvedEmail: creds.email };
-  }
-
-  const envAdminToken = process.env.INQUIRY_ADMIN_TOKEN?.trim();
-  if (envAdminToken && safeTimingEqual(passwordInput, envAdminToken)) {
     return { valid: true, sessionVersion: creds.sessionVersion, resolvedEmail: creds.email };
   }
 
@@ -433,7 +472,7 @@ export async function completeBackupCodeRecovery(params: {
     }
 
     const providedCode = params.backupCode.trim().toUpperCase();
-    const envRecoveryKey = process.env.SUPERADMIN_RECOVERY_KEY?.trim();
+    const envRecoveryHash = process.env.SUPERADMIN_RECOVERY_KEY_HASH?.trim();
 
     let matchedIndex = -1;
     for (let i = 0; i < creds.backupCodeHashes.length; i++) {
@@ -444,7 +483,8 @@ export async function completeBackupCodeRecovery(params: {
     }
 
     const envKeyMatch =
-      Boolean(envRecoveryKey) && safeTimingEqual(params.backupCode.trim(), envRecoveryKey!);
+      Boolean(envRecoveryHash) &&
+      (await verifySecretScrypt(params.backupCode.trim(), envRecoveryHash!));
 
     if (matchedIndex === -1 && !envKeyMatch) {
       return { ok: false, error: "Invalid or already used backup recovery code." };
@@ -488,12 +528,14 @@ export async function getAdminSecuritySummary() {
   return {
     email: creds.email,
     recoveryEmail: creds.recoveryEmail,
-    hasCustomPasswordHash: Boolean(creds.passwordHash),
+    hasCustomPasswordHash: Boolean(
+      creds.passwordHash || process.env.SUPERADMIN_PASSWORD_HASH?.trim()
+    ),
     remainingBackupCodes: creds.backupCodeHashes.length,
     sessionVersion: creds.sessionVersion,
     emailDeliveryConfigured: Boolean(process.env.RESEND_API_KEY?.trim()),
-    envRecoveryKeyConfigured: Boolean(process.env.SUPERADMIN_RECOVERY_KEY?.trim()),
-    hashingAlgorithm: `scrypt (N=${SCRYPT_N}, r=${SCRYPT_R}, p=${SCRYPT_P})`,
+    envRecoveryKeyConfigured: Boolean(process.env.SUPERADMIN_RECOVERY_KEY_HASH?.trim()),
+    hashingAlgorithm: `scrypt (N=${SCRYPT_N}, r=${SCRYPT_R}, p=${SCRYPT_P}, 64-byte DK)`,
     updatedAt: creds.updatedAt,
   };
 }

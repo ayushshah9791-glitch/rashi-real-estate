@@ -7,19 +7,27 @@ import {
 } from "@/lib/edge-session";
 import {
   buildSecureCookieHeader,
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   getOrCreateTraceparent,
   logStructured,
   rateLimitResponse,
 } from "@/lib/server/ops";
-import { verifyAuthCaptcha } from "@/lib/server/auth-guards";
-import { verifyAdminPassword } from "@/lib/server/admin-credentials";
+import { verifyAuthCaptcha, verifySameOriginCsrf } from "@/lib/server/auth-guards";
+import {
+  checkAuthLockout,
+  clearAuthFailures,
+  recordAuthFailure,
+  verifyAdminPassword,
+} from "@/lib/server/admin-credentials";
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const traceparent = getOrCreateTraceparent(req);
-  const rl = checkRateLimit(`superadmin-login:${ip}`, 10, 60_000);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
+  const rl = await checkRateLimitAsync(`superadmin-login:${ip}`, 10, 60_000);
   if (!rl.allowed) {
     return rateLimitResponse(
       rl,
@@ -58,8 +66,26 @@ export async function POST(req: NextRequest) {
   // Preserve exact password characters (no .trim()) to match scrypt password storage
   const password = String(body?.password || "");
 
+  const lock = await checkAuthLockout("login", `${email}:${ip}`);
+  if (lock.locked) {
+    logStructured("warn", "superadmin_login_locked_out", { ip, email, traceparent });
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "account_temporarily_locked",
+        error: `Too many failed sign-in attempts. Retry in ${Math.ceil(lock.retryAfterSec / 60)} minute(s).`,
+        request_id: traceparent,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(lock.retryAfterSec), "Cache-Control": "no-store", traceparent },
+      }
+    );
+  }
+
   const authCheck = await verifyAdminPassword(email, password);
   if (!authCheck.valid) {
+    await recordAuthFailure("login", `${email}:${ip}`);
     logStructured("warn", "superadmin_login_failed", { ip, email, traceparent });
     return NextResponse.json(
       {
@@ -68,9 +94,11 @@ export async function POST(req: NextRequest) {
         error: "Invalid superadmin credentials.",
         request_id: traceparent,
       },
-      { status: 401, headers: { traceparent } }
+      { status: 401, headers: { "Cache-Control": "no-store", traceparent } }
     );
   }
+
+  await clearAuthFailures("login", `${email}:${ip}`);
 
   const sessionToken = await createSuperadminSessionToken(
     authCheck.resolvedEmail,

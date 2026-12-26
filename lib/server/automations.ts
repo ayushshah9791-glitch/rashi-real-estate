@@ -3,6 +3,8 @@ import { promises as fs } from "fs";
 import os from "os";
 import path from "path";
 import {
+  decryptAtRest,
+  encryptAtRest,
   isSafePublicWebhookUrl,
   readRedisKey,
   runWithCircuitBreaker,
@@ -31,7 +33,9 @@ export interface AutomationServerConfig {
 }
 
 interface AutomationServerSecrets {
-  webhookSecret: string;
+  webhookSecretEncrypted?: string;
+  /** @deprecated legacy plaintext fallback read-only until re-saved */
+  webhookSecret?: string;
 }
 
 export interface AutomationExecutionLog {
@@ -110,14 +114,11 @@ export async function saveAutomationConfig(
 
   if (typeof newSecret === "string" && newSecret.trim().length >= 8) {
     next.webhookSecretConfigured = true;
-    const secPayload: AutomationServerSecrets = { webhookSecret: newSecret.trim() };
+    const secPayload: AutomationServerSecrets = {
+      webhookSecretEncrypted: encryptAtRest(newSecret.trim()),
+    };
     await writeRedisKey(REDIS_AUTO_SEC_KEY, secPayload);
-    try {
-      await fs.mkdir(DATA_DIR, { recursive: true });
-      await fs.writeFile(SEC_FILE, JSON.stringify(secPayload), "utf8");
-    } catch {
-      // ignore read-only fs fallback
-    }
+    await writeJsonFileAtomic(SEC_FILE, secPayload).catch(() => {});
   }
 
   await writeRedisKey(REDIS_AUTO_CFG_KEY, next);
@@ -133,13 +134,17 @@ export async function saveAutomationConfig(
 async function getStoredWebhookSecret(): Promise<string> {
   const envSecret = process.env.RASHI_WEBHOOK_SECRET?.trim() || "";
   const fromRedis = await readRedisKey<AutomationServerSecrets>(REDIS_AUTO_SEC_KEY);
+  if (fromRedis?.webhookSecretEncrypted) {
+    return decryptAtRest(fromRedis.webhookSecretEncrypted);
+  }
   if (fromRedis?.webhookSecret) {
-    return fromRedis.webhookSecret;
+    return decryptAtRest(fromRedis.webhookSecret);
   }
   try {
     const raw = await fs.readFile(SEC_FILE, "utf8");
     const parsed = JSON.parse(raw) as AutomationServerSecrets;
-    if (parsed?.webhookSecret) return parsed.webhookSecret;
+    if (parsed?.webhookSecretEncrypted) return decryptAtRest(parsed.webhookSecretEncrypted);
+    if (parsed?.webhookSecret) return decryptAtRest(parsed.webhookSecret);
   } catch {
     // use env secret fallback
   }

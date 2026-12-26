@@ -1,18 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   getOrCreateTraceparent,
   logStructured,
   rateLimitResponse,
 } from "@/lib/server/ops";
-import { verifyAuthCaptcha } from "@/lib/server/auth-guards";
+import { verifyAuthCaptcha, verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import { initiateOtpRecovery } from "@/lib/server/admin-credentials";
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const traceparent = getOrCreateTraceparent(req);
-  const rl = checkRateLimit(`superadmin-forgot:${ip}`, 5, 300_000);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
+  const rl = await checkRateLimitAsync(`superadmin-forgot:${ip}`, 5, 300_000);
   if (!rl.allowed) {
     return rateLimitResponse(
       rl,

@@ -6,8 +6,10 @@ import {
   qualifyLeadIntent,
   saveAutomationConfig,
 } from "@/lib/server/automations";
+import { verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
   authorizeSuperadminRequest,
+  getOrCreateTraceparent,
   isSafePublicWebhookUrl,
   withTimeout,
 } from "@/lib/server/ops";
@@ -25,6 +27,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const traceparent = getOrCreateTraceparent(req);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
   const auth = await authorizeSuperadminRequest(req);
   if (!auth.authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -65,6 +71,10 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const traceparent = getOrCreateTraceparent(req);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
   const auth = await authorizeSuperadminRequest(req);
   if (!auth.authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

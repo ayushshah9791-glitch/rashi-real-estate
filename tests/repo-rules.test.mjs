@@ -498,11 +498,21 @@ test("DPDP explicit opt-in, asset Cache-Control headers, Studio analytics, and m
     "Missing canonical production site origin helper"
   );
 
-  // Security invariants: zero hardcoded production fallback passwords or static JWT secrets
+  // Security invariants: zero hardcoded production fallback passwords, plaintext env auth fallbacks, or unsigned admin cookies
   const edgeSrc = fs.readFileSync(path.join(ROOT, "lib/edge-session.ts"), "utf8");
   const loginSrc = fs.readFileSync(path.join(ROOT, "app/api/superadmin/auth/login/route.ts"), "utf8");
+  const credsSrc = fs.readFileSync(path.join(ROOT, "lib/server/admin-credentials.ts"), "utf8");
+  const sessionSrc = fs.readFileSync(path.join(ROOT, "app/api/admin/session/route.ts"), "utf8");
+  const autoSrc = fs.readFileSync(path.join(ROOT, "lib/server/automations.ts"), "utf8");
   assert.ok(!edgeSrc.includes("rashi-real-estate-local-superadmin-dev-secret"), "Hardcoded signing secret detected");
   assert.ok(!loginSrc.includes("Rashi@Admin2026"), "Hardcoded fallback password detected");
+  assert.ok(!/process\.env\.SUPERADMIN_PASSWORD\b/.test(credsSrc), "Plaintext SUPERADMIN_PASSWORD fallback must not exist");
+  assert.ok(!/process\.env\.SUPERADMIN_RECOVERY_KEY\b/.test(credsSrc), "Plaintext SUPERADMIN_RECOVERY_KEY fallback must not exist");
+  assert.ok(!/process\.env\.INQUIRY_ADMIN_TOKEN\b/.test(credsSrc), "INQUIRY_ADMIN_TOKEN password bypass must not exist");
+  assert.ok(credsSrc.includes("SCRYPT_N = 32768"), "Password hashing must use hardened scrypt N=32768");
+  assert.ok(sessionSrc.includes("createSuperadminSessionToken"), "Legacy admin session route must mint signed HMAC cookies");
+  assert.ok(autoSrc.includes("encryptAtRest") && autoSrc.includes("decryptAtRest"), "Webhook secrets must be encrypted at rest");
+  assert.ok(nextCfg.includes("Content-Security-Policy") && nextCfg.includes("poweredByHeader: false"), "next.config.mjs must enforce CSP and disable X-Powered-By");
 
   // Production domain & clean repository data checks
   const layoutSrc = fs.readFileSync(path.join(ROOT, "app/layout.tsx"), "utf8");

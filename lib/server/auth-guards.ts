@@ -4,11 +4,78 @@ import {
   getCaptchaSecret,
   verifySignedToken,
 } from "@/lib/edge-session";
+import { getCanonicalSiteOrigin } from "@/lib/site-origin";
 import {
   authorizeSuperadminRequest,
   consumeCaptchaNonce,
   safeTimingEqual,
 } from "@/lib/server/ops";
+
+function isTrustedOrigin(originValue: string, reqHost: string): boolean {
+  try {
+    const parsed = new URL(originValue);
+    const originHost = parsed.host.toLowerCase();
+    const canonicalHost = new URL(getCanonicalSiteOrigin()).host.toLowerCase();
+    const reqBare = reqHost.toLowerCase();
+    const stripSub = (h: string) => h.replace(/^admin\./, "");
+
+    if (originHost === reqBare || stripSub(originHost) === stripSub(canonicalHost)) {
+      return true;
+    }
+    if (
+      /^https?:$/.test(parsed.protocol) &&
+      (originHost.startsWith("localhost:") ||
+        originHost === "localhost" ||
+        originHost.startsWith("127.0.0.1:") ||
+        originHost === "127.0.0.1" ||
+        originHost.endsWith(".vercel.app"))
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Verifies same-origin CSRF protection for mutating browser requests.
+ * Requests with an explicit cross-site Origin or Referer header are rejected (403).
+ */
+export function verifySameOriginCsrf(
+  req: NextRequest,
+  traceparent: string
+): NextResponse | null {
+  const method = req.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") {
+    return null;
+  }
+
+  const reqHost = req.headers.get("host") || req.nextUrl.host || "";
+  const origin = req.headers.get("origin");
+  const referer = req.headers.get("referer");
+  const fetchSite = (req.headers.get("sec-fetch-site") || "").toLowerCase();
+
+  if (fetchSite === "cross-site") {
+    return NextResponse.json(
+      { ok: false, code: "csrf_cross_site_blocked", error: "Cross-site state mutation rejected.", request_id: traceparent },
+      { status: 403, headers: { "Cache-Control": "no-store", traceparent } }
+    );
+  }
+  if (origin && !isTrustedOrigin(origin, reqHost)) {
+    return NextResponse.json(
+      { ok: false, code: "csrf_origin_mismatch", error: "Untrusted request origin.", request_id: traceparent },
+      { status: 403, headers: { "Cache-Control": "no-store", traceparent } }
+    );
+  }
+  if (!origin && referer && !isTrustedOrigin(referer, reqHost)) {
+    return NextResponse.json(
+      { ok: false, code: "csrf_referer_mismatch", error: "Untrusted request referer.", request_id: traceparent },
+      { status: 403, headers: { "Cache-Control": "no-store", traceparent } }
+    );
+  }
+  return null;
+}
 
 export async function verifyAuthCaptcha(
   body: { captchaToken?: unknown; captchaAnswer?: unknown },

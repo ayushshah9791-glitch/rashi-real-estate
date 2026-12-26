@@ -313,4 +313,25 @@ test("Dynamic SSR routes and hybrid ?studioPreview=1 studio mode respond 200 wit
     }),
   });
   assert.equal(resetBadCaptcha.status, 400);
+
+  // OWASP checks: cross-origin CSRF rejection, unsigned cookie rejection, and security headers
+  const crossSiteLogin = await fetch(`${BASE_URL}/api/superadmin/auth/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: "https://evil-attacker.example",
+    },
+    body: JSON.stringify({ email: "admin@rashirealestate.com", password: "x" }),
+  });
+  assert.equal(crossSiteLogin.status, 403);
+
+  const unsignedCookieInq = await fetch(`${BASE_URL}/api/inquiries`, {
+    headers: { Cookie: "rashi_admin_session=forged-raw-token" },
+  });
+  const unsignedBody = await unsignedCookieInq.json();
+  assert.equal(unsignedBody.role, "public");
+
+  const homeHeaders = (await fetch(`${BASE_URL}/`)).headers;
+  assert.ok(homeHeaders.get("content-security-policy"), "Missing Content-Security-Policy header");
+  assert.ok(homeHeaders.get("strict-transport-security"), "Missing Strict-Transport-Security header");
 });

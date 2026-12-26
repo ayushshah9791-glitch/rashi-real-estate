@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
   authorizeAdminRequest,
   authorizeSuperadminRequest,
@@ -31,8 +32,11 @@ export async function GET(req: NextRequest) {
   const start = performance.now();
   const route = "/api/inquiries";
   const list = await readInquiries();
-  const superAuth = await authorizeSuperadminRequest(req);
-  const auth = superAuth.authorized ? superAuth : authorizeAdminRequest(req);
+  const [superAuth, legacyAuth] = await Promise.all([
+    authorizeSuperadminRequest(req),
+    authorizeAdminRequest(req),
+  ]);
+  const auth = superAuth.authorized ? superAuth : legacyAuth;
 
   // RBAC: Public callers receive aggregate count only; full inquiry PII requires sales-admin role
   if (!auth.authorized) {
@@ -272,8 +276,15 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const start = performance.now();
   const route = "/api/inquiries";
-  const superAuth = await authorizeSuperadminRequest(req);
-  const auth = superAuth.authorized ? superAuth : authorizeAdminRequest(req);
+  const traceparent = getOrCreateTraceparent(req);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
+  const [superAuth, legacyAuth] = await Promise.all([
+    authorizeSuperadminRequest(req),
+    authorizeAdminRequest(req),
+  ]);
+  const auth = superAuth.authorized ? superAuth : legacyAuth;
   if (!auth.authorized) {
     recordApiLatency(route, performance.now() - start, 401);
     return NextResponse.json({ error: "Unauthorized. Admin key required." }, { status: 401 });

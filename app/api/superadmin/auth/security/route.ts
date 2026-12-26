@@ -6,13 +6,13 @@ import {
 } from "@/lib/edge-session";
 import {
   buildSecureCookieHeader,
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   getOrCreateTraceparent,
   rateLimitResponse,
   recordApiLatency,
 } from "@/lib/server/ops";
-import { requireSuperadmin } from "@/lib/server/auth-guards";
+import { requireSuperadmin, verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
   generateAdminBackupCodes,
   getAdminSecuritySummary,
@@ -40,13 +40,16 @@ export async function POST(req: NextRequest) {
   const start = performance.now();
   const ip = getClientIp(req);
   const traceparent = getOrCreateTraceparent(req);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
   const guard = await requireSuperadmin(req, traceparent);
   if (!guard.ok) {
     recordApiLatency("/api/superadmin/auth/security", performance.now() - start, 401);
     return guard.response;
   }
 
-  const rl = checkRateLimit(`superadmin-security:${ip}`, 15, 60_000);
+  const rl = await checkRateLimitAsync(`superadmin-security:${ip}`, 15, 60_000);
   if (!rl.allowed) {
     recordApiLatency("/api/superadmin/auth/security", performance.now() - start, 429);
     return rateLimitResponse(rl, traceparent, "Too many security changes. Retry shortly.");

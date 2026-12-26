@@ -1,20 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   getOrCreateTraceparent,
   rateLimitResponse,
 } from "@/lib/server/ops";
-import { verifyAuthCaptcha } from "@/lib/server/auth-guards";
+import { verifyAuthCaptcha, verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
+  checkAuthLockout,
+  clearAuthFailures,
   completeBackupCodeRecovery,
   completeOtpRecovery,
+  recordAuthFailure,
 } from "@/lib/server/admin-credentials";
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const traceparent = getOrCreateTraceparent(req);
-  const rl = checkRateLimit(`superadmin-reset:${ip}`, 6, 300_000);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
+  const rl = await checkRateLimitAsync(`superadmin-reset:${ip}`, 6, 300_000);
   if (!rl.allowed) {
     return rateLimitResponse(
       rl,
@@ -46,6 +52,22 @@ export async function POST(req: NextRequest) {
   const email = String(body?.email || "").trim().toLowerCase();
   const newPassword = String(body?.newPassword || "");
 
+  const lock = await checkAuthLockout("reset", `${email}:${ip}`);
+  if (lock.locked) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "reset_locked_out",
+        error: `Too many failed reset attempts. Retry in ${Math.ceil(lock.retryAfterSec / 60)} minute(s).`,
+        request_id: traceparent,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(lock.retryAfterSec), "Cache-Control": "no-store", traceparent },
+      }
+    );
+  }
+
   const result =
     body.mode === "backup-code"
       ? await completeBackupCodeRecovery({
@@ -61,6 +83,7 @@ export async function POST(req: NextRequest) {
         });
 
   if (!result.ok) {
+    await recordAuthFailure("reset", `${email}:${ip}`);
     return NextResponse.json(
       {
         ok: false,
@@ -68,9 +91,12 @@ export async function POST(req: NextRequest) {
         error: result.error || "Unable to reset password.",
         request_id: traceparent,
       },
-      { status: 400, headers: { traceparent } }
+      { status: 400, headers: { "Cache-Control": "no-store", traceparent } }
     );
   }
+
+  await clearAuthFailures("reset", `${email}:${ip}`);
+  await clearAuthFailures("login", `${email}:${ip}`);
 
   return NextResponse.json(
     {

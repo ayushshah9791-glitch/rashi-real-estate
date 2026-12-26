@@ -2,6 +2,7 @@ import { promises as fs } from "fs";
 import os from "os";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
+import { verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
   authorizeSuperadminRequest,
   checkRateLimit,
@@ -166,6 +167,9 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const start = performance.now();
   const traceparent = getOrCreateTraceparent(req);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
   const auth = await authorizeSuperadminRequest(req);
   if (!auth.authorized) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });

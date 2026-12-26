@@ -1,9 +1,10 @@
 import dns from "dns/promises";
 import net from "net";
-import { randomBytes, timingSafeEqual } from "crypto";
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, timingSafeEqual } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   ADMIN_LEGACY_COOKIE_NAME,
+  getAuthSecret,
   SUPERADMIN_COOKIE_NAME,
   verifySuperadminSessionToken,
 } from "@/lib/edge-session";
@@ -442,10 +443,106 @@ export function rateLimitResponse(
         "X-RateLimit-Limit": String(rl.limit),
         "X-RateLimit-Remaining": "0",
         "X-RateLimit-Reset": String(rl.resetAt),
+        "Cache-Control": "no-store",
         traceparent,
       },
     }
   );
+}
+
+/**
+ * Distributed sliding/fixed-window rate limit backed by Upstash Redis when configured,
+ * falling back seamlessly to per-isolate memory limiter on local/unpaired runs.
+ */
+export async function checkRateLimitAsync(
+  bucketKey: string,
+  limit = 20,
+  windowMs = 60_000
+): Promise<{ allowed: boolean; limit: number; remaining: number; resetAt: number }> {
+  const redis = getRedisConfig();
+  if (!redis) {
+    return checkRateLimit(bucketKey, limit, windowMs);
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  const windowSec = Math.max(10, Math.ceil(windowMs / 1000));
+  const slot = Math.floor(nowSec / windowSec);
+  const redisKey = `rashi:rl:${bucketKey}:${slot}`;
+  const resetAt = (slot + 1) * windowSec;
+  try {
+    const res = await fetch(`${redis.url.replace(/\/$/, "")}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${redis.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["INCR", redisKey],
+        ["EXPIRE", redisKey, windowSec + 5],
+      ]),
+      signal: AbortSignal.timeout(900),
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const data = (await res.json()) as Array<{ result?: number }>;
+      const count = Number(data?.[0]?.result ?? 1);
+      return {
+        allowed: count <= limit,
+        limit,
+        remaining: Math.max(0, limit - count),
+        resetAt,
+      };
+    }
+  } catch {
+    // Graceful fallback to local limiter if Redis temporarily unreachable
+  }
+  return checkRateLimit(bucketKey, limit, windowMs);
+}
+
+function deriveVaultAesKey(purpose = "rashi-vault-aes-v1"): Buffer | null {
+  const secret = getAuthSecret();
+  if (!secret) return null;
+  const raw = hkdfSync(
+    "sha256",
+    Buffer.from(secret, "utf8"),
+    Buffer.from("rashi-real-estate-kms-salt", "utf8"),
+    Buffer.from(purpose, "utf8"),
+    32
+  );
+  return Buffer.from(raw);
+}
+
+export function encryptAtRest(plaintext: string): string {
+  const key = deriveVaultAesKey();
+  if (!key) {
+    throw new Error("SUPERADMIN_SECRET is required to encrypt secrets at rest.");
+  }
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `aes256gcm$v1$${iv.toString("base64url")}$${tag.toString("base64url")}$${encrypted.toString("base64url")}`;
+}
+
+export function decryptAtRest(payload: string): string {
+  if (!payload) return "";
+  if (!payload.startsWith("aes256gcm$v1$")) {
+    // Legacy plaintext value not yet re-encrypted on save
+    return payload;
+  }
+  const parts = payload.split("$");
+  if (parts.length !== 5) return "";
+  const key = deriveVaultAesKey();
+  if (!key) return "";
+  try {
+    const iv = Buffer.from(parts[2], "base64url");
+    const tag = Buffer.from(parts[3], "base64url");
+    const ct = Buffer.from(parts[4], "base64url");
+    const decipher = createDecipheriv("aes-256-gcm", key, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(ct), decipher.final()]).toString("utf8");
+  } catch {
+    return "";
+  }
 }
 
 /**
@@ -534,25 +631,47 @@ export function indexByKey<T, K>(items: T[], getKey: (item: T) => K): Map<K, T> 
 
 export type Role = "public" | "sales-admin" | "superadmin";
 
-export function authorizeAdminRequest(req: NextRequest): { authorized: boolean; role: Role } {
+export async function authorizeAdminRequest(
+  req: NextRequest
+): Promise<{ authorized: boolean; role: Role }> {
   const expected = process.env.INQUIRY_ADMIN_TOKEN?.trim();
   const auth = req.headers.get("authorization") || "";
-  const cookieToken = req.cookies.get(ADMIN_LEGACY_COOKIE_NAME)?.value || "";
-  let candidate = "";
   if (auth.startsWith("Bearer ")) {
-    candidate = auth.slice(7).trim();
-  } else if (cookieToken) {
-    try {
-      candidate = decodeURIComponent(cookieToken);
-    } catch {
-      candidate = "";
+    const candidate = auth.slice(7).trim();
+    if (expected && candidate && safeTimingEqual(candidate, expected)) {
+      return { authorized: true, role: "sales-admin" };
     }
+    const tokenHash = process.env.INQUIRY_ADMIN_TOKEN_HASH?.trim();
+    if (tokenHash && candidate) {
+      const { verifySecretScrypt } = await import("@/lib/server/admin-credentials");
+      if (await verifySecretScrypt(candidate, tokenHash)) {
+        return { authorized: true, role: "sales-admin" };
+      }
+    }
+    return { authorized: false, role: "public" };
   }
 
-  if (expected && candidate && safeTimingEqual(candidate, expected)) {
-    return { authorized: true, role: "sales-admin" };
+  // Browser cookie auth MUST carry an HMAC-signed, unexpired, version-matched token (never raw secret cookies)
+  const signedCandidate =
+    req.cookies.get(SUPERADMIN_COOKIE_NAME)?.value ||
+    req.cookies.get(ADMIN_LEGACY_COOKIE_NAME)?.value ||
+    "";
+  if (!signedCandidate) {
+    return { authorized: false, role: "public" };
   }
-  return { authorized: false, role: "public" };
+  try {
+    const decoded = decodeURIComponent(signedCandidate);
+    const payload = await verifySuperadminSessionToken(decoded);
+    if (!payload) return { authorized: false, role: "public" };
+    const { getCurrentSessionVersion } = await import("@/lib/server/admin-credentials");
+    const currentVer = await getCurrentSessionVersion();
+    if ((payload.ver ?? 1) !== currentVer) {
+      return { authorized: false, role: "public" };
+    }
+    return { authorized: true, role: payload.role };
+  } catch {
+    return { authorized: false, role: "public" };
+  }
 }
 
 export async function authorizeSuperadminRequest(
