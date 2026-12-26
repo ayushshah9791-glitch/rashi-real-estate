@@ -39,85 +39,75 @@ interface FloorLightGeometry {
   centroid: [number, number];
 }
 
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
 function buildSideBySideFloorGeometry(): FloorLightGeometry[] {
   const result: FloorLightGeometry[] = [];
   const levels: (1 | 2 | 3 | 4 | 5 | 6)[] = [6, 5, 4, 3, 2, 1];
 
   // =========================================================================
   // BLOCK A — Left-Center Wing (56 Units) in `shree-tower-sides-day/night.webp`
-  // Left corner pier x=17.6% -> Main corner x=34.4% -> Right courtyard corner x=61.3%
+  // Non-linear perspective floor slab lines [F6 top .. F1 bottom] at:
+  // Left corner x=17.6% -> Main pier x=34.8% -> Courtyard edge x=61.1%
   // =========================================================================
   const aLX = 17.6;
-  const aCX = 34.4;
-  const aRX = 61.3;
-  const aLT = 31.0;
-  const aLB = 69.8;
-  const aCT = 23.0;
-  const aCB = 77.6;
-  const aRT = 29.2;
-  const aRB = 73.6;
+  const aCX = 34.8;
+  const aRX = 61.1;
+  const aLY = [31.3, 38.2, 44.8, 51.3, 57.5, 63.5, 69.1];
+  const aCY = [24.8, 34.2, 43.3, 52.1, 60.8, 69.3, 77.5];
+  const aRY = [30.5, 38.1, 45.6, 52.9, 60.0, 67.0, 73.4];
 
   levels.forEach((flr, idx) => {
-    const t0 = idx / 6;
-    const t1 = (idx + 1) / 6;
-    const tMid = (t0 + t1) / 2;
-
     const hitPoints: [number, number][] = [
-      [aLX, lerp(aLT, aLB, t0)],
-      [aCX, lerp(aCT, aCB, t0)],
-      [aRX, lerp(aRT, aRB, t0)],
-      [aRX, lerp(aRT, aRB, t1)],
-      [aCX, lerp(aCT, aCB, t1)],
-      [aLX, lerp(aLT, aLB, t1)],
+      [aLX, aLY[idx]],
+      [aCX, aCY[idx]],
+      [aRX, aRY[idx]],
+      [aRX, aRY[idx + 1]],
+      [aCX, aCY[idx + 1]],
+      [aLX, aLY[idx + 1]],
     ];
 
-    const pY = lerp(aLT, aLB, tMid);
+    const pY = (aLY[idx] + aLY[idx + 1]) / 2;
+    const cY = (aCY[idx] + aCY[idx + 1]) / 2;
     result.push({
       block: "Block A",
       floorNum: flr,
       hitPoints,
       pointerStart: [aLX, pY],
       pointerEnd: [aLX + 2.4, pY - 2.6],
-      centroid: [41.0, lerp(aCT, aCB, tMid)],
+      centroid: [41.0, cY],
     });
   });
 
   // =========================================================================
   // BLOCK B — Right Wing (36 Units) in `shree-tower-sides-day/night.webp`
-  // Inner gap edge x=60.6% -> Front corner x=63.0% -> Right corner x=85.9%
+  // Non-linear perspective floor slab lines [F6 top .. F1 bottom] at:
+  // Left courtyard edge x=61.2% -> Corner pier x=69.3% -> Right corner x=85.8%
   // =========================================================================
-  const bLX = 60.8;
-  const bCX = 63.0;
-  const bRX = 85.9;
-  const bCT = 29.2;
-  const bCB = 71.0;
-  const bRT = 33.4;
-  const bRB = 64.5;
+  const bLX = 61.2;
+  const bCX = 69.3;
+  const bRX = 85.8;
+  const bLY = [30.8, 37.6, 44.5, 51.4, 58.2, 64.8, 69.8];
+  const bCY = [29.8, 37.3, 44.6, 51.8, 58.9, 65.8, 71.8];
+  const bRY = [34.0, 39.7, 45.5, 51.2, 56.6, 61.9, 66.7];
 
   levels.forEach((flr, idx) => {
-    const t0 = idx / 6;
-    const t1 = (idx + 1) / 6;
-    const tMid = (t0 + t1) / 2;
-
     const hitPoints: [number, number][] = [
-      [bLX, lerp(bCT, bCB, t0)],
-      [bRX, lerp(bRT, bRB, t0)],
-      [bRX, lerp(bRT, bRB, t1)],
-      [bLX, lerp(bCT, bCB, t1)],
+      [bLX, bLY[idx]],
+      [bCX, bCY[idx]],
+      [bRX, bRY[idx]],
+      [bRX, bRY[idx + 1]],
+      [bCX, bCY[idx + 1]],
+      [bLX, bLY[idx + 1]],
     ];
 
-    const pY = lerp(bRT, bRB, tMid);
+    const pY = (bRY[idx] + bRY[idx + 1]) / 2;
+    const cY = (bCY[idx] + bCY[idx + 1]) / 2;
     result.push({
       block: "Block B",
       floorNum: flr,
       hitPoints,
       pointerStart: [bRX - 3.6, pY],
       pointerEnd: [bRX - 6.8, pY - 2.4],
-      centroid: [74.0, lerp(bCT, bRB, tMid)],
+      centroid: [74.0, cY],
     });
   });
 
@@ -299,9 +289,6 @@ export default function TowerHeroInteractive({
               src={EXTERIOR_LIGHTING_ASSETS.sides.lightsOverlaySrc}
               alt={`${activeBlock} Floor ${activeFloor} illuminated balcony and window lights overlay`}
               className="w-[100%] h-[100%] object-cover select-none"
-              style={{
-                filter: "drop-shadow(0 0 6px rgba(255, 200, 110, 0.35))",
-              }}
               draggable={false}
             />
           </div>

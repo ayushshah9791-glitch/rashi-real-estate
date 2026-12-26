@@ -162,7 +162,6 @@ export function checkFloorUniformityRatios(counts, minRatio = 0.78) {
 }
 
 test("All 6 floors of both Block A & Block B illuminate uniformly (>=78% of brightest floor)", async () => {
-  const lerp = (a, b, t) => a + (b - a) * t;
   const { data, info } = await sharp(
     path.join(ROOT, "public/assets/reel/shree-tower-sides-lights.webp")
   )
@@ -177,22 +176,29 @@ test("All 6 floors of both Block A & Block B illuminate uniformly (>=78% of brig
 
   const polysA = [];
   const polysB = [];
+  const aLY = [0.313, 0.382, 0.448, 0.513, 0.575, 0.635, 0.691];
+  const aCY = [0.248, 0.342, 0.433, 0.521, 0.608, 0.693, 0.775];
+  const aRY = [0.305, 0.381, 0.456, 0.529, 0.600, 0.670, 0.734];
+  const bLY = [0.308, 0.376, 0.445, 0.514, 0.582, 0.648, 0.698];
+  const bCY = [0.298, 0.373, 0.446, 0.518, 0.589, 0.658, 0.718];
+  const bRY = [0.340, 0.397, 0.455, 0.512, 0.566, 0.619, 0.667];
+
   for (let idx = 0; idx < 6; idx++) {
-    const t0 = idx / 6;
-    const t1 = (idx + 1) / 6;
     polysA.push([
-      [0.176 * W, lerp(0.31, 0.698, t0) * H],
-      [0.344 * W, lerp(0.23, 0.776, t0) * H],
-      [0.613 * W, lerp(0.292, 0.736, t0) * H],
-      [0.613 * W, lerp(0.292, 0.736, t1) * H],
-      [0.344 * W, lerp(0.23, 0.776, t1) * H],
-      [0.176 * W, lerp(0.31, 0.698, t1) * H],
+      [0.176 * W, aLY[idx] * H],
+      [0.348 * W, aCY[idx] * H],
+      [0.611 * W, aRY[idx] * H],
+      [0.611 * W, aRY[idx + 1] * H],
+      [0.348 * W, aCY[idx + 1] * H],
+      [0.176 * W, aLY[idx + 1] * H],
     ]);
     polysB.push([
-      [0.608 * W, lerp(0.292, 0.71, t0) * H],
-      [0.859 * W, lerp(0.334, 0.645, t0) * H],
-      [0.859 * W, lerp(0.334, 0.645, t1) * H],
-      [0.608 * W, lerp(0.292, 0.71, t1) * H],
+      [0.612 * W, bLY[idx] * H],
+      [0.693 * W, bCY[idx] * H],
+      [0.858 * W, bRY[idx] * H],
+      [0.858 * W, bRY[idx + 1] * H],
+      [0.693 * W, bCY[idx + 1] * H],
+      [0.612 * W, bLY[idx + 1] * H],
     ]);
   }
 
