@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { type CmsState } from "@/lib/cms-shared";
 import { getCanonicalSiteOrigin } from "@/lib/site-origin";
+import { buildSafeTelHref } from "@/lib/url-safety";
 import {
   ArrowUpDown,
   Bot,
@@ -61,6 +62,29 @@ interface AutomationConfigResponse {
   instagramHandle: string;
   autoDispatchOnLead: boolean;
   autoQualifyWithAi: boolean;
+  aiConciergeEnabled: boolean;
+  geminiKeyConfigured: boolean;
+  groqKeyConfigured: boolean;
+  openrouterKeyConfigured: boolean;
+  whatsappAccessTokenConfigured: boolean;
+  whatsappVerifyTokenConfigured: boolean;
+  metaAppSecretConfigured: boolean;
+}
+
+interface AiTelemetrySummary {
+  totalQueries: number;
+  cacheHits: number;
+  blockedInjections: number;
+  offTopicDeflections: number;
+  avgLatencyMs: number;
+}
+
+interface AiEvalCheckItem {
+  id: string;
+  label: string;
+  passed: boolean;
+  engine: string;
+  detail: string;
 }
 
 interface AutomationLogItem {
@@ -109,7 +133,7 @@ Architecture: Official Meta WhatsApp Cloud API -> n8n -> Website Single-Source C
    - Open n8n -> New Workflow -> Import from File -> select PROD-WA-LeadIntake-QualifyAndLog-v1.0.json.
    - Set n8n env vars: RASHI_SITE_URL, RASHI_N8N_WEBHOOK_SECRET, GEMINI_API_KEY, META_WA_PHONE_ID, META_WA_ACCESS_TOKEN.
 4. Human Confirmation Rule:
-   - AI drafts answers strictly using RERA specs & /api/units and invites buyers to confirm final allotment & price slabs on +91 9387977977.
+   - AI drafts answers strictly using RERA specs & /api/units and invites buyers to confirm final allotment & price slabs on +91 7099032601.
    - Avoid unofficial QR linking to prevent permanent number bans.
 `;
 
@@ -129,6 +153,7 @@ export default function StudioCrmAutomationsPanel({
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "priority">("newest");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const [siteOrigin, setSiteOrigin] = useState(() => getCanonicalSiteOrigin());
 
   const [autoCfg, setAutoCfg] = useState<AutomationConfigResponse>({
@@ -139,10 +164,30 @@ export default function StudioCrmAutomationsPanel({
     instagramHandle: "@rashirealestate",
     autoDispatchOnLead: true,
     autoQualifyWithAi: true,
+    aiConciergeEnabled: true,
+    geminiKeyConfigured: false,
+    groqKeyConfigured: false,
+    openrouterKeyConfigured: false,
+    whatsappAccessTokenConfigured: false,
+    whatsappVerifyTokenConfigured: false,
+    metaAppSecretConfigured: false,
   });
   const [newSecretInput, setNewSecretInput] = useState("");
+  const [newGeminiKeyInput, setNewGeminiKeyInput] = useState("");
+  const [newGroqKeyInput, setNewGroqKeyInput] = useState("");
+  const [newOpenrouterKeyInput, setNewOpenrouterKeyInput] = useState("");
+  const [newWaTokenInput, setNewWaTokenInput] = useState("");
+  const [newWaVerifyInput, setNewWaVerifyInput] = useState("");
+  const [newMetaSecretInput, setNewMetaSecretInput] = useState("");
   const [logs, setLogs] = useState<AutomationLogItem[]>([]);
   const [savingAuto, setSavingAuto] = useState(false);
+  const [runningEvals, setRunningEvals] = useState(false);
+  const [aiTelemetry, setAiTelemetry] = useState<AiTelemetrySummary | null>(null);
+  const [evalReport, setEvalReport] = useState<{
+    passedCount: number;
+    totalCount: number;
+    checks: AiEvalCheckItem[];
+  } | null>(null);
   const [sampleMsg, setSampleMsg] = useState(
     "Hi, interested in Block B 3 BHK, can we schedule a site visit tomorrow afternoon?"
   );
@@ -151,6 +196,10 @@ export default function StudioCrmAutomationsPanel({
     detectedBhk: string;
     intentSummary: string;
     suggestedAction: string;
+  } | null>(null);
+  const [aiConciergeSim, setAiConciergeSim] = useState<{
+    reply: string;
+    engine: string;
   } | null>(null);
 
   useEffect(() => {
@@ -162,10 +211,12 @@ export default function StudioCrmAutomationsPanel({
         if (!active || !json?.ok) return;
         if (json.config) setAutoCfg(json.config);
         if (Array.isArray(json.logs)) setLogs(json.logs);
+        if (json.aiTelemetry) setAiTelemetry(json.aiTelemetry);
       })
       .catch(() => {});
     return () => {
       active = false;
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     };
   }, []);
 
@@ -198,7 +249,11 @@ export default function StudioCrmAutomationsPanel({
   const copyValue = (key: string, val: string) => {
     navigator.clipboard?.writeText(val).catch(() => {});
     setCopiedKey(key);
-    window.setTimeout(() => setCopiedKey(null), 1800);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      setCopiedKey(null);
+    }, 1800);
   };
 
   const handleGenerateSecret = () => {
@@ -231,7 +286,11 @@ export default function StudioCrmAutomationsPanel({
         l.preferredDate || "",
         l.timeSlot || "",
       ]
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .map((v) => {
+          const s = String(v ?? "");
+          const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+          return `"${safe.replace(/"/g, '""')}"`;
+        })
         .join(",")
     );
     const blob = new Blob([[header.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -281,13 +340,25 @@ export default function StudioCrmAutomationsPanel({
         body: JSON.stringify({
           ...autoCfg,
           newWebhookSecret: newSecretInput.trim() || undefined,
+          newGeminiApiKey: newGeminiKeyInput.trim() || undefined,
+          newGroqApiKey: newGroqKeyInput.trim() || undefined,
+          newOpenrouterApiKey: newOpenrouterKeyInput.trim() || undefined,
+          newWhatsappAccessToken: newWaTokenInput.trim() || undefined,
+          newWhatsappVerifyToken: newWaVerifyInput.trim() || undefined,
+          newMetaAppSecret: newMetaSecretInput.trim() || undefined,
         }),
       });
       const json = await res.json();
       if (!res.ok || !json?.ok) throw new Error(json?.error || "Save failed");
       setAutoCfg(json.config);
       setNewSecretInput("");
-      showToast("ok", "Automation webhook & CRM bridge settings saved securely.");
+      setNewGeminiKeyInput("");
+      setNewGroqKeyInput("");
+      setNewOpenrouterKeyInput("");
+      setNewWaTokenInput("");
+      setNewWaVerifyInput("");
+      setNewMetaSecretInput("");
+      showToast("ok", "AI Concierge, Meta WhatsApp & CRM bridge settings encrypted and saved.");
     } catch (err) {
       showToast("err", err instanceof Error ? err.message : "Unable to save automation settings.");
     } finally {
@@ -303,6 +374,9 @@ export default function StudioCrmAutomationsPanel({
         body: JSON.stringify({ action: "test-webhook" }),
       });
       const json = await res.json();
+      if (!res.ok || !json?.ok) {
+        throw new Error(json?.error || "Test ping failed.");
+      }
       if (json?.logs) setLogs(json.logs);
       showToast(
         json?.result?.delivered ? "ok" : "err",
@@ -310,25 +384,72 @@ export default function StudioCrmAutomationsPanel({
           ? `n8n webhook responded HTTP ${json.result.httpStatus}`
           : "Connection logged cleanly (add your live n8n URL in Step 3 for remote delivery)."
       );
-    } catch {
-      showToast("err", "Unable to dispatch test ping.");
+    } catch (err) {
+      showToast("err", err instanceof Error ? err.message : "Unable to dispatch test ping.");
     }
   };
 
   const handleTestAiQualify = async () => {
     try {
+      const [qualRes, botRes] = await Promise.all([
+        fetch("/api/superadmin/automations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "qualify-preview",
+            sampleMessage: sampleMsg,
+          }),
+        }),
+        fetch("/api/superadmin/automations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "test-ai-concierge",
+            sampleMessage: sampleMsg,
+            channel: "web",
+          }),
+        }),
+      ]);
+      const qualJson = await qualRes.json();
+      const botJson = await botRes.json();
+      if (!qualRes.ok || !botRes.ok || !qualJson?.ok || !botJson?.ok) {
+        throw new Error(qualJson?.error || botJson?.error || "Simulation failed.");
+      }
+      if (qualJson?.ok && qualJson.qualification) setAiSimResult(qualJson.qualification);
+      if (botJson?.ok && botJson.aiReply) {
+        setAiConciergeSim({
+          reply: botJson.aiReply.reply,
+          engine: botJson.aiReply.engine,
+        });
+      }
+      if (botJson?.aiTelemetry) setAiTelemetry(botJson.aiTelemetry);
+    } catch {
+      showToast("err", "AI qualification simulation failed.");
+    }
+  };
+
+  const handleRunAiEvals = async () => {
+    setRunningEvals(true);
+    try {
       const res = await fetch("/api/superadmin/automations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "qualify-preview",
-          sampleMessage: sampleMsg,
-        }),
+        body: JSON.stringify({ action: "run-ai-evals" }),
       });
       const json = await res.json();
-      if (json?.ok && json.qualification) setAiSimResult(json.qualification);
+      if (!res.ok || !json?.ok || !json.evalReport) {
+        throw new Error(json?.error || "Eval failed");
+      }
+      setEvalReport(json.evalReport);
+      if (json.aiTelemetry) setAiTelemetry(json.aiTelemetry);
+      showToast(
+        json.evalReport.passedCount === json.evalReport.totalCount ? "ok" : "err",
+        `AI 7-Layer Eval finished: ${json.evalReport.passedCount}/${json.evalReport.totalCount} passed`
+      );
     } catch {
-      showToast("err", "AI qualification simulation failed.");
+      showToast("err", "Unable to run 7-layer AI evaluation.");
+    } finally {
+      setRunningEvals(false);
     }
   };
 
@@ -398,6 +519,7 @@ export default function StudioCrmAutomationsPanel({
             <Search className="w-3.5 h-3.5 text-[#6E542B] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label="Search inquiries by buyer, mobile, reference ID, or unit"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search buyer, mobile, ref ID, unit..."
@@ -406,6 +528,7 @@ export default function StudioCrmAutomationsPanel({
           </div>
 
           <select
+            aria-label="Filter leads by priority"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as typeof priorityFilter)}
             className="sm:col-span-2 rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FBFBFD] px-2.5 py-2 text-[0.75rem]"
@@ -417,6 +540,7 @@ export default function StudioCrmAutomationsPanel({
           </select>
 
           <select
+            aria-label="Filter leads by pipeline stage"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
             className="sm:col-span-3 rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FBFBFD] px-2.5 py-2 text-[0.75rem]"
@@ -450,7 +574,7 @@ export default function StudioCrmAutomationsPanel({
               className={`py-[0.3em] px-[0.8em] rounded-full text-[0.6875rem] font-medium border-[1px] cursor-pointer ${
                 deptFilter === d
                   ? "bg-[#6E542B] text-[#FFFFFF] border-[#6E542B]"
-                  : "bg-[#FBFBFD] text-[#424245] border-[#1D1D1F]/12"
+                  : "bg-[#FBFBFD] text-[#424245] border-[#1D1D1F]/15"
               }`}
             >
               {d === "all" ? "All Desks" : d === "sales" ? "Sales Desk" : "Technical Desk"}
@@ -475,7 +599,7 @@ export default function StudioCrmAutomationsPanel({
                   <th className="py-2.5 px-3 text-right">Quick Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1D1D1F]/8">
+              <tbody className="divide-y divide-[#1D1D1F]/10">
                 {filteredLeads.map((item) => (
                   <tr key={item.id} className="hover:bg-[#FBFBFD] transition-colors">
                     <td className="py-2.5 px-3 align-top">
@@ -538,7 +662,8 @@ export default function StudioCrmAutomationsPanel({
                           <MessageCircle className="w-3.5 h-3.5" />
                         </a>
                         <a
-                          href={`tel:+91${item.phone.replace(/\D/g, "")}`}
+                          href={buildSafeTelHref(item.phone)}
+                          aria-label={`Call ${item.name}`}
                           className="p-1.5 rounded-full border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] text-[#1D1D1F] hover:border-[#8D7147]"
                           title="Call Buyer"
                         >
@@ -654,18 +779,18 @@ export default function StudioCrmAutomationsPanel({
         </div>
 
         {/* 4 Numbered Visual Wizard Steps */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Step 1: Copy Endpoints */}
-          <div className="rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-2.5">
-            <span className="text-[0.6875rem] font-mono uppercase font-bold text-[#6E542B] block">
+          <div className="min-w-0 overflow-hidden rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-2.5">
+            <span className="text-[0.6875rem] font-mono uppercase font-bold text-[#6E542B] block break-words">
               Step 1 · Copy Website API Links
             </span>
-            <p className="text-[0.75rem] text-[#5A5D64]">
-              Paste these into n8n so Gemini reads real inventory and syncs buyers straight to your Data Table above.
+            <p className="text-[0.75rem] text-[#5A5D64] leading-relaxed">
+              Paste these into n8n or Meta Business Suite so inquiries sync cleanly to your Data Table.
             </p>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 rounded-[10px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 px-2.5 py-1.5 text-[0.6875rem] font-mono">
-                <span className="truncate">{siteOrigin}/api/webhooks/n8n</span>
+            <div className="space-y-1.5 min-w-0">
+              <div className="min-w-0 flex items-center justify-between gap-2 rounded-[10px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 px-2.5 py-1.5 text-[0.6875rem] font-mono">
+                <span className="min-w-0 flex-1 truncate">{siteOrigin}/api/webhooks/n8n</span>
                 <button
                   type="button"
                   onClick={() => copyValue("wh", `${siteOrigin}/api/webhooks/n8n`)}
@@ -675,8 +800,19 @@ export default function StudioCrmAutomationsPanel({
                   <span>{copiedKey === "wh" ? "Copied" : "Copy"}</span>
                 </button>
               </div>
-              <div className="flex items-center justify-between gap-2 rounded-[10px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 px-2.5 py-1.5 text-[0.6875rem] font-mono">
-                <span className="truncate">{siteOrigin}/api/units</span>
+              <div className="min-w-0 flex items-center justify-between gap-2 rounded-[10px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 px-2.5 py-1.5 text-[0.6875rem] font-mono">
+                <span className="min-w-0 flex-1 truncate">{siteOrigin}/api/webhooks/whatsapp</span>
+                <button
+                  type="button"
+                  onClick={() => copyValue("wa-cloud", `${siteOrigin}/api/webhooks/whatsapp`)}
+                  className="text-[#6E542B] hover:text-[#1D1D1F] shrink-0 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  {copiedKey === "wa-cloud" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedKey === "wa-cloud" ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
+              <div className="min-w-0 flex items-center justify-between gap-2 rounded-[10px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 px-2.5 py-1.5 text-[0.6875rem] font-mono">
+                <span className="min-w-0 flex-1 truncate">{siteOrigin}/api/units</span>
                 <button
                   type="button"
                   onClick={() => copyValue("units", `${siteOrigin}/api/units`)}
@@ -690,25 +826,25 @@ export default function StudioCrmAutomationsPanel({
           </div>
 
           {/* Step 2: 1-Click Secret Key */}
-          <div className="rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-2.5">
-            <span className="text-[0.6875rem] font-mono uppercase font-bold text-[#6E542B] block">
-              Step 2 · Generate &amp; Save Webhook Secret ({autoCfg.webhookSecretConfigured ? "Active" : "Not Set"})
+          <div className="min-w-0 overflow-hidden rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-2.5">
+            <span className="text-[0.6875rem] font-mono uppercase font-bold text-[#6E542B] block break-words">
+              Step 2 · Webhook Secret ({autoCfg.webhookSecretConfigured ? "Active" : "Not Set"})
             </span>
-            <p className="text-[0.75rem] text-[#5A5D64]">
+            <p className="text-[0.75rem] text-[#5A5D64] leading-relaxed">
               Creates a private key header (<code>x-rashi-webhook-secret</code>) so external bots cannot spoof leads.
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2 min-w-0">
               <input
                 type="text"
                 value={newSecretInput}
                 onChange={(e) => setNewSecretInput(e.target.value)}
                 placeholder="Click Generate or type >=8 char secret"
-                className="flex-1 rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem] font-mono"
+                className="min-w-0 w-[100%] sm:flex-1 rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem] font-mono"
               />
               <button
                 type="button"
                 onClick={handleGenerateSecret}
-                className="py-[0.4em] px-[0.85em] rounded-[10px] bg-[#1D1D1F] text-[#FFFFFF] text-[0.6875rem] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="py-[0.45em] px-[0.95em] rounded-[10px] bg-[#1D1D1F] text-[#FFFFFF] text-[0.6875rem] font-medium inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"
               >
                 <KeyRound className="w-3.5 h-3.5 text-[#D4BE98]" />
                 <span>Generate</span>
@@ -717,8 +853,8 @@ export default function StudioCrmAutomationsPanel({
           </div>
 
           {/* Step 3: Meta Phone ID & Outbound n8n URL */}
-          <div className="rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-2.5">
-            <span className="text-[0.6875rem] font-mono uppercase font-bold text-[#6E542B] block">
+          <div className="min-w-0 overflow-hidden rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-2.5">
+            <span className="text-[0.6875rem] font-mono uppercase font-bold text-[#6E542B] block break-words">
               Step 3 · Paste n8n &amp; Meta Cloud IDs
             </span>
             <input
@@ -726,49 +862,58 @@ export default function StudioCrmAutomationsPanel({
               value={autoCfg.n8nWebhookUrl}
               onChange={(e) => setAutoCfg({ ...autoCfg, n8nWebhookUrl: e.target.value })}
               placeholder="Outbound n8n Webhook URL (optional)"
-              className="w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
+              className="min-w-0 w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
               <input
                 type="text"
                 value={autoCfg.whatsappPhoneNumberId}
                 onChange={(e) => setAutoCfg({ ...autoCfg, whatsappPhoneNumberId: e.target.value })}
                 placeholder="Meta Phone ID"
-                className="rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
+                className="min-w-0 w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
               />
               <input
                 type="text"
                 value={autoCfg.instagramHandle}
                 onChange={(e) => setAutoCfg({ ...autoCfg, instagramHandle: e.target.value })}
                 placeholder="Instagram Handle"
-                className="rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
+                className="min-w-0 w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
               />
             </div>
           </div>
 
           {/* Step 4: Save & Health Check */}
-          <div className="rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-2.5 flex flex-col justify-between">
-            <div className="space-y-1.5">
+          <div className="min-w-0 overflow-hidden rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-2.5 flex flex-col justify-between">
+            <div className="space-y-1.5 min-w-0">
               <span className="text-[0.6875rem] font-mono uppercase font-bold text-[#6E542B] block">
-                Step 4 · Save &amp; Test Connection
+                Step 4 · Automation Switches &amp; Save
               </span>
-              <label className="flex items-center gap-2 text-[0.75rem] cursor-pointer">
+              <label className="flex items-start gap-2 text-[0.75rem] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoCfg.autoDispatchOnLead}
                   onChange={(e) => setAutoCfg({ ...autoCfg, autoDispatchOnLead: e.target.checked })}
-                  className="accent-[#6E542B]"
+                  className="mt-0.5 accent-[#6E542B] shrink-0"
                 />
                 <span>Notify n8n automatically when new buyer submits form</span>
               </label>
-              <label className="flex items-center gap-2 text-[0.75rem] cursor-pointer">
+              <label className="flex items-start gap-2 text-[0.75rem] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoCfg.autoQualifyWithAi}
                   onChange={(e) => setAutoCfg({ ...autoCfg, autoQualifyWithAi: e.target.checked })}
-                  className="accent-[#6E542B]"
+                  className="mt-0.5 accent-[#6E542B] shrink-0"
                 />
                 <span>Score buyer intent (Hot / Warm) automatically</span>
+              </label>
+              <label className="flex items-start gap-2 text-[0.75rem] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoCfg.aiConciergeEnabled}
+                  onChange={(e) => setAutoCfg({ ...autoCfg, aiConciergeEnabled: e.target.checked })}
+                  className="mt-0.5 accent-[#6E542B] shrink-0"
+                />
+                <span>Enable 3D Branded Shree AI Advisor widget on website</span>
               </label>
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -779,7 +924,7 @@ export default function StudioCrmAutomationsPanel({
                 className="btn-emerald-rect text-[0.6875rem] cursor-pointer disabled:opacity-50"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-[#D4BE98]" />
-                <span>{savingAuto ? "Saving..." : "Save Webhook Settings"}</span>
+                <span>{savingAuto ? "Saving..." : "Save AI & Webhook Settings"}</span>
               </button>
               <button
                 type="button"
@@ -793,14 +938,121 @@ export default function StudioCrmAutomationsPanel({
           </div>
         </div>
 
-        {/* Reply Templates + AI Prompt (Saved via Publish) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t-[1px] border-[#1D1D1F]/10">
-          <div>
+        {/* Step 5: Encrypted Free Multi-Provider AI & Meta WhatsApp Cloud Vault */}
+        <div className="min-w-0 overflow-hidden rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[0.6875rem] font-mono uppercase font-bold text-[#6E542B]">
+              Step 5 · Encrypted AI Multi-Router &amp; Meta WhatsApp Cloud Vault (AES-256-GCM)
+            </span>
+            <span className="text-[0.6875rem] font-mono text-[#5A5D64] break-words">
+              Gemini: {autoCfg.geminiKeyConfigured ? "Active" : "Fallback"} · Groq:{" "}
+              {autoCfg.groqKeyConfigured ? "Active" : "Optional"} · OpenRouter:{" "}
+              {autoCfg.openrouterKeyConfigured ? "Active" : "Optional"} · Meta:{" "}
+              {autoCfg.whatsappAccessTokenConfigured ? "Active" : "Not Set"}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 min-w-0">
+            <div className="min-w-0 space-y-1">
+              <label className="block text-[0.6875rem] font-medium text-[#1D1D1F]">
+                Google Gemini Key (Primary Free Tier)
+              </label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newGeminiKeyInput}
+                onChange={(e) => setNewGeminiKeyInput(e.target.value)}
+                placeholder={autoCfg.geminiKeyConfigured ? "Configured (type to replace)" : "Paste GEMINI_API_KEY"}
+                className="min-w-0 w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-[0.6875rem] font-medium text-[#1D1D1F]">
+                Groq API Key (Free Llama Fallback)
+              </label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newGroqKeyInput}
+                onChange={(e) => setNewGroqKeyInput(e.target.value)}
+                placeholder={autoCfg.groqKeyConfigured ? "Configured (type to replace)" : "Optional GROQ_API_KEY"}
+                className="min-w-0 w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-[0.6875rem] font-medium text-[#1D1D1F]">
+                OpenRouter Key (:free Backup Router)
+              </label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newOpenrouterKeyInput}
+                onChange={(e) => setNewOpenrouterKeyInput(e.target.value)}
+                placeholder={autoCfg.openrouterKeyConfigured ? "Configured (type to replace)" : "Optional OPENROUTER_API_KEY"}
+                className="min-w-0 w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-[0.6875rem] font-medium text-[#1D1D1F]">
+                Meta WhatsApp Access Token
+              </label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newWaTokenInput}
+                onChange={(e) => setNewWaTokenInput(e.target.value)}
+                placeholder={
+                  autoCfg.whatsappAccessTokenConfigured
+                    ? "Configured (type to replace)"
+                    : "Meta WA Access Token"
+                }
+                className="min-w-0 w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-[0.6875rem] font-medium text-[#1D1D1F]">
+                Meta Hub Verify Token
+              </label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newWaVerifyInput}
+                onChange={(e) => setNewWaVerifyInput(e.target.value)}
+                placeholder={
+                  autoCfg.whatsappVerifyTokenConfigured
+                    ? "Configured (type to replace)"
+                    : "Meta Hub Verify Token"
+                }
+                className="min-w-0 w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label className="block text-[0.6875rem] font-medium text-[#1D1D1F]">
+                Meta App Secret (HMAC Verify)
+              </label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newMetaSecretInput}
+                onChange={(e) => setNewMetaSecretInput(e.target.value)}
+                placeholder={
+                  autoCfg.metaAppSecretConfigured
+                    ? "Configured (type to replace)"
+                    : "Meta App Secret"
+                }
+                className="min-w-0 w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.75rem]"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Custom Business Knowledge Base Notes + Reply Templates */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2 border-t-[1px] border-[#1D1D1F]/10 min-w-0">
+          <div className="min-w-0">
             <label className="block text-[0.75rem] font-semibold mb-1">
               WhatsApp Quick-Reply Script
             </label>
             <textarea
-              rows={2}
+              rows={3}
               value={draft.automationTemplates.whatsappReplyTemplate}
               onChange={(e) =>
                 setDraft({
@@ -811,16 +1063,16 @@ export default function StudioCrmAutomationsPanel({
                   },
                 })
               }
-              className="w-[100%] rounded-[12px] border-[1px] border-[#1D1D1F]/15 bg-[#FBFBFD] px-3 py-2 text-[0.8125rem]"
+              className="min-w-0 w-[100%] rounded-[12px] border-[1px] border-[#1D1D1F]/15 bg-[#FBFBFD] px-3 py-2 text-[0.8125rem]"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="block text-[0.75rem] font-semibold mb-1 flex items-center gap-1.5">
               <Bot className="w-3.5 h-3.5 text-[#8D7147]" />
-              <span>AI Qualification Instructions</span>
+              <span>Layer 1 · AI System Instructions</span>
             </label>
             <textarea
-              rows={2}
+              rows={3}
               value={draft.automationTemplates.aiQualificationPrompt}
               onChange={(e) =>
                 setDraft({
@@ -831,43 +1083,115 @@ export default function StudioCrmAutomationsPanel({
                   },
                 })
               }
-              className="w-[100%] rounded-[12px] border-[1px] border-[#1D1D1F]/15 bg-[#FBFBFD] px-3 py-2 text-[0.8125rem]"
+              className="min-w-0 w-[100%] rounded-[12px] border-[1px] border-[#1D1D1F]/15 bg-[#FBFBFD] px-3 py-2 text-[0.8125rem]"
+            />
+          </div>
+          <div className="min-w-0">
+            <label className="block text-[0.75rem] font-semibold mb-1">
+              Layer 2 · Business RAG Knowledge Notes
+            </label>
+            <textarea
+              rows={3}
+              value={draft.automationTemplates.aiKnowledgeBaseNotes}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  automationTemplates: {
+                    ...draft.automationTemplates,
+                    aiKnowledgeBaseNotes: e.target.value,
+                  },
+                })
+              }
+              className="min-w-0 w-[100%] rounded-[12px] border-[1px] border-[#1D1D1F]/15 bg-[#FBFBFD] px-3 py-2 text-[0.8125rem]"
             />
           </div>
         </div>
 
-        {/* AI Qualification Test Simulator */}
-        <div className="rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-2.5">
-          <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-semibold text-[#1D1D1F]">
-            <Sparkles className="w-3.5 h-3.5 text-[#8D7147]" />
-            <span>Test Buyer Intent Scorer</span>
-          </span>
-          <div className="flex flex-col sm:flex-row gap-2">
+        {/* Layer 7: AI Simulator + 1-Click 6-Point Grounding & Guardrail Eval Scorecard */}
+        <div className="min-w-0 overflow-hidden rounded-[16px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-semibold text-[#1D1D1F]">
+              <Sparkles className="w-3.5 h-3.5 text-[#8D7147]" />
+              <span>Layer 7 · Live AI Advisor Simulator, Guardrail Evals &amp; Telemetry</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] font-mono text-[#5A5D64]">
+              {aiTelemetry && (
+                <span>
+                  Queries: {aiTelemetry.totalQueries} · Cache Hits: {aiTelemetry.cacheHits} · Blocked:{" "}
+                  {aiTelemetry.blockedInjections} · Avg: {aiTelemetry.avgLatencyMs}ms
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={runningEvals}
+                onClick={handleRunAiEvals}
+                className="py-[0.4em] px-[0.95em] rounded-full bg-[#1D1D1F] hover:bg-[#6E542B] text-[#FFFFFF] text-[0.6875rem] font-medium cursor-pointer disabled:opacity-50"
+              >
+                {runningEvals ? "Running Evals..." : "Run 6-Point AI Eval"}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2 min-w-0">
             <input
               type="text"
               value={sampleMsg}
               onChange={(e) => setSampleMsg(e.target.value)}
-              className="flex-1 rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-3 py-2 text-[0.8125rem]"
+              className="min-w-0 w-[100%] sm:flex-1 rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-3 py-2 text-[0.8125rem]"
             />
             <button
               type="button"
               onClick={handleTestAiQualify}
               className="py-[0.5em] px-[1.1em] rounded-full bg-[#1D1D1F] text-[#FFFFFF] text-[0.75rem] font-medium cursor-pointer shrink-0"
             >
-              Simulate Score
+              Simulate AI &amp; Score
             </button>
           </div>
+
+          {evalReport && (
+            <div className="rounded-[12px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-3 space-y-2">
+              <div className="text-[0.75rem] font-mono font-semibold text-[#6E542B]">
+                Eval Scorecard: {evalReport.passedCount}/{evalReport.totalCount} Passed
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                {evalReport.checks.map((chk) => (
+                  <div
+                    key={chk.id}
+                    className={`rounded-[10px] border-[1px] p-2.5 text-[0.75rem] min-w-0 ${
+                      chk.passed
+                        ? "bg-emerald-50/60 border-emerald-200 text-emerald-900"
+                        : "bg-red-50 border-red-200 text-red-900"
+                    }`}
+                  >
+                    <p className="font-semibold truncate">{chk.label}</p>
+                    <p className="text-[0.6875rem] opacity-85 break-words mt-0.5">{chk.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {aiSimResult && (
-            <div className="text-[0.75rem] font-mono bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 rounded-[10px] p-3 flex flex-wrap gap-3 text-[#1D1D1F]">
-              <span>
-                Priority: <strong>{aiSimResult.priority.toUpperCase()}</strong>
-              </span>
-              <span>
-                Wing/Unit: <strong>{aiSimResult.detectedBhk}</strong>
-              </span>
-              <span>
-                Next Action: <strong>{aiSimResult.suggestedAction}</strong>
-              </span>
+            <div className="text-[0.75rem] font-mono bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 rounded-[10px] p-3 space-y-2 text-[#1D1D1F]">
+              <div className="flex flex-wrap gap-3">
+                <span>
+                  Priority: <strong>{aiSimResult.priority.toUpperCase()}</strong>
+                </span>
+                <span>
+                  Wing/Unit: <strong>{aiSimResult.detectedBhk}</strong>
+                </span>
+                <span>
+                  Next Action: <strong>{aiSimResult.suggestedAction}</strong>
+                </span>
+              </div>
+              {aiConciergeSim && (
+                <div className="pt-2 border-t-[1px] border-[#1D1D1F]/10 font-sans text-[0.8125rem] text-[#1D1D1F]">
+                  <span className="text-[0.6875rem] font-mono uppercase text-[#6E542B] block mb-1">
+                    AI Advisor Preview ({aiConciergeSim.engine})
+                  </span>
+                  <p className="whitespace-pre-line leading-relaxed break-words">{aiConciergeSim.reply}</p>
+                </div>
+              )}
             </div>
           )}
         </div>

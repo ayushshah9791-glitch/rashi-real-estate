@@ -745,7 +745,7 @@ function buildBlockA3BHKRooms(flipZ: boolean): RoomSpec3D[] {
       color: "#34D399",
       kind: "balcony",
       entryYawRad: Math.PI / 2,
-      referencePhotoSrc: "/assets/projects/shree-tower-view.png",
+      referencePhotoSrc: "/assets/extracted/shree-tower-view.webp",
     },
   ];
 }

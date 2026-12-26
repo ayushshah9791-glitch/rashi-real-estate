@@ -5,7 +5,7 @@ import {
   createSignedToken,
   getCaptchaSecret,
 } from "@/lib/edge-session";
-import { checkRateLimit, getClientIp, getOrCreateTraceparent } from "@/lib/server/ops";
+import { checkRateLimitAsync, getClientIp, getOrCreateTraceparent, rateLimitResponse } from "@/lib/server/ops";
 
 const CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
@@ -44,20 +44,9 @@ function buildSvgCaptcha(code: string): string {
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
   const traceparent = getOrCreateTraceparent(req);
-  const rl = checkRateLimit(`captcha:${ip}`, 40, 60_000);
+  const rl = await checkRateLimitAsync(`captcha:${ip}`, 40, 60_000);
   if (!rl.allowed) {
-    return NextResponse.json(
-      { ok: false, code: "rate_limit_exceeded", error: "Too many security challenges requested." },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": "60",
-          "X-RateLimit-Limit": String(rl.limit),
-          "X-RateLimit-Remaining": "0",
-          traceparent,
-        },
-      }
-    );
+    return rateLimitResponse(rl, traceparent, "Too many security challenges requested.");
   }
 
   const secret = getCaptchaSecret();
@@ -66,7 +55,7 @@ export async function GET(req: NextRequest) {
       {
         ok: false,
         code: "auth_secret_missing",
-        error: "SUPERADMIN_SECRET or INQUIRY_ADMIN_TOKEN must be configured.",
+        error: "Server authentication configuration is incomplete.",
       },
       { status: 503, headers: { "Cache-Control": "no-store", traceparent } }
     );

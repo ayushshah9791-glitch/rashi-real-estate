@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import { useSiteData } from "@/components/SiteDataProvider";
@@ -37,17 +37,30 @@ export default function PrivacyRightsPage() {
   const [phone, setPhone] = useState("");
   const [details, setDetails] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const idemKeyRef = useRef<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [refId, setRefId] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || submitting) return;
     setErrorMsg(null);
+    if (!idemKeyRef.current) {
+      idemKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `dsr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await fetch("/api/privacy-rights", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idemKeyRef.current,
+        },
         body: JSON.stringify({
           requestType,
           name,
@@ -61,6 +74,7 @@ export default function PrivacyRightsPage() {
         setErrorMsg(json?.error || "Unable to submit DPDP request.");
         return;
       }
+      idemKeyRef.current = null;
       setRefId(json.referenceId);
       setName("");
       setEmail("");
@@ -69,6 +83,7 @@ export default function PrivacyRightsPage() {
     } catch {
       setErrorMsg("Network error submitting your request. Please email directly.");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -113,10 +128,11 @@ export default function PrivacyRightsPage() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-2">
+                  <label htmlFor="dpdp-request-type" className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-2">
                     Select Statutory Right (DPDP Sections 11–13)
                   </label>
                   <select
+                    id="dpdp-request-type"
                     value={requestType}
                     onChange={(e) => setRequestType(e.target.value as RequestType)}
                     className="w-[100%] rounded-[12px] border-[1px] border-[#111214]/15 bg-[#FAF8F5] px-4 py-3 text-[0.875rem] text-[#111214] focus:outline-none focus:border-[#8D7147]"
@@ -141,10 +157,11 @@ export default function PrivacyRightsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-1.5">
+                    <label htmlFor="dpdp-full-name" className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-1.5">
                       Full Name *
                     </label>
                     <input
+                      id="dpdp-full-name"
                       type="text"
                       required
                       value={name}
@@ -154,10 +171,11 @@ export default function PrivacyRightsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-1.5">
+                    <label htmlFor="dpdp-email" className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-1.5">
                       Email Address *
                     </label>
                     <input
+                      id="dpdp-email"
                       type="email"
                       required
                       value={email}
@@ -169,10 +187,11 @@ export default function PrivacyRightsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-1.5">
+                  <label htmlFor="dpdp-phone" className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-1.5">
                     Phone Number Used During Inquiry
                   </label>
                   <input
+                    id="dpdp-phone"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -182,10 +201,11 @@ export default function PrivacyRightsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-1.5">
+                  <label htmlFor="dpdp-details" className="block text-[0.75rem] font-mono uppercase tracking-wider text-[#6E542B] mb-1.5">
                     Request Details / Inquiry Reference ID
                   </label>
                   <textarea
+                    id="dpdp-details"
                     rows={4}
                     value={details}
                     onChange={(e) => setDetails(e.target.value)}

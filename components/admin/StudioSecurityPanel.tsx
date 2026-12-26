@@ -44,6 +44,9 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
   const [savingPass, setSavingPass] = useState(false);
 
   const [generatingCodes, setGeneratingCodes] = useState(false);
+  const savingEmailRef = useRef(false);
+  const savingPassRef = useRef(false);
+  const generatingCodesRef = useRef(false);
   const [freshCodes, setFreshCodes] = useState<string[] | null>(null);
   const [copiedCodes, setCopiedCodes] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -86,6 +89,8 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
 
   const handleSaveRecoveryEmail = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingEmailRef.current || savingEmail) return;
+    savingEmailRef.current = true;
     setSavingEmail(true);
     try {
       const res = await fetch("/api/superadmin/auth/security", {
@@ -100,12 +105,14 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
     } catch (err) {
       showToast("err", err instanceof Error ? err.message : "Unable to update email.");
     } finally {
+      savingEmailRef.current = false;
       setSavingEmail(false);
     }
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingPassRef.current || savingPass) return;
     if (!policyMet) {
       showToast("err", "Password must be 10+ chars with upper, lower, number, and no outer spaces.");
       return;
@@ -114,6 +121,7 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
       showToast("err", "New passwords do not match.");
       return;
     }
+    savingPassRef.current = true;
     setSavingPass(true);
     try {
       const res = await fetch("/api/superadmin/auth/security", {
@@ -135,11 +143,14 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
     } catch (err) {
       showToast("err", err instanceof Error ? err.message : "Unable to rotate password.");
     } finally {
+      savingPassRef.current = false;
       setSavingPass(false);
     }
   };
 
   const handleGenerateBackupCodes = async () => {
+    if (generatingCodesRef.current || generatingCodes) return;
+    generatingCodesRef.current = true;
     setGeneratingCodes(true);
     try {
       const res = await fetch("/api/superadmin/auth/security", {
@@ -155,6 +166,7 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
     } catch (err) {
       showToast("err", err instanceof Error ? err.message : "Unable to generate codes.");
     } finally {
+      generatingCodesRef.current = false;
       setGeneratingCodes(false);
     }
   };
@@ -267,8 +279,9 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
             OTP recovery emails from `/superadmin/forgot-password` are sent exclusively to this verified address.
           </p>
           <div>
-            <label className="block text-[0.75rem] font-medium mb-1">Admin Recovery Inbox</label>
+            <label htmlFor="sec-recovery-email" className="block text-[0.75rem] font-medium mb-1">Admin Recovery Inbox</label>
             <input
+              id="sec-recovery-email"
               type="email"
               required
               value={recoveryEmail}
@@ -294,8 +307,9 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
             <h3 className="font-serif text-[1.25rem]">Change Admin Password</h3>
           </div>
           <div>
-            <label className="block text-[0.75rem] font-medium mb-1">Current Password</label>
+            <label htmlFor="sec-current-password" className="block text-[0.75rem] font-medium mb-1">Current Password</label>
             <input
+              id="sec-current-password"
               type="password"
               required
               value={currentPassword}
@@ -304,8 +318,9 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
             />
           </div>
           <div>
-            <label className="block text-[0.75rem] font-medium mb-1">New Password</label>
+            <label htmlFor="sec-new-password" className="block text-[0.75rem] font-medium mb-1">New Password</label>
             <input
+              id="sec-new-password"
               type="password"
               required
               minLength={10}
@@ -315,8 +330,9 @@ export default function StudioSecurityPanel({ showToast }: StudioSecurityPanelPr
             />
           </div>
           <div>
-            <label className="block text-[0.75rem] font-medium mb-1">Confirm New Password</label>
+            <label htmlFor="sec-confirm-password" className="block text-[0.75rem] font-medium mb-1">Confirm New Password</label>
             <input
+              id="sec-confirm-password"
               type="password"
               required
               minLength={10}

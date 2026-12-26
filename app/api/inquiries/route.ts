@@ -3,12 +3,13 @@ import { verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
   authorizeAdminRequest,
   authorizeSuperadminRequest,
-  checkRateLimit,
+  checkRateLimitAsync,
   dispatchLeadNotifications,
   getClientIp,
   getOrCreateTraceparent,
   indexByKey,
   logStructured,
+  rateLimitResponse,
   readIdempotencyRecord,
   recordApiLatency,
   withTimeout,
@@ -19,6 +20,7 @@ import {
   qualifyLeadIntent,
 } from "@/lib/server/automations";
 import {
+  generateInquiryReferenceId,
   mutateInquiries,
   readInquiries,
   type InquiryDepartment,
@@ -98,39 +100,37 @@ export async function POST(req: NextRequest) {
   const start = performance.now();
   const route = "/api/inquiries";
   const ip = getClientIp(req);
+  const traceparent = getOrCreateTraceparent(req);
 
-  const rl = checkRateLimit(`${route}:post:${ip}`, 15, 60_000);
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
+  const rl = await checkRateLimitAsync(`${route}:post:${ip}`, 15, 60_000);
   if (!rl.allowed) {
     recordApiLatency(route, performance.now() - start, 429);
     logStructured("warn", "inquiry_rate_limited", { route, ip });
-    return NextResponse.json(
-      { error: "Too many inquiry attempts. Please call +91 7099032601 or retry in a minute." },
-      {
-        status: 429,
-        headers: {
-          "X-RateLimit-Limit": String(rl.limit),
-          "X-RateLimit-Remaining": "0",
-          "X-RateLimit-Reset": String(rl.resetAt),
-        },
-      }
+    return rateLimitResponse(
+      rl,
+      traceparent,
+      "Too many inquiry attempts. Please call +91 7099032601 or retry in a minute."
     );
   }
 
   const idemKey = req.headers.get("idempotency-key")?.trim() || null;
-  const cachedIdem = readIdempotencyRecord(idemKey);
+  const cachedIdem = readIdempotencyRecord(idemKey, `${route}:${ip}`);
   if (cachedIdem) {
     recordApiLatency(route, performance.now() - start, cachedIdem.status);
     return NextResponse.json(cachedIdem.body, {
       status: cachedIdem.status,
-      headers: { "X-Idempotent-Replay": "true" },
+      headers: { "X-Idempotent-Replay": "true", traceparent },
     });
   }
 
   try {
     const body = await withTimeout(req.json(), 2500, "parseJson");
-    const name = String(body.name || "").trim();
-    const phone = String(body.phone || "").replace(/\D/g, "");
-    const email = String(body.email || "").trim();
+    const name = String(body.name || "").trim().slice(0, 80);
+    const phone = String(body.phone || "").replace(/\D/g, "").slice(0, 15);
+    const email = String(body.email || "").trim().slice(0, 120);
     if (body.consentAccepted !== true) {
       recordApiLatency(route, performance.now() - start, 400);
       return NextResponse.json(
@@ -152,22 +152,58 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
     }
 
-    const reqText = String(body.requirement || "Site Visit");
+    const reqText = String(body.requirement || "Site Visit").trim().slice(0, 120);
+    const unitPreference = String(body.unitPreference || "Shree Tower 2/3 BHK").trim().slice(0, 100);
+    const preferredDate = String(body.preferredDate || "Flexible").trim().slice(0, 60);
+    const timeSlot = String(body.timeSlot || "Preferred Slot").trim().slice(0, 60);
+    const cleanNotes = String(body.message || body.notes || "").trim().slice(0, 800);
     const department: InquiryDepartment =
       body.department === "technical" || /technical|website|bug|support/i.test(reqText)
         ? "technical"
         : "sales";
 
     const now = new Date();
-    const ymd = now.toISOString().slice(0, 10).replace(/-/g, "");
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    const id = `RSH-${ymd}-${rand}`;
-
     const source: InquiryRecord["source"] =
       body.source === "contact" || body.source === "schedule-page" || body.source === "emi-calculator"
         ? body.source
         : "modal";
 
+    const qualification = qualifyLeadIntent({
+      source,
+      unitPreference,
+      preferredDate,
+      requirement: reqText,
+      message: cleanNotes,
+    });
+
+    // Persist record durably FIRST before firing external notifications or webhooks
+    const { result: savedRecord, storageBackend } = await mutateInquiries((existing) => {
+      const id = generateInquiryReferenceId(existing);
+      const nextRecord: InquiryRecord = {
+        id,
+        createdAt: now.toISOString(),
+        source,
+        department,
+        status: "new",
+        consentAccepted: true,
+        consentSource: source,
+        name,
+        phone,
+        email: email || undefined,
+        unitPreference,
+        preferredDate,
+        timeSlot,
+        requirement: reqText,
+        message: cleanNotes || undefined,
+        priority: qualification.priority,
+      };
+      return {
+        next: [...existing, nextRecord],
+        result: nextRecord,
+      };
+    });
+
+    const id = savedRecord.id;
     const delivery = await dispatchLeadNotifications({
       id,
       department,
@@ -175,48 +211,12 @@ export async function POST(req: NextRequest) {
       name,
       phone,
       email: email || undefined,
-      unitPreference: String(body.unitPreference || "Shree Tower 2/3 BHK"),
-      preferredDate: String(body.preferredDate || "Flexible"),
-      timeSlot: String(body.timeSlot || "Preferred Slot"),
+      unitPreference,
+      preferredDate,
+      timeSlot,
       requirement: reqText,
-      message: String(body.message || body.notes || "").slice(0, 800) || undefined,
+      message: cleanNotes || undefined,
     });
-
-    const qualification = qualifyLeadIntent({
-      source,
-      unitPreference: String(body.unitPreference || "Shree Tower 2/3 BHK"),
-      preferredDate: String(body.preferredDate || "Flexible"),
-      requirement: reqText,
-      message: String(body.message || body.notes || "").slice(0, 800),
-    });
-
-    const record: InquiryRecord = {
-      id,
-      createdAt: now.toISOString(),
-      source,
-      department,
-      status: "new",
-      consentAccepted: body.consentAccepted !== false,
-      name,
-      phone,
-      email: email || undefined,
-      unitPreference: String(body.unitPreference || "Shree Tower 2/3 BHK"),
-      preferredDate: String(body.preferredDate || "Flexible"),
-      timeSlot: String(body.timeSlot || "Preferred Slot"),
-      requirement: reqText,
-      message: String(body.message || body.notes || "").slice(0, 800) || undefined,
-      priority: qualification.priority,
-      delivery: {
-        emailSent: delivery.emailSent,
-        webhookSent: delivery.webhookSent,
-        targetEmail: delivery.targetEmail,
-      },
-    };
-
-    const { storageBackend } = await mutateInquiries((existing) => ({
-      next: [...existing, record],
-      result: record.id,
-    }));
 
     await dispatchAutomationWorkflow({
       event:
@@ -226,7 +226,8 @@ export async function POST(req: NextRequest) {
       channel: "website",
       referenceId: id,
       payload: {
-        ...record,
+        ...savedRecord,
+        delivery,
         qualification,
       },
     });
@@ -235,14 +236,12 @@ export async function POST(req: NextRequest) {
       ok: true,
       referenceId: id,
       department,
-      storageBackend,
-      delivery: record.delivery,
       message:
         department === "technical"
           ? "Technical request logged for Rashi Real Estate Web & Compliance Desk."
           : "Inquiry registered with Rashi Real Estate Sales Desk.",
     };
-    writeIdempotencyRecord(idemKey, 200, responseBody);
+    writeIdempotencyRecord(idemKey, 200, responseBody, 600_000, `${route}:${ip}`);
     const ms = performance.now() - start;
     recordApiLatency(route, ms, 200);
     logStructured("info", "inquiry_registered", {
@@ -260,6 +259,7 @@ export async function POST(req: NextRequest) {
       headers: {
         "X-RateLimit-Limit": String(rl.limit),
         "X-RateLimit-Remaining": String(rl.remaining),
+        traceparent,
       },
     });
   } catch (err) {

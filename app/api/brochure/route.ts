@@ -20,15 +20,12 @@ export async function GET(req: NextRequest) {
   const blockParam = req.nextUrl.searchParams.get("block");
   const normalizedBlock = blockParam === "Block A" || blockParam === "Block B" ? blockParam : "all";
 
-  const { value: html } = await withServerCache(`brochure:${normalizedBlock}`, 300_000, async () => {
-    const [units, cms] = await Promise.all([
-      Promise.resolve(
-        normalizedBlock !== "all"
-          ? unitsByBlockMap.get(normalizedBlock) ?? []
-          : SHREE_TOWER_UNITS
-      ),
-      getCmsData(),
-    ]);
+  const cms = await getCmsData();
+  const { value: html } = await withServerCache(`brochure:${normalizedBlock}:${cms.updatedAt}`, 300_000, async () => {
+    const units =
+      normalizedBlock !== "all"
+        ? unitsByBlockMap.get(normalizedBlock) ?? []
+        : SHREE_TOWER_UNITS;
 
     const { brand, projects } = siteData;
     const { shree_tower } = projects;

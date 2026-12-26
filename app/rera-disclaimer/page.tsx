@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { siteData } from "@/lib/data";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { sanitizeExternalHref } from "@/lib/url-safety";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
 import { ShieldCheck, MapPin, Building2, ArrowRight, ExternalLink, FileCheck2 } from "lucide-react";
@@ -37,7 +38,7 @@ export default function ReraDisclaimerPage() {
                 <span>{reraReg} · {reraStatus}</span>
               </div>
               <a
-                href={reraCfg?.authorityUrl || "https://rera.assam.gov.in/"}
+                href={sanitizeExternalHref(reraCfg?.authorityUrl, "rera", "https://rera.assam.gov.in/")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-[0.75rem] font-mono text-[#FFFFFF] hover:text-[#D4BE98] underline underline-offset-4"

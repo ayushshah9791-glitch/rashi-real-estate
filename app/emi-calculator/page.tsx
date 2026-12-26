@@ -50,7 +50,7 @@ export default function EmiCalculatorPage() {
     const registrationFee = Math.round((estTotal * registrationFeePct) / 100);
     const loanPrincipal = Math.max(0, estTotal - downPayment);
     const monthlyRate = interestRate / 12 / 100;
-    const months = tenureYears * 12;
+    const months = Math.max(1, tenureYears) * 12;
     const factor = Math.pow(1 + monthlyRate, months);
     const monthlyEmi =
       monthlyRate > 0 ? Math.round((loanPrincipal * monthlyRate * factor) / (factor - 1)) : Math.round(loanPrincipal / months);
@@ -79,10 +79,11 @@ export default function EmiCalculatorPage() {
           {/* Controls Column */}
           <div className="lg:col-span-7 bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 rounded-[24px] p-6 sm:p-9 space-y-6 shadow-[0_14px_36px_rgba(17,18,20,0.06)]">
             <div className="space-y-2">
-              <label className="text-[0.75rem] font-mono uppercase tracking-[0.14em] text-[#6E542B] font-semibold block">
+              <label htmlFor="emi-unit-select" className="text-[0.75rem] font-mono uppercase tracking-[0.14em] text-[#6E542B] font-semibold block">
                 1. Choose Shree Tower Unit Configuration
               </label>
               <select
+                id="emi-unit-select"
                 value={selectedUnitId}
                 onChange={(e) => setSelectedUnitId(e.target.value)}
                 className="w-[100%] px-4 py-3 rounded-[12px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/15 text-[0.875rem] text-[#1D1D1F] outline-none focus:border-[#8D7147]"
@@ -102,6 +103,7 @@ export default function EmiCalculatorPage() {
               </div>
               <input
                 type="range"
+                aria-label="Indicative Base Rate per Square Foot"
                 min={minRate}
                 max={maxRate}
                 step={50}
@@ -142,6 +144,7 @@ export default function EmiCalculatorPage() {
               </div>
               <input
                 type="range"
+                aria-label="Down Payment Contribution Percentage"
                 min={10}
                 max={60}
                 step={5}
@@ -159,6 +162,7 @@ export default function EmiCalculatorPage() {
                 </div>
                 <input
                   type="range"
+                  aria-label="Bank Interest Rate per Annum"
                   min={7.25}
                   max={11.5}
                   step={0.05}
@@ -175,6 +179,7 @@ export default function EmiCalculatorPage() {
                 </div>
                 <input
                   type="range"
+                  aria-label="Loan Tenure in Years"
                   min={5}
                   max={30}
                   step={1}

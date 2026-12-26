@@ -194,8 +194,8 @@ export default function TowerHeroInteractive({
 
   const floorRangeSummary =
     activeBlock === "Block A"
-      ? "2 & 3 BHK · 1,005 – 1,071 sq ft"
-      : "3 & 2 BHK · 1,045 – 1,414 sq ft";
+      ? "2 & 3 BHK · 1,005 – 1,045 sq ft"
+      : "3 & 2 BHK · 1,071 – 1,414 sq ft";
 
   const zoomTransform = zoomed
     ? `scale(1.9) translate(${((50 - activeGeom.centroid[0]) * 0.42).toFixed(2)}%, ${(
@@ -347,7 +347,10 @@ export default function TowerHeroInteractive({
                 points={svgPoints(geom.hitPoints)}
                 fill="transparent"
                 stroke="none"
-                className="cursor-pointer"
+                role="button"
+                tabIndex={0}
+                aria-label={`${geom.block} Floor 0${geom.floorNum} interactive lights`}
+                className="cursor-pointer focus:outline-none"
                 onPointerEnter={() =>
                   setHoveredTarget({ block: geom.block, floor: geom.floorNum })
                 }
@@ -357,6 +360,16 @@ export default function TowerHeroInteractive({
                     hoveredTarget?.floor !== geom.floorNum
                   ) {
                     setHoveredTarget({ block: geom.block, floor: geom.floorNum });
+                  }
+                }}
+                onFocus={() => setHoveredTarget({ block: geom.block, floor: geom.floorNum })}
+                onBlur={() => {
+                  if (!floorSelectorOpen) setHoveredTarget(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleFloorClick(geom);
                   }
                 }}
                 onClick={() => handleFloorClick(geom)}
@@ -381,7 +394,7 @@ export default function TowerHeroInteractive({
         <div
           role="dialog"
           aria-label={`3D Floor Selector for ${activeBlock} Floor ${activeFloor}`}
-          className="relative md:absolute md:bottom-[156px] lg:bottom-[148px] md:left-0 md:right-0 z-30 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 mt-2 md:mt-0 mb-2 md:mb-0 pointer-events-none"
+          className="relative md:absolute md:bottom-[212px] lg:bottom-[156px] xl:bottom-[148px] md:left-0 md:right-0 z-30 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 mt-2 md:mt-0 mb-2 md:mb-0 pointer-events-none"
         >
           <div className="pointer-events-auto max-w-2xl max-h-[42dvh] md:max-h-none overflow-y-auto rounded-[20px] sm:rounded-[24px] bg-[#0B0B0D]/95 lg:bg-[#0B0B0D]/90 lg:backdrop-blur-2xl border-[1px] border-[#D4BE98]/35 p-3.5 sm:p-5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] space-y-3">
             <div className="flex items-start justify-between gap-3">
@@ -471,7 +484,7 @@ export default function TowerHeroInteractive({
       )}
 
       {/* Bottom Sleek Architectural Command Dock (Leaves Center Windows Completely Free!) */}
-      <div className="relative z-20 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pb-4 sm:pb-7 space-y-2.5">
+      <div className="relative z-20 w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pb-[4.25rem] sm:pb-7 space-y-2.5">
         {/* Frosted Twin-Wing & Floor Control Dock */}
         <div className="w-[100%] rounded-[20px] sm:rounded-[22px] bg-[#0B0B0D]/90 lg:bg-[#0B0B0D]/80 lg:backdrop-blur-2xl border-[1px] border-white/15 px-3.5 py-3 sm:px-6 sm:py-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center">
           {/* Col 1: Active Wing + Floor Summary */}
@@ -524,7 +537,6 @@ export default function TowerHeroInteractive({
                   key={flr}
                   type="button"
                   onClick={() => {
-                    setHoveredTarget({ block: activeBlock, floor: flr });
                     onSelectTarget(activeBlock, flr);
                   }}
                   aria-label={`Select ${activeBlock} Floor ${flr}`}

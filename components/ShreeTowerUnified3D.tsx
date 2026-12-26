@@ -205,6 +205,8 @@ export default function ShreeTowerUnified3D({
   });
 
   const wakeRef = useRef<() => void>(() => {});
+  const veilTimerRef = useRef<number | null>(null);
+  const joyPointerIdRef = useRef<number | null>(null);
   const houseDataRef = useRef<HouseData | null>(null);
   const builtWingRef = useRef<BuiltWingScene | null>(null);
   const builtWingBlockRef = useRef<BlockId | null>(null);
@@ -260,8 +262,14 @@ export default function ShreeTowerUnified3D({
       st.prevReset = resetSignal;
       st.camFlyT = 1.0;
       if (modeChanged && typeof window !== "undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (veilTimerRef.current !== null) {
+          window.clearTimeout(veilTimerRef.current);
+        }
         setStageVeil(true);
-        window.setTimeout(() => setStageVeil(false), 320);
+        veilTimerRef.current = window.setTimeout(() => {
+          veilTimerRef.current = null;
+          setStageVeil(false);
+        }, 320);
       }
       if (mode === "exterior") {
         st.cutawayAnim.active = false;
@@ -339,8 +347,18 @@ export default function ShreeTowerUnified3D({
     container.appendChild(renderer.domElement);
 
     let envRT: THREE.WebGLRenderTarget | null = null;
+    let disposed = false;
+    let rafId = 0;
+    let running = false;
+    let hoverRafId = 0;
+    const replacedOrigMats = new Set<THREE.Material>();
     const onContextLost = (e: Event) => {
       e.preventDefault();
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      running = false;
       setSceneError(true);
       setSceneReady(true);
     };
@@ -624,6 +642,24 @@ export default function ShreeTowerUnified3D({
     gltfLoader.load(
       "/models/shree-tower-exterior-v3.glb?v=20261229",
       (gltf) => {
+        if (disposed) {
+          gltf.scene.traverse((obj) => {
+            if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
+            const mat = (obj as THREE.Mesh).material;
+            const cleanMat = (m: THREE.Material) => {
+              const sm = m as THREE.MeshStandardMaterial;
+              sm.map?.dispose();
+              sm.normalMap?.dispose();
+              sm.roughnessMap?.dispose();
+              sm.emissiveMap?.dispose();
+              sm.aoMap?.dispose();
+              m.dispose();
+            };
+            if (Array.isArray(mat)) mat.forEach(cleanMat);
+            else if (mat) cleanMat(mat);
+          });
+          return;
+        }
         const root = gltf.scene;
         exteriorRoot.add(root);
 
@@ -705,17 +741,19 @@ export default function ShreeTowerUnified3D({
                 ) {
                   return orig;
                 }
-                if (cloneCache.has(orig)) return cloneCache.get(orig)!;
-                const cloned = sm.clone();
-                cloneCache.set(orig, cloned);
-                if (sm.name?.includes("ArchGlass")) {
-                  cloned.emissive = new THREE.Color(0xffcf7a);
-                  cloned.emissiveIntensity = 0.08;
-                  floorGlassMats.push(cloned);
-                } else {
-                  floorWarmMats.push(cloned);
+                if (!cloneCache.has(orig)) {
+                  const cloned = sm.clone();
+                  cloneCache.set(orig, cloned);
+                  replacedOrigMats.add(orig);
+                  if (sm.name?.includes("ArchGlass")) {
+                    cloned.emissive = new THREE.Color(0xffcf7a);
+                    cloned.emissiveIntensity = 0.08;
+                    floorGlassMats.push(cloned);
+                  } else {
+                    floorWarmMats.push(cloned);
+                  }
                 }
-                return cloned;
+                return cloneCache.get(orig)!;
               };
               if (Array.isArray(mesh.material)) {
                 mesh.material = mesh.material.map(swapMat);
@@ -823,13 +861,14 @@ export default function ShreeTowerUnified3D({
 
     loadSharedHouseData()
       .then((data: HouseData | null) => {
-        if (!data) return;
+        if (disposed || !data) return;
         houseDataRef.current = data;
         if (stateRef.current.mode !== "exterior") {
           ensureWingBuilt(stateRef.current.selectedBlock);
         } else {
           // Pre-warm active block off the critical frame so floor cutaway handoff & room selection have ZERO lag
           const prewarm = () => {
+            if (disposed) return;
             getOrBuildWing(stateRef.current.selectedBlock);
             if (!isMobile) {
               const other: BlockId = stateRef.current.selectedBlock === "Block A" ? "Block B" : "Block A";
@@ -1407,10 +1446,9 @@ export default function ShreeTowerUnified3D({
       if (e.pointerType === "touch") return;
       lastClientX = e.clientX;
       lastClientY = e.clientY;
-      if (hoverRaf) return;
-      hoverRaf = true;
-      requestAnimationFrame(() => {
-        hoverRaf = false;
+      if (hoverRafId) return;
+      hoverRafId = requestAnimationFrame(() => {
+        hoverRafId = 0;
         const p = pick(lastClientX, lastClientY);
         if (!p) {
           if (st.hoveredFloorKey) {
@@ -1518,6 +1556,16 @@ export default function ShreeTowerUnified3D({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (stateRef.current.mode !== "walk") return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       const k = e.key.toLowerCase();
       if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
         walkInputRef.current.keys.add(k);
@@ -1527,6 +1575,13 @@ export default function ShreeTowerUnified3D({
     };
     const onKeyUp = (e: KeyboardEvent) => {
       walkInputRef.current.keys.delete(e.key.toLowerCase());
+    };
+    const onWindowBlur = () => {
+      walkInputRef.current.keys.clear();
+      walkInputRef.current.draggingLook = false;
+      walkInputRef.current.lookPointerId = null;
+      walkInputRef.current.joyX = 0;
+      walkInputRef.current.joyY = 0;
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -1543,6 +1598,7 @@ export default function ShreeTowerUnified3D({
       if (!checkBlocked(wi.x, wi.z + dz)) wi.z += dz;
       else hit = true;
       if (hit) triggerWallToast();
+      updateWalkRoomIndicator(wi.x, wi.z);
       stateRef.current.needsRender = true;
       scheduleLoop();
     };
@@ -1571,6 +1627,7 @@ export default function ShreeTowerUnified3D({
     renderer.domElement.addEventListener("click", onClick);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onWindowBlur);
     let isOrbitActive = false;
     controls.addEventListener("start", () => {
       isOrbitActive = true;
@@ -1591,8 +1648,6 @@ export default function ShreeTowerUnified3D({
     // =========================================================================
     // 5. UNIFIED RENDER LOOP (EXCLUSIVELY ACTIVE WHEN ANIMATING OR INTERACTING)
     // =========================================================================
-    let rafId = 0;
-    let running = false;
     let prevNow = performance.now();
     let minimapTick = 0;
     const camGoal = new THREE.Vector3();
@@ -1606,7 +1661,7 @@ export default function ShreeTowerUnified3D({
     const tick = (nowMs: number) => {
       rafId = 0;
       running = false;
-      if (document.hidden) return;
+      if (disposed || document.hidden) return;
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - prevNow) * 0.001));
       prevNow = nowMs;
 
@@ -2129,10 +2184,18 @@ export default function ShreeTowerUnified3D({
     };
 
     const scheduleLoop = () => {
-      if (running || document.hidden) return;
+      if (disposed || running || document.hidden) return;
       running = true;
       rafId = requestAnimationFrame(tick);
     };
+    const onVisibilityChange = () => {
+      if (!document.hidden && !disposed) {
+        prevNow = performance.now();
+        stateRef.current.needsRender = true;
+        scheduleLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
     wakeRef.current = scheduleLoop;
 
     const onResize = () => {
@@ -2155,57 +2218,65 @@ export default function ShreeTowerUnified3D({
         : null;
     resizeObserver?.observe(container);
 
-    // Expose debug hook for automated QA & zero-lag telemetry
-    (window as unknown as Record<string, unknown>).__shreeUnifiedDebug = {
-      getMode: () => stateRef.current.mode,
-      getPos: () => ({ x: walkInputRef.current.x, z: walkInputRef.current.z, yaw: walkInputRef.current.yaw, pitch: walkInputRef.current.pitch }),
-      stepWalk: (dx: number, dz: number) => {
-        const wi = walkInputRef.current;
-        const bx = wi.x, bz = wi.z;
-        let hit = false;
-        if (!checkBlocked(wi.x + dx, wi.z)) wi.x += dx;
-        else hit = true;
-        if (!checkBlocked(wi.x, wi.z + dz)) wi.z += dz;
-        else hit = true;
-        return {
-          before: { x: bx, z: bz },
-          after: { x: wi.x, z: wi.z },
-          stoppedByCollision: hit,
+    // Expose debug hook only outside production builds for automated QA & zero-lag telemetry
+    if (process.env.NODE_ENV !== "production") {
+      (window as unknown as Record<string, unknown>).__shreeUnifiedDebug = {
+        getMode: () => stateRef.current.mode,
+        getPos: () => ({ x: walkInputRef.current.x, z: walkInputRef.current.z, yaw: walkInputRef.current.yaw, pitch: walkInputRef.current.pitch }),
+        stepWalk: (dx: number, dz: number) => {
+          const wi = walkInputRef.current;
+          const bx = wi.x, bz = wi.z;
+          let hit = false;
+          if (!checkBlocked(wi.x + dx, wi.z)) wi.x += dx;
+          else hit = true;
+          if (!checkBlocked(wi.x, wi.z + dz)) wi.z += dz;
+          else hit = true;
+          return {
+            before: { x: bx, z: bz },
+            after: { x: wi.x, z: wi.z },
+            stoppedByCollision: hit,
+            collidersCount: builtWingRef.current?.colliders.length || 0,
+          };
+        },
+        teleportRoom: (unitId: string, roomId: string) => teleportWalkRef.current(unitId, roomId, false),
+        setFinish: (preset: InteriorFinishPreset) => {
+          stateRef.current.finishPreset = preset;
+          setFinishPreset(preset);
+          builtWingRef.current?.applyFinishPreset(preset);
+          stateRef.current.needsRender = true;
+          scheduleLoop();
+        },
+        toggleWater: (force?: boolean) => {
+          const next = typeof force === "boolean" ? force : !stateRef.current.tapWaterOn;
+          stateRef.current.tapWaterOn = next;
+          setTapWaterOn(next);
+          builtWingRef.current?.setAllFaucets(next);
+          stateRef.current.needsRender = true;
+          scheduleLoop();
+          return next;
+        },
+        getStats: () => ({
+          drawCalls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          wingBuilt: builtWingBlockRef.current,
           collidersCount: builtWingRef.current?.colliders.length || 0,
-        };
-      },
-      teleportRoom: (unitId: string, roomId: string) => teleportWalkRef.current(unitId, roomId, false),
-      setFinish: (preset: InteriorFinishPreset) => {
-        stateRef.current.finishPreset = preset;
-        setFinishPreset(preset);
-        builtWingRef.current?.applyFinishPreset(preset);
-        stateRef.current.needsRender = true;
-        scheduleLoop();
-      },
-      toggleWater: (force?: boolean) => {
-        const next = typeof force === "boolean" ? force : !stateRef.current.tapWaterOn;
-        stateRef.current.tapWaterOn = next;
-        setTapWaterOn(next);
-        builtWingRef.current?.setAllFaucets(next);
-        stateRef.current.needsRender = true;
-        scheduleLoop();
-        return next;
-      },
-      getStats: () => ({
-        drawCalls: renderer.info.render.calls,
-        triangles: renderer.info.render.triangles,
-        wingBuilt: builtWingBlockRef.current,
-        collidersCount: builtWingRef.current?.colliders.length || 0,
-        faucetsCount: builtWingRef.current?.faucets.length || 0,
-        waterOn: stateRef.current.tapWaterOn,
-        finishPreset: stateRef.current.finishPreset,
-      }),
-    };
+          faucetsCount: builtWingRef.current?.faucets.length || 0,
+          waterOn: stateRef.current.tapWaterOn,
+          finishPreset: stateRef.current.finishPreset,
+        }),
+      };
+    }
 
     scheduleLoop();
 
     return () => {
+      disposed = true;
       if (rafId) cancelAnimationFrame(rafId);
+      if (hoverRafId) cancelAnimationFrame(hoverRafId);
+      if (veilTimerRef.current !== null) {
+        window.clearTimeout(veilTimerRef.current);
+        veilTimerRef.current = null;
+      }
       if (idlePrewarmHandle !== null) {
         const w = window as unknown as { cancelIdleCallback?: (id: number) => void };
         if (typeof w.cancelIdleCallback === "function") w.cancelIdleCallback(idlePrewarmHandle);
@@ -2213,6 +2284,7 @@ export default function ShreeTowerUnified3D({
       }
       if (toastTimer) window.clearTimeout(toastTimer);
       resizeObserver?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       window.removeEventListener("resize", onResize);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
@@ -2224,6 +2296,10 @@ export default function ShreeTowerUnified3D({
       renderer.domElement.removeEventListener("click", onClick);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onWindowBlur);
+      if ((window as unknown as Record<string, unknown>).__shreeUnifiedDebug) {
+        delete (window as unknown as Record<string, unknown>).__shreeUnifiedDebug;
+      }
       controls.dispose();
       envRT?.dispose();
       signTex.dispose();
@@ -2251,6 +2327,9 @@ export default function ShreeTowerUnified3D({
         if (Array.isArray(m)) m.forEach(disposeMatTex);
         else if (m) disposeMatTex(m);
       });
+      replacedOrigMats.forEach((m) => m.dispose());
+      replacedOrigMats.clear();
+      renderer.forceContextLoss?.();
       renderer.dispose();
     };
   }, []);
@@ -2264,9 +2343,21 @@ export default function ShreeTowerUnified3D({
     if (!base || !knob) return;
 
     if (type === "down") {
-      base.setPointerCapture(e.pointerId);
+      joyPointerIdRef.current = e.pointerId;
+      try {
+        base.setPointerCapture(e.pointerId);
+      } catch {}
+    } else if (joyPointerIdRef.current !== null && joyPointerIdRef.current !== e.pointerId) {
+      return;
     }
+
     if (type === "up") {
+      joyPointerIdRef.current = null;
+      try {
+        if (base.hasPointerCapture?.(e.pointerId)) {
+          base.releasePointerCapture(e.pointerId);
+        }
+      } catch {}
       walkInputRef.current.joyX = 0;
       walkInputRef.current.joyY = 0;
       knob.style.transform = "translate(0px, 0px)";
@@ -2320,7 +2411,7 @@ export default function ShreeTowerUnified3D({
       {/* Smooth Perceptual Mode-Switch Crossfade Veil (absorbs floor/room transition geometry settle) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-25 bg-[#0B0B0D]/60 transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-0 z-[25] bg-[#0B0B0D]/60 transition-opacity duration-300 ${
           stageVeil ? "opacity-100" : "opacity-0"
         }`}
       />

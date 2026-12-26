@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { siteData, getAssetUrl } from "@/lib/data";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { buildSafeTelHref, sanitizeCmsAssetUrl } from "@/lib/url-safety";
 import { Phone, ArrowUpRight, ChevronDown } from "lucide-react";
 
 interface NavbarProps {
@@ -25,6 +25,12 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
   const ctx = useSiteData();
   const companyName = ctx?.cms.brand.company_name || siteData.brand.company_name;
   const phonePrimary = ctx?.cms.brand.phone_primary || siteData.brand.contact.phone_primary;
+  const safeTelHref = buildSafeTelHref(phonePrimary);
+  const rawLogoUrl = ctx?.cms.brand.logo_url;
+  const safeLogoUrl =
+    rawLogoUrl && sanitizeCmsAssetUrl(rawLogoUrl)
+      ? rawLogoUrl
+      : getAssetUrl(siteData.brand.logo);
   const vis = ctx?.cms.featureVisibility;
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -32,6 +38,20 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
   const [moreOpen, setMoreOpen] = useState(false);
 
   const isSolidAlabaster = isScrolled;
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setMoreOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [moreOpen]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -118,7 +138,7 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
               }`}
             >
               <img
-                src={ctx?.cms.brand.logo_url || getAssetUrl(siteData.brand.logo)}
+                src={safeLogoUrl}
                 alt={ctx?.cms.imageAlts.brand_logo || companyName}
                 width={32}
                 height={32}
@@ -233,7 +253,7 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
           {/* Right: Phone (2xl+) + CTA Pill + 3-Line Mobile Hamburger */}
           <div className="flex items-center gap-3 shrink-0">
             <a
-              href={`tel:+91${phonePrimary}`}
+              href={safeTelHref}
               className={`hidden 2xl:inline-flex items-center gap-1.5 text-[0.75rem] font-mono tracking-[0.06em] transition-colors whitespace-nowrap ${
                 isSolidAlabaster
                   ? "text-[#484B52] hover:text-[#111214]"
@@ -335,7 +355,7 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
 
           <div className="space-y-3 pt-5 border-t-[1px] border-[#F7F5F0]/15 max-w-md w-[100%] mx-auto">
             <a
-              href={`tel:+91${phonePrimary}`}
+              href={safeTelHref}
               className="w-[100%] btn-hairline-rect text-[0.75rem]"
             >
               <Phone className="w-4 h-4 text-[#D4B483]" />

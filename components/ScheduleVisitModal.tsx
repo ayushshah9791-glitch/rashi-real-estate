@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { siteData } from "@/lib/data";
 import { SHREE_TOWER_UNITS } from "@/lib/shreeTower3DData";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { buildSafeTelHref, openSafeExternalUrl } from "@/lib/url-safety";
 import { X, Calendar, Phone, CheckCircle2, MessageCircle } from "lucide-react";
 
 interface ScheduleVisitModalProps {
@@ -39,6 +40,8 @@ export default function ScheduleVisitModal({
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const idemKeyRef = useRef<string | null>(null);
   const [referenceId, setReferenceId] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string; server?: string }>({});
   const [shakeCount, setShakeCount] = useState(0);
@@ -57,19 +60,33 @@ export default function ScheduleVisitModal({
   }, [timeSlots, timeSlot]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      submittingRef.current = false;
+      idemKeyRef.current = null;
+      setSubmitted(false);
+      setReferenceId(null);
+      setSyncPending(false);
+      setErrors({});
+      return;
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [isOpen, onClose]);
 
   const { brand } = siteData;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const nextErrors: { name?: string; phone?: string; email?: string } = {};
+    if (submittingRef.current || submitting) return;
+    const nextErrors: { name?: string; phone?: string; email?: string; server?: string } = {};
     if (name.trim().length < 2) {
       nextErrors.name = "Please enter your name.";
     }
@@ -81,7 +98,7 @@ export default function ScheduleVisitModal({
       nextErrors.email = "Enter a valid email address.";
     }
     if (!consentAccepted) {
-      nextErrors.email = undefined;
+      nextErrors.server = "Please confirm DPDP consent so our Guwahati team can contact you.";
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -89,22 +106,20 @@ export default function ScheduleVisitModal({
       setShakeCount((c) => c + 1);
       return;
     }
-    if (!consentAccepted) {
-      setErrors({ server: "Please accept the DPDP 2023 contact consent checkbox." });
-      return;
+
+    if (!idemKeyRef.current) {
+      idemKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `rsh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     }
+    const idempotencyKey = idemKeyRef.current;
 
-    // Optimistic UI: reveal confirmation immediately while syncing reliably with Idempotency-Key
-    const idempotencyKey =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : `rsh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
+    submittingRef.current = true;
     setErrors({});
     setSubmitting(true);
     setSyncPending(true);
     setReferenceId(null);
-    setSubmitted(true);
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
@@ -123,25 +138,38 @@ export default function ScheduleVisitModal({
           consentAccepted,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        // Roll back optimistic state if server validation / rate limit fails
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
         setSubmitted(false);
-        setErrors({ server: json?.error || "Unable to confirm request. Please check your details." });
+        setErrors({
+          server: json?.error || "Unable to confirm request right now. Please try again or call us.",
+        });
         return;
       }
       if (json?.referenceId) setReferenceId(json.referenceId);
+      idemKeyRef.current = null;
+      setSubmitted(true);
     } catch {
-      // Keep optimistic fallback confirmation if offline
+      setSubmitted(false);
+      setErrors({
+        server: `Network error saving visit request. Please retry or call +91 ${phonePrimary}.`,
+      });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
       setSyncPending(false);
     }
   };
 
   const handleWhatsApp = () => {
-    const text = `Hello ${ctx?.cms.brand.company_name || brand.company_name}! I would like to book a site visit for Shree Tower, Odalbakra.%0A%0A*Name:* ${name || "Interested Buyer"}%0A*Phone:* ${phone || "Not shared"}%0A*Preferred Unit:* ${unitType}%0A*Date:* ${date || "Flexible"}%0A*Time Slot:* ${timeSlot}`;
-    window.open(`${whatsappLink}?text=${text}`, "_blank");
+    const rawMsg = `Hello ${ctx?.cms.brand.company_name || brand.company_name}! I would like to book a site visit for Shree Tower, Odalbakra.\n\n*Name:* ${name || "Interested Buyer"}\n*Phone:* ${phone || "Not shared"}\n*Preferred Unit:* ${unitType}\n*Date:* ${date || "Flexible"}\n*Time Slot:* ${timeSlot}`;
+    const sep = whatsappLink.includes("?") ? "&" : "?";
+    const encoded = encodeURIComponent(rawMsg);
+    openSafeExternalUrl(
+      `${whatsappLink}${sep}text=${encoded}`,
+      "whatsapp",
+      `https://wa.me/917099032601?text=${encoded}`
+    );
   };
 
   const [mounted, setMounted] = useState(false);
@@ -171,7 +199,7 @@ export default function ScheduleVisitModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="relative w-[100%] max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-[#FFFFFF] border-[1px] border-[#101E19]/15 shadow-[0_24px_60px_rgba(15,14,12,0.35)] text-[#101E19]"
+            className="relative w-[100%] max-w-lg max-h-[90dvh] overflow-y-auto rounded-[16px] bg-[#FFFFFF] border-[1px] border-[#101E19]/15 shadow-[0_24px_60px_rgba(15,14,12,0.35)] text-[#101E19]"
             onClick={(e) => e.stopPropagation()}
           >
         <div className="bg-[#0E231D] px-6 py-5 flex items-center justify-between border-b-[1px] border-[#D4B483]/25">
@@ -202,10 +230,11 @@ export default function ScheduleVisitModal({
                   animate={errors.name ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
                   transition={{ duration: 0.32 }}
                 >
-                  <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                  <label htmlFor="modal-full-name" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                     Full Name *
                   </label>
                   <input
+                    id="modal-full-name"
                     type="text"
                     value={name}
                     onChange={(e) => {
@@ -213,7 +242,7 @@ export default function ScheduleVisitModal({
                       if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
                     }}
                     placeholder="Your name"
-                    className={`w-[100%] px-3.5 py-2.5 rounded-xl bg-white border-[1px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none ${
+                    className={`w-[100%] px-3.5 py-2.5 rounded-[12px] bg-white border-[1px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none ${
                       errors.name ? "border-rose-500" : "border-[#101E19]/15"
                     }`}
                   />
@@ -228,10 +257,11 @@ export default function ScheduleVisitModal({
                   animate={errors.phone ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
                   transition={{ duration: 0.32 }}
                 >
-                  <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                  <label htmlFor="modal-phone" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                     Phone Number *
                   </label>
                   <input
+                    id="modal-phone"
                     type="tel"
                     value={phone}
                     onChange={(e) => {
@@ -239,7 +269,7 @@ export default function ScheduleVisitModal({
                       if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
                     }}
                     placeholder="+91 7099032601"
-                    className={`w-[100%] px-3.5 py-2.5 rounded-xl bg-white border-[1px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none ${
+                    className={`w-[100%] px-3.5 py-2.5 rounded-[12px] bg-white border-[1px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none ${
                       errors.phone ? "border-rose-500" : "border-[#101E19]/15"
                     }`}
                   />
@@ -256,10 +286,11 @@ export default function ScheduleVisitModal({
                 animate={errors.email ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
                 transition={{ duration: 0.32 }}
               >
-                <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                <label htmlFor="modal-email" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                   Email (Optional)
                 </label>
                 <input
+                  id="modal-email"
                   type="email"
                   value={email}
                   onChange={(e) => {
@@ -267,7 +298,7 @@ export default function ScheduleVisitModal({
                     if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
                   }}
                   placeholder="yourname@domain.com"
-                  className={`w-[100%] px-3.5 py-2.5 rounded-xl bg-white border-[1px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none ${
+                  className={`w-[100%] px-3.5 py-2.5 rounded-[12px] bg-white border-[1px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none ${
                     errors.email ? "border-rose-500" : "border-[#101E19]/15"
                   }`}
                 />
@@ -279,13 +310,14 @@ export default function ScheduleVisitModal({
               </motion.div>
 
               <div>
-                <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                <label htmlFor="modal-unit-type" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                   Preferred Residence
                 </label>
                 <select
+                  id="modal-unit-type"
                   value={unitType}
                   onChange={(e) => setUnitType(e.target.value)}
-                  className="w-[100%] px-3.5 py-2.5 rounded-xl bg-white border-[1px] border-[#101E19]/15 text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                  className="w-[100%] px-3.5 py-2.5 rounded-[12px] bg-white border-[1px] border-[#101E19]/15 text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                 >
                   {initialUnit &&
                     !SHREE_TOWER_UNITS.some(
@@ -299,33 +331,32 @@ export default function ScheduleVisitModal({
                       </option>
                     );
                   })}
-                  <option value="4 BHK Penthouse Residence (2,076 Sq. Ft.)">
-                    4 BHK Penthouse Residence (2,076 Sq. Ft.)
-                  </option>
                 </select>
               </div>
 
               <div className={`grid grid-cols-1 ${showTimeSlots ? "sm:grid-cols-2" : ""} gap-3.5`}>
                 <div>
-                  <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                  <label htmlFor="modal-visit-date" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                     Preferred Date
                   </label>
                   <input
+                    id="modal-visit-date"
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-[100%] px-3.5 py-2.5 rounded-xl bg-white border-[1px] border-[#101E19]/15 text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                    className="w-[100%] px-3.5 py-2.5 rounded-[12px] bg-white border-[1px] border-[#101E19]/15 text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                   />
                 </div>
                 {showTimeSlots && (
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="modal-time-slot" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Time Slot
                     </label>
                     <select
+                      id="modal-time-slot"
                       value={timeSlot}
                       onChange={(e) => setTimeSlot(e.target.value)}
-                      className="w-[100%] px-3.5 py-2.5 rounded-xl bg-white border-[1px] border-[#101E19]/15 text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 rounded-[12px] bg-white border-[1px] border-[#101E19]/15 text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     >
                       {timeSlots.map((slot) => (
                         <option key={slot} value={slot}>
@@ -338,7 +369,7 @@ export default function ScheduleVisitModal({
               </div>
 
               {errors.server && (
-                <p className="rounded-xl bg-rose-50 border-[1px] border-rose-200 px-3.5 py-2 text-[0.75rem] text-rose-700 font-medium">
+                <p className="rounded-[12px] bg-rose-50 border-[1px] border-rose-200 px-3.5 py-2 text-[0.75rem] text-rose-700 font-medium">
                   {errors.server}
                 </p>
               )}
@@ -352,7 +383,7 @@ export default function ScheduleVisitModal({
                 />
                 <span>
                   I consent to Rashi Real Estate contacting me via phone, WhatsApp, or email regarding Shree Tower in line with the{" "}
-                  <a href="/privacy-policy" target="_blank" className="text-[#6E542B] underline underline-offset-2">
+                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] underline underline-offset-2">
                     DPDP Act 2023 Privacy Notice
                   </a>
                   .
@@ -405,7 +436,7 @@ export default function ScheduleVisitModal({
               </p>
               <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
                 <a
-                  href={`tel:+91${phonePrimary}`}
+                  href={buildSafeTelHref(phonePrimary)}
                   className="btn-outline-editorial text-[0.75rem] font-mono inline-flex items-center justify-center gap-1.5"
                 >
                   <Phone className="w-3.5 h-3.5 text-[#A67C52]" />

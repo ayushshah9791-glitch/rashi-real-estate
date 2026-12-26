@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         code: "auth_secret_missing",
-        error: "SUPERADMIN_SECRET or INQUIRY_ADMIN_TOKEN must be configured in environment variables.",
+        error: "Server authentication secret is not configured.",
         request_id: traceparent,
       },
       { status: 503, headers: { traceparent } }
@@ -63,12 +63,15 @@ export async function POST(req: NextRequest) {
   if (captchaError) return captchaError;
 
   const email = String(body?.email || "").trim().toLowerCase();
-  // Preserve exact password characters (no .trim()) to match scrypt password storage
   const password = String(body?.password || "");
 
-  const lock = await checkAuthLockout("login", `${email}:${ip}`);
+  const [lockIp, lockEmail] = await Promise.all([
+    checkAuthLockout("login", `${email}:${ip}`),
+    checkAuthLockout("login-account", email),
+  ]);
+  const lock = lockIp.locked ? lockIp : lockEmail;
   if (lock.locked) {
-    logStructured("warn", "superadmin_login_locked_out", { ip, email, traceparent });
+    logStructured("warn", "superadmin_login_locked_out", { traceparent });
     return NextResponse.json(
       {
         ok: false,
@@ -85,8 +88,11 @@ export async function POST(req: NextRequest) {
 
   const authCheck = await verifyAdminPassword(email, password);
   if (!authCheck.valid) {
-    await recordAuthFailure("login", `${email}:${ip}`);
-    logStructured("warn", "superadmin_login_failed", { ip, email, traceparent });
+    await Promise.all([
+      recordAuthFailure("login", `${email}:${ip}`),
+      recordAuthFailure("login-account", email),
+    ]);
+    logStructured("warn", "superadmin_login_failed", { traceparent });
     return NextResponse.json(
       {
         ok: false,
@@ -98,7 +104,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  await clearAuthFailures("login", `${email}:${ip}`);
+  await Promise.all([
+    clearAuthFailures("login", `${email}:${ip}`),
+    clearAuthFailures("login-account", email),
+  ]);
+
+  const { ensureSessionVersionInRedis } = await import("@/lib/server/admin-credentials");
+  const verSeeded = await ensureSessionVersionInRedis(authCheck.sessionVersion);
+  if (!verSeeded) {
+    return NextResponse.json(
+      { ok: false, code: "session_store_unavailable", error: "Session store temporarily unavailable.", request_id: traceparent },
+      { status: 503, headers: { traceparent } }
+    );
+  }
 
   const sessionToken = await createSuperadminSessionToken(
     authCheck.resolvedEmail,

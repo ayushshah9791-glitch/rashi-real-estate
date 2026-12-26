@@ -11,6 +11,7 @@ interface MagneticButtonProps {
   className?: string;
   ariaLabel?: string;
   type?: "button" | "submit";
+  disabled?: boolean;
 }
 
 export default function MagneticButton({
@@ -21,6 +22,7 @@ export default function MagneticButton({
   className = "",
   ariaLabel,
   type = "button",
+  disabled = false,
 }: MagneticButtonProps) {
   const ref = useRef<HTMLElement>(null);
 
@@ -34,6 +36,7 @@ export default function MagneticButton({
       : "btn-obsidian";
 
   const handleMouseMove = (e: React.MouseEvent) => {
+    if (disabled) return;
     const el = ref.current;
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -53,7 +56,7 @@ export default function MagneticButton({
     }
   };
 
-  const sharedClass = `group relative overflow-hidden inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,color,border-color,box-shadow,transform] duration-200 will-change-transform ${variantClass} ${className}`;
+  const sharedClass = `group relative overflow-hidden inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,color,border-color,box-shadow,transform] duration-200 will-change-transform disabled:opacity-55 disabled:pointer-events-none ${variantClass} ${className}`;
 
   const innerContent = (
     <>
@@ -86,6 +89,7 @@ export default function MagneticButton({
     <button
       ref={ref as React.RefObject<HTMLButtonElement>}
       type={type}
+      disabled={disabled}
       onClick={onClick}
       aria-label={ariaLabel}
       onMouseMove={handleMouseMove}

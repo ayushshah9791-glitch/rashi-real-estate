@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { siteData } from "@/lib/data";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { buildSafeTelHref, sanitizeExternalHref } from "@/lib/url-safety";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { Calendar, Phone, CheckCircle2, MessageCircle, MapPin } from "lucide-react";
@@ -11,7 +12,11 @@ export default function ScheduleSiteVisitPage() {
   const ctx = useSiteData();
   const { brand, projects } = siteData;
   const phonePrimary = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
-  const whatsappBase = ctx?.cms.brand.whatsapp || brand.social_links.whatsapp;
+  const whatsappBase = sanitizeExternalHref(
+    ctx?.cms.brand.whatsapp || brand.social_links.whatsapp,
+    "whatsapp",
+    "https://wa.me/917099032601"
+  );
   const timeSlots = ctx?.cms.bookingConfig?.timeSlots?.length
     ? ctx.cms.bookingConfig.timeSlots
     : ["Morning (10 AM - 12 PM)", "Afternoon (3:30 PM - 5:30 PM)", "Twilight (6 PM - 8 PM)"];
@@ -29,6 +34,8 @@ export default function ScheduleSiteVisitPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const idemKeyRef = useRef<string | null>(null);
   const [referenceId, setReferenceId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -38,12 +45,14 @@ export default function ScheduleSiteVisitPage() {
     }
   }, [timeSlots, formData.timeSlot]);
 
-  const whatsappBookingUrl = `${whatsappBase}?text=${encodeURIComponent(
+  const waSep = whatsappBase.includes("?") ? "&" : "?";
+  const whatsappBookingUrl = `${whatsappBase}${waSep}text=${encodeURIComponent(
     `Hello ${ctx?.cms.brand.company_name || "Rashi Real Estate"}! I want to schedule a site tour.\nName: ${formData.name || "Buyer"}\nPhone: ${formData.phone || "Shared via WhatsApp"}\nUnit: ${formData.unitPreference}\nDate: ${formData.date || "Flexible"}\nSlot: ${formData.timeSlot}${referenceId ? `\nRef: ${referenceId}` : ""}`
   )}`;
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || submitting) return;
     setSubmitError(null);
     if (formData.name.trim().length < 2) {
       setSubmitError("Please provide a valid full name.");
@@ -58,14 +67,16 @@ export default function ScheduleSiteVisitPage() {
       return;
     }
 
-    const idempotencyKey =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : `rsh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    if (!idemKeyRef.current) {
+      idemKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `rsh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+    const idempotencyKey = idemKeyRef.current;
 
-    // Optimistic UI confirmation with idempotent server sync
+    submittingRef.current = true;
     setSubmitting(true);
-    setSubmitted(true);
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
@@ -83,17 +94,20 @@ export default function ScheduleSiteVisitPage() {
           consentAccepted: formData.consentAccepted,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
         setSubmitted(false);
         setSubmitError(json?.error || "Please check your name and phone number.");
-        setSubmitting(false);
         return;
       }
       if (json?.referenceId) setReferenceId(json.referenceId);
+      idemKeyRef.current = null;
+      setSubmitted(true);
     } catch {
-      // Retain optimistic confirmation on transient offline error
+      setSubmitted(false);
+      setSubmitError(`Network error scheduling tour. Please retry or call +91 ${phonePrimary}.`);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -133,7 +147,7 @@ export default function ScheduleSiteVisitPage() {
             </div>
 
             <a
-              href={`tel:+91${brand.contact.phone_primary}`}
+              href={buildSafeTelHref(phonePrimary)}
               className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-6 rounded-[22px] flex items-center justify-between hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
             >
               <div className="flex items-center gap-3.5">
@@ -145,7 +159,7 @@ export default function ScheduleSiteVisitPage() {
                     Call Directly
                   </span>
                   <span className="text-[1rem] font-mono font-bold text-[#1D1D1F]">
-                    +91 {brand.contact.phone_primary}
+                    +91 {phonePrimary}
                   </span>
                 </div>
               </div>
@@ -167,28 +181,30 @@ export default function ScheduleSiteVisitPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="visit-full-name" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Full Name *
                     </label>
                     <input
+                      id="visit-full-name"
                       type="text"
                       required
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                       placeholder="Enter full name"
                     />
                   </div>
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="visit-phone" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Phone Number *
                     </label>
                     <input
+                      id="visit-phone"
                       type="tel"
                       required
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                       placeholder="+91 7099032601"
                     />
                   </div>
@@ -196,15 +212,16 @@ export default function ScheduleSiteVisitPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="visit-unit" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Preferred Unit
                     </label>
                     <select
+                      id="visit-unit"
                       value={formData.unitPreference}
                       onChange={(e) =>
                         setFormData({ ...formData, unitPreference: e.target.value })
                       }
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     >
                       <option value="2 BHK (1,045 Sq. Ft.)">2 BHK (1,031 – 1,045 Sq. Ft.)</option>
                       <option value="3 BHK (1,414 Sq. Ft.)">3 BHK (1,005 – 1,414 Sq. Ft.)</option>
@@ -212,28 +229,30 @@ export default function ScheduleSiteVisitPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="visit-date" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Visit Date *
                     </label>
                     <input
+                      id="visit-date"
                       type="date"
                       required
                       value={formData.date}
                       onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 {showTimeSlots && (
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="visit-slot" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Preferred Time Slot
                     </label>
                     <select
+                      id="visit-slot"
                       value={formData.timeSlot}
                       onChange={(e) => setFormData({ ...formData, timeSlot: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     >
                       {timeSlots.map((slot) => (
                         <option key={slot} value={slot}>
@@ -245,7 +264,7 @@ export default function ScheduleSiteVisitPage() {
                 )}
 
                 {submitError && (
-                  <p className="text-[0.8125rem] text-red-700 font-medium bg-red-50 border-[1px] border-red-200 rounded-xl px-3.5 py-2">
+                  <p className="text-[0.8125rem] text-red-700 font-medium bg-red-50 border-[1px] border-red-200 rounded-[12px] px-3.5 py-2">
                     {submitError}
                   </p>
                 )}
@@ -259,7 +278,7 @@ export default function ScheduleSiteVisitPage() {
                   />
                   <span>
                     I consent to Rashi Real Estate contacting me via phone or WhatsApp about Shree Tower under the{" "}
-                    <a href="/privacy-policy" target="_blank" className="text-[#6E542B] underline underline-offset-2">
+                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] underline underline-offset-2">
                       DPDP Privacy Policy
                     </a>
                     .
@@ -269,6 +288,7 @@ export default function ScheduleSiteVisitPage() {
                 <div className="pt-2 space-y-3">
                   <MagneticButton
                     type="submit"
+                    disabled={submitting}
                     variant="obsidian"
                     className="w-[100%] text-[0.75rem] uppercase tracking-[0.08em]"
                   >
@@ -314,6 +334,7 @@ export default function ScheduleSiteVisitPage() {
                   </a>
                   <button
                     onClick={() => {
+                      idemKeyRef.current = null;
                       setSubmitted(false);
                       setReferenceId(null);
                     }}

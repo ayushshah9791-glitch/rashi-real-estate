@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { faqIndexedTokens, siteData } from "@/lib/data";
 import { useSiteData } from "@/components/SiteDataProvider";
 import { useDebounce } from "@/lib/useDebounce";
+import { buildSafeTelHref, sanitizeExternalHref } from "@/lib/url-safety";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
 import { Search, ChevronDown, Phone, MessageCircle, SearchX, RotateCcw } from "lucide-react";
@@ -15,7 +16,12 @@ export default function FaqsPage() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const { brand } = siteData;
   const phonePrimary = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
-  const whatsappUrl = ctx?.cms.brand.whatsapp || brand.social_links.whatsapp;
+  const safeTelHref = buildSafeTelHref(phonePrimary);
+  const whatsappUrl = sanitizeExternalHref(
+    ctx?.cms.brand.whatsapp || brand.social_links.whatsapp,
+    "whatsapp",
+    "https://wa.me/917099032601"
+  );
   const faqs = ctx?.cms.faqs && ctx.cms.faqs.length > 0 ? ctx.cms.faqs : siteData.faqs;
 
   const isDebouncing = searchQuery.trim() !== debouncedQuery.trim();
@@ -129,7 +135,7 @@ export default function FaqsPage() {
                     <span>Show All FAQs</span>
                   </button>
                   <a
-                    href={`tel:+91${brand.contact.phone_primary}`}
+                    href={safeTelHref}
                     className="inline-flex items-center gap-1.5 rounded-full border-[1px] border-[#1D1D1F]/20 bg-[#FBFBFD] text-[#1D1D1F] text-[0.75rem] font-mono py-[0.55em] px-[1.3em]"
                   >
                     <Phone className="w-3.5 h-3.5 text-[#6E542B]" />
@@ -184,7 +190,7 @@ export default function FaqsPage() {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <a
-                href={`tel:+91${phonePrimary}`}
+                href={safeTelHref}
                 className="btn-bronze-rect text-[0.75rem] font-mono"
               >
                 <Phone className="w-3.5 h-3.5" />

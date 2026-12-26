@@ -548,7 +548,7 @@
     "whatsappReplyTemplate": "Namaste {{name}}, thank you for enquiring about {{unit}} at Shree Tower (Odalbakra, Guwahati). Your site visit slot is requested for {{date}} ({{slot}}). Reply YES to receive our RERA brochure & exact location pin.",
     "instagramAutoReply": "Thank you for messaging Rashi Real Estate! Explore Shree Tower 2 & 3 BHK RERA-approved homes in Odalbakra in live 3D or book a private site tour with our Lokhra Road sales desk.",
     "aiQualificationPrompt": "You are Rashi Real Estate's buyer desk assistant in Guwahati. Extract preferred unit (2 BHK vs 3 BHK), wing (Block A vs Block B), estimated budget, visit date preference, and home-loan need. Respond concisely with verified Assam RERA facts (RERAA KM 183 OF 2023-2024).",
-    "aiKnowledgeBaseNotes": "Shree Tower sits on Chandra Path, Odalbakra, 5 km from Dispur Capital Complex. Block A has 56 flats (Units A–H, 1005–1071 sq ft); Block B has 36 flats (Units I–N, 1045–1414 sq ft). Seismic Zone V RCC frame, twin lifts per block, rooftop terrace, Ganesh Mandir courtyard.",
+    "aiKnowledgeBaseNotes": "Shree Tower sits on Chandra Path, Odalbakra, 5 km from Dispur Capital Complex. Block A has 56 flats (Units A–H, 1005–1045 sq ft); Block B has 36 flats (Units I–N, 1071–1414 sq ft). Seismic Zone V RCC frame, twin lifts per block, rooftop terrace, Ganesh Mandir courtyard.",
     "visitReminderHoursBefore": 4
   }
 }

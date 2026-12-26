@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import "@fontsource/albert-sans/latin-300.css";
 import "@fontsource/albert-sans/latin-400.css";
 import "@fontsource/albert-sans/latin-500.css";
@@ -13,6 +14,8 @@ import ClientLayoutWrapper from "@/components/ClientLayoutWrapper";
 import { siteData } from "@/lib/data";
 import { getCmsData } from "@/lib/cms";
 import { getCanonicalSiteOrigin } from "@/lib/site-origin";
+import { isAdminHost } from "@/lib/superadmin-url";
+import { sanitizeExternalHref } from "@/lib/url-safety";
 
 const SITE_ORIGIN = getCanonicalSiteOrigin();
 
@@ -95,7 +98,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const { brand, projects } = siteData;
-  const cms = await getCmsData();
+  const [cms, hdrs] = await Promise.all([getCmsData(), headers()]);
+  const isAdminHostHeader = isAdminHost(hdrs.get("host"));
+  const socialSameAs = [
+    sanitizeExternalHref(cms.brand.facebook, "facebook", brand.social_links.facebook),
+    sanitizeExternalHref(cms.brand.instagram, "instagram", brand.social_links.instagram),
+  ];
   const orgJsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -115,7 +123,7 @@ export default async function RootLayout({
           postalCode: brand.contact.address.pincode,
           addressCountry: "IN",
         },
-        sameAs: [brand.social_links.facebook, brand.social_links.instagram],
+        sameAs: socialSameAs,
       },
       {
         "@type": "ApartmentComplex",
@@ -158,7 +166,21 @@ export default async function RootLayout({
         />
       </head>
       <body className="bg-[#FBFBFD] text-[#1D1D1F] font-sans min-h-screen antialiased selection:bg-[#D4BE98] selection:text-[#0B0B0D]">
-        <ClientLayoutWrapper initialCms={cms}>{children}</ClientLayoutWrapper>
+        <ClientLayoutWrapper
+          isAdminSubdomain={isAdminHostHeader}
+          initialCms={{
+            ...cms,
+            automationTemplates: {
+              whatsappReplyTemplate: "",
+              instagramAutoReply: "",
+              aiQualificationPrompt: "",
+              aiKnowledgeBaseNotes: "",
+              visitReminderHoursBefore: 4,
+            },
+          }}
+        >
+          {children}
+        </ClientLayoutWrapper>
       </body>
     </html>
   );

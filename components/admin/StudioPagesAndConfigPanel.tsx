@@ -109,17 +109,21 @@ export function StudioPagesAndConfigPanel({
               </label>
               <input
                 type="number"
+                min={0}
                 step={numField.step}
+                aria-label={numField.label}
                 value={draft.emiConfig[numField.k as keyof CmsState["emiConfig"]] as number}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const raw = Number(e.target.value);
+                  const val = Number.isFinite(raw) ? Math.max(0, raw) : 0;
                   setDraft({
                     ...draft,
                     emiConfig: {
                       ...draft.emiConfig,
-                      [numField.k]: Number(e.target.value) || 0,
+                      [numField.k]: val,
                     },
-                  })
-                }
+                  });
+                }}
                 className="w-[100%] rounded-[10px] border-[1px] border-[#1D1D1F]/15 bg-[#FBFBFD] px-3 py-2 text-[0.8125rem]"
               />
             </div>
@@ -155,11 +159,12 @@ export function StudioPagesAndConfigPanel({
           </div>
           {draft.emiConfig.bankPresets.map((bk, bIdx) => (
             <div
-              key={`${bk.bankName}-${bIdx}`}
+              key={`bank-${bIdx}`}
               className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-3 rounded-[12px]"
             >
               <input
                 type="text"
+                aria-label={`Bank preset ${bIdx + 1} name`}
                 value={bk.bankName}
                 onChange={(e) => {
                   const next = [...draft.emiConfig.bankPresets];
@@ -170,11 +175,16 @@ export function StudioPagesAndConfigPanel({
               />
               <input
                 type="number"
+                min={0}
+                max={30}
                 step={0.05}
+                aria-label={`${bk.bankName} interest rate`}
                 value={bk.ratePct}
                 onChange={(e) => {
+                  const raw = Number(e.target.value);
+                  const clamped = Number.isFinite(raw) ? Math.max(0, Math.min(30, raw)) : 0;
                   const next = [...draft.emiConfig.bankPresets];
-                  next[bIdx] = { ...bk, ratePct: Number(e.target.value) || 0 };
+                  next[bIdx] = { ...bk, ratePct: clamped };
                   setDraft({ ...draft, emiConfig: { ...draft.emiConfig, bankPresets: next } });
                 }}
                 className="sm:col-span-2 rounded-[8px] border-[1px] border-[#1D1D1F]/15 bg-[#FFFFFF] px-2.5 py-1.5 text-[0.8125rem]"
@@ -258,10 +268,11 @@ export function StudioPagesAndConfigPanel({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-[0.75rem] font-semibold mb-1">
+            <label htmlFor="admin-indoor-amenities" className="block text-[0.75rem] font-semibold mb-1">
               Indoor Amenities (one per line)
             </label>
             <textarea
+              id="admin-indoor-amenities"
               rows={5}
               value={draft.shree_tower.amenities_indoor.join("\n")}
               onChange={(e) =>
@@ -269,8 +280,16 @@ export function StudioPagesAndConfigPanel({
                   ...draft,
                   shree_tower: {
                     ...draft.shree_tower,
-                    amenities_indoor: e.target.value
-                      .split("\n")
+                    amenities_indoor: e.target.value.replace(/\r/g, "").split("\n"),
+                  },
+                })
+              }
+              onBlur={() =>
+                setDraft({
+                  ...draft,
+                  shree_tower: {
+                    ...draft.shree_tower,
+                    amenities_indoor: draft.shree_tower.amenities_indoor
                       .map((x) => x.trim())
                       .filter(Boolean),
                   },
@@ -280,10 +299,11 @@ export function StudioPagesAndConfigPanel({
             />
           </div>
           <div>
-            <label className="block text-[0.75rem] font-semibold mb-1">
+            <label htmlFor="admin-society-amenities" className="block text-[0.75rem] font-semibold mb-1">
               Society &amp; Campus Amenities (one per line)
             </label>
             <textarea
+              id="admin-society-amenities"
               rows={5}
               value={draft.shree_tower.amenities_society.join("\n")}
               onChange={(e) =>
@@ -291,8 +311,16 @@ export function StudioPagesAndConfigPanel({
                   ...draft,
                   shree_tower: {
                     ...draft.shree_tower,
-                    amenities_society: e.target.value
-                      .split("\n")
+                    amenities_society: e.target.value.replace(/\r/g, "").split("\n"),
+                  },
+                })
+              }
+              onBlur={() =>
+                setDraft({
+                  ...draft,
+                  shree_tower: {
+                    ...draft.shree_tower,
+                    amenities_society: draft.shree_tower.amenities_society
                       .map((x) => x.trim())
                       .filter(Boolean),
                   },
@@ -343,6 +371,29 @@ export function StudioPagesAndConfigPanel({
               key={`leader-${idx}`}
               className="bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 p-4 rounded-[14px] space-y-3"
             >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[0.6875rem] font-mono uppercase tracking-[0.14em] text-[#6E542B]">
+                  Member {idx + 1}
+                </span>
+                {draft.teamConfig.leadershipMembers.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${mem.name || `executive ${idx + 1}`}`}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        teamConfig: {
+                          ...draft.teamConfig,
+                          leadershipMembers: draft.teamConfig.leadershipMembers.filter((_, i) => i !== idx),
+                        },
+                      })
+                    }
+                    className="p-1.5 rounded-[8px] text-red-700 hover:bg-red-50 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input
                   type="text"

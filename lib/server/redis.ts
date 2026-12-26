@@ -1,7 +1,14 @@
 import { promises as fs } from "fs";
+import os from "os";
 import path from "path";
 
 const fileLocks = new Map<string, Promise<void>>();
+
+export function getDataDir(): string {
+  return process.env.VERCEL === "1"
+    ? path.join(os.tmpdir(), "rashi-real-estate-data")
+    : path.join(process.cwd(), "data");
+}
 
 export function hasRedisConfigured(): boolean {
   return Boolean(
@@ -37,34 +44,57 @@ export async function runWithFileLock<T>(
   }
 }
 
-export async function readRedisKey<T>(key: string): Promise<T | null> {
+export interface StrictRedisReadResult<T> {
+  ok: boolean;
+  found: boolean;
+  data: T | null;
+  error?: string;
+}
+
+export async function readRedisKeyStrict<T>(key: string): Promise<StrictRedisReadResult<T>> {
   const redis = getRedisConfig();
-  if (!redis) return null;
+  if (!redis) {
+    return { ok: true, found: false, data: null };
+  }
   try {
     const res = await fetch(`${redis.url}/get/${encodeURIComponent(key)}`, {
       headers: { Authorization: `Bearer ${redis.token}` },
       signal: AbortSignal.timeout(1800),
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return { ok: false, found: false, data: null, error: `Redis HTTP ${res.status}` };
+    }
     const json = (await res.json()) as { result?: unknown };
-    if (json?.result === null || json?.result === undefined) return null;
+    if (json?.result === null || json?.result === undefined) {
+      return { ok: true, found: false, data: null };
+    }
     if (typeof json.result === "string") {
       try {
         const first = JSON.parse(json.result);
-        // Handle legacy double-encoded strings transparently
-        return typeof first === "string" &&
-          (first.startsWith("{") || first.startsWith("["))
-          ? (JSON.parse(first) as T)
-          : (first as T);
+        const parsed =
+          typeof first === "string" && (first.startsWith("{") || first.startsWith("["))
+            ? (JSON.parse(first) as T)
+            : (first as T);
+        return { ok: true, found: true, data: parsed };
       } catch {
-        return json.result as unknown as T;
+        return { ok: true, found: true, data: json.result as unknown as T };
       }
     }
-    return json.result as T;
-  } catch {
-    return null;
+    return { ok: true, found: true, data: json.result as T };
+  } catch (err) {
+    return {
+      ok: false,
+      found: false,
+      data: null,
+      error: err instanceof Error ? err.message : "Redis request failed",
+    };
   }
+}
+
+export async function readRedisKey<T>(key: string): Promise<T | null> {
+  const res = await readRedisKeyStrict<T>(key);
+  return res.ok && res.found ? res.data : null;
 }
 
 export async function writeRedisKey<T>(
@@ -124,27 +154,73 @@ export async function claimRedisOnceKey(
   }
 }
 
-export async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
+export async function incrRedisCounter(
+  key: string,
+  ttlSec: number
+): Promise<number | null> {
+  const redis = getRedisConfig();
+  if (!redis) return null;
+  try {
+    const res = await fetch(`${redis.url}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${redis.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["INCR", key],
+        ["EXPIRE", key, Math.max(1, Math.round(ttlSec))],
+      ]),
+      signal: AbortSignal.timeout(1200),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as Array<{ result?: number }>;
+    const count = Number(data?.[0]?.result ?? 0);
+    return Number.isFinite(count) && count > 0 ? count : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function readJsonFileStrict<T>(
+  filePath: string,
+  missingDefault: T
+): Promise<{ data: T; found: boolean; error?: Error }> {
   try {
     const raw = await fs.readFile(filePath, "utf8");
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
+    return { data: JSON.parse(raw) as T, found: true };
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "ENOENT") {
+      return { data: missingDefault, found: false };
+    }
+    return {
+      data: missingDefault,
+      found: true,
+      error: err instanceof Error ? err : new Error(String(err)),
+    };
   }
+}
+
+export async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
+  const res = await readJsonFileStrict<T>(filePath, fallback);
+  return res.error ? fallback : res.data;
 }
 
 export async function writeJsonFileAtomic<T>(
   filePath: string,
   value: T
 ): Promise<boolean> {
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
   try {
     const dir = path.dirname(filePath);
     await fs.mkdir(dir, { recursive: true });
-    const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
     await fs.writeFile(tmpPath, JSON.stringify(value, null, 2), "utf8");
     await fs.rename(tmpPath, filePath);
     return true;
   } catch {
+    await fs.unlink(tmpPath).catch(() => {});
     return false;
   }
 }

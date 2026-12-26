@@ -13,6 +13,7 @@ import {
   writeRedisKey,
 } from "@/lib/server/ops";
 import {
+  readJsonFileStrict,
   runWithFileLock,
   writeJsonFileAtomic,
 } from "@/lib/server/redis";
@@ -28,12 +29,25 @@ export interface AutomationServerConfig {
   instagramHandle: string;
   autoDispatchOnLead: boolean;
   autoQualifyWithAi: boolean;
+  aiConciergeEnabled: boolean;
+  geminiKeyConfigured: boolean;
+  groqKeyConfigured: boolean;
+  openrouterKeyConfigured: boolean;
+  whatsappAccessTokenConfigured: boolean;
+  whatsappVerifyTokenConfigured: boolean;
+  metaAppSecretConfigured: boolean;
   enabledEvents: string[];
   updatedAt: string;
 }
 
 interface AutomationServerSecrets {
   webhookSecretEncrypted?: string;
+  geminiApiKeyEncrypted?: string;
+  groqApiKeyEncrypted?: string;
+  openrouterApiKeyEncrypted?: string;
+  whatsappAccessTokenEncrypted?: string;
+  whatsappVerifyTokenEncrypted?: string;
+  metaAppSecretEncrypted?: string;
   /** @deprecated legacy plaintext fallback read-only until re-saved */
   webhookSecret?: string;
 }
@@ -77,78 +91,289 @@ export function getDefaultAutomationConfig(): AutomationServerConfig {
     instagramHandle: "@rashirealestate",
     autoDispatchOnLead: true,
     autoQualifyWithAi: true,
+    aiConciergeEnabled: true,
+    geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    groqKeyConfigured: Boolean(process.env.GROQ_API_KEY?.trim()),
+    openrouterKeyConfigured: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
+    whatsappAccessTokenConfigured: Boolean(
+      process.env.WHATSAPP_CLOUD_ACCESS_TOKEN?.trim() || process.env.META_WA_ACCESS_TOKEN?.trim()
+    ),
+    whatsappVerifyTokenConfigured: Boolean(
+      process.env.META_WA_VERIFY_TOKEN?.trim() || process.env.WHATSAPP_VERIFY_TOKEN?.trim()
+    ),
+    metaAppSecretConfigured: Boolean(process.env.META_APP_SECRET?.trim()),
     enabledEvents: [
       "rashi.inquiry.created",
       "rashi.visit.scheduled",
+      "rashi.callback.requested",
       "rashi.lead.updated",
       "rashi.instagram.dm",
       "rashi.whatsapp.inbound",
+      "rashi.whatsapp.ai_reply",
     ],
     updatedAt: new Date(0).toISOString(),
   };
 }
 
 export async function getAutomationConfig(): Promise<AutomationServerConfig> {
-  const fromRedis = await readRedisKey<AutomationServerConfig>(REDIS_AUTO_CFG_KEY);
+  const defaults = getDefaultAutomationConfig();
+  const { readRedisKeyStrict, hasRedisConfigured } = await import("@/lib/server/redis");
+  const redisRes = await readRedisKeyStrict<AutomationServerConfig>(REDIS_AUTO_CFG_KEY);
+  if (hasRedisConfigured() && !redisRes.ok) {
+    throw new Error("Automation configuration temporarily unavailable (Redis).");
+  }
+  const fromRedis = redisRes.found ? redisRes.data : null;
   if (fromRedis && typeof fromRedis === "object") {
-    return { ...getDefaultAutomationConfig(), ...fromRedis };
+    const mergedEvents = Array.from(
+      new Set([...(Array.isArray(fromRedis.enabledEvents) ? fromRedis.enabledEvents : []), ...defaults.enabledEvents])
+    );
+    return {
+      ...defaults,
+      ...fromRedis,
+      enabledEvents: mergedEvents,
+      geminiKeyConfigured: Boolean(fromRedis.geminiKeyConfigured || defaults.geminiKeyConfigured),
+      groqKeyConfigured: Boolean(fromRedis.groqKeyConfigured || defaults.groqKeyConfigured),
+      openrouterKeyConfigured: Boolean(
+        fromRedis.openrouterKeyConfigured || defaults.openrouterKeyConfigured
+      ),
+      whatsappAccessTokenConfigured: Boolean(
+        fromRedis.whatsappAccessTokenConfigured || defaults.whatsappAccessTokenConfigured
+      ),
+      whatsappVerifyTokenConfigured: Boolean(
+        fromRedis.whatsappVerifyTokenConfigured || defaults.whatsappVerifyTokenConfigured
+      ),
+      metaAppSecretConfigured: Boolean(
+        fromRedis.metaAppSecretConfigured || defaults.metaAppSecretConfigured
+      ),
+    };
   }
   try {
     const raw = await withTimeout(fs.readFile(CFG_FILE, "utf8"), 1200, "readAutoCfg");
-    return { ...getDefaultAutomationConfig(), ...JSON.parse(raw) };
-  } catch {
-    return getDefaultAutomationConfig();
-  }
-}
-
-export async function saveAutomationConfig(
-  patch: Partial<AutomationServerConfig>,
-  newSecret?: string
-): Promise<AutomationServerConfig> {
-  const current = await getAutomationConfig();
-  const next: AutomationServerConfig = {
-    ...current,
-    ...patch,
-    updatedAt: new Date().toISOString(),
-  };
-
-  if (typeof newSecret === "string" && newSecret.trim().length >= 8) {
-    next.webhookSecretConfigured = true;
-    const secPayload: AutomationServerSecrets = {
-      webhookSecretEncrypted: encryptAtRest(newSecret.trim()),
+    const parsed = JSON.parse(raw) as Partial<AutomationServerConfig>;
+    const mergedEvents = Array.from(
+      new Set([...(Array.isArray(parsed.enabledEvents) ? parsed.enabledEvents : []), ...defaults.enabledEvents])
+    );
+    return {
+      ...defaults,
+      ...parsed,
+      enabledEvents: mergedEvents,
+      geminiKeyConfigured: Boolean(parsed.geminiKeyConfigured || defaults.geminiKeyConfigured),
+      groqKeyConfigured: Boolean(parsed.groqKeyConfigured || defaults.groqKeyConfigured),
+      openrouterKeyConfigured: Boolean(
+        parsed.openrouterKeyConfigured || defaults.openrouterKeyConfigured
+      ),
+      whatsappAccessTokenConfigured: Boolean(
+        parsed.whatsappAccessTokenConfigured || defaults.whatsappAccessTokenConfigured
+      ),
+      whatsappVerifyTokenConfigured: Boolean(
+        parsed.whatsappVerifyTokenConfigured || defaults.whatsappVerifyTokenConfigured
+      ),
+      metaAppSecretConfigured: Boolean(
+        parsed.metaAppSecretConfigured || defaults.metaAppSecretConfigured
+      ),
     };
-    await writeRedisKey(REDIS_AUTO_SEC_KEY, secPayload);
-    await writeJsonFileAtomic(SEC_FILE, secPayload).catch(() => {});
-  }
-
-  await writeRedisKey(REDIS_AUTO_CFG_KEY, next);
-  try {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.writeFile(CFG_FILE, JSON.stringify(next, null, 2), "utf8");
   } catch {
-    // ignore read-only fs fallback
+    return defaults;
   }
-  return next;
 }
 
-async function getStoredWebhookSecret(): Promise<string> {
-  const envSecret = process.env.RASHI_WEBHOOK_SECRET?.trim() || "";
-  const fromRedis = await readRedisKey<AutomationServerSecrets>(REDIS_AUTO_SEC_KEY);
-  if (fromRedis?.webhookSecretEncrypted) {
-    return decryptAtRest(fromRedis.webhookSecretEncrypted);
+async function readSecretVault(): Promise<AutomationServerSecrets> {
+  const { readRedisKeyStrict, hasRedisConfigured } = await import("@/lib/server/redis");
+  const redisRes = await readRedisKeyStrict<AutomationServerSecrets>(REDIS_AUTO_SEC_KEY);
+  if (hasRedisConfigured() && !redisRes.ok) {
+    throw new Error("Automation secret vault temporarily unavailable (Redis).");
   }
-  if (fromRedis?.webhookSecret) {
-    return decryptAtRest(fromRedis.webhookSecret);
+  const fromRedis = redisRes.found ? redisRes.data : null;
+  if (fromRedis && typeof fromRedis === "object") {
+    return fromRedis;
   }
   try {
     const raw = await fs.readFile(SEC_FILE, "utf8");
     const parsed = JSON.parse(raw) as AutomationServerSecrets;
-    if (parsed?.webhookSecretEncrypted) return decryptAtRest(parsed.webhookSecretEncrypted);
-    if (parsed?.webhookSecret) return decryptAtRest(parsed.webhookSecret);
+    return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
-    // use env secret fallback
+    return {};
   }
-  return envSecret;
+}
+
+export interface AutomationSecretPatch {
+  newWebhookSecret?: string;
+  newGeminiApiKey?: string;
+  newGroqApiKey?: string;
+  newOpenrouterApiKey?: string;
+  newWhatsappAccessToken?: string;
+  newWhatsappVerifyToken?: string;
+  newMetaAppSecret?: string;
+}
+
+export async function saveAutomationConfig(
+  patch: Partial<AutomationServerConfig>,
+  secretPatch?: string | AutomationSecretPatch
+): Promise<AutomationServerConfig> {
+  const { runWithFileLock, hasRedisConfigured } = await import("@/lib/server/redis");
+  return runWithFileLock("automations-config", async () => {
+    const current = await getAutomationConfig();
+    const cleanedPatch = Object.fromEntries(
+      Object.entries(patch).filter(([, v]) => v !== undefined)
+    ) as Partial<AutomationServerConfig>;
+    const next: AutomationServerConfig = {
+      ...current,
+      ...cleanedPatch,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const normalizedSecrets: AutomationSecretPatch =
+      typeof secretPatch === "string"
+        ? { newWebhookSecret: secretPatch }
+        : secretPatch || {};
+
+    const hasAnySecretUpdate = Object.values(normalizedSecrets).some(
+      (v) => typeof v === "string" && v.trim().length > 0
+    );
+
+    if (hasAnySecretUpdate) {
+      const existingVault = await readSecretVault();
+      const nextVault: AutomationServerSecrets = { ...existingVault };
+      delete nextVault.webhookSecret;
+
+      if (
+        typeof normalizedSecrets.newWebhookSecret === "string" &&
+        normalizedSecrets.newWebhookSecret.trim().length >= 8
+      ) {
+        next.webhookSecretConfigured = true;
+        nextVault.webhookSecretEncrypted = encryptAtRest(normalizedSecrets.newWebhookSecret.trim());
+      }
+      if (
+        typeof normalizedSecrets.newGeminiApiKey === "string" &&
+        normalizedSecrets.newGeminiApiKey.trim().length >= 12
+      ) {
+        next.geminiKeyConfigured = true;
+        nextVault.geminiApiKeyEncrypted = encryptAtRest(normalizedSecrets.newGeminiApiKey.trim());
+      }
+      if (
+        typeof normalizedSecrets.newGroqApiKey === "string" &&
+        normalizedSecrets.newGroqApiKey.trim().length >= 12
+      ) {
+        next.groqKeyConfigured = true;
+        nextVault.groqApiKeyEncrypted = encryptAtRest(normalizedSecrets.newGroqApiKey.trim());
+      }
+      if (
+        typeof normalizedSecrets.newOpenrouterApiKey === "string" &&
+        normalizedSecrets.newOpenrouterApiKey.trim().length >= 12
+      ) {
+        next.openrouterKeyConfigured = true;
+        nextVault.openrouterApiKeyEncrypted = encryptAtRest(
+          normalizedSecrets.newOpenrouterApiKey.trim()
+        );
+      }
+      if (
+        typeof normalizedSecrets.newWhatsappAccessToken === "string" &&
+        normalizedSecrets.newWhatsappAccessToken.trim().length >= 12
+      ) {
+        next.whatsappAccessTokenConfigured = true;
+        nextVault.whatsappAccessTokenEncrypted = encryptAtRest(
+          normalizedSecrets.newWhatsappAccessToken.trim()
+        );
+      }
+      if (
+        typeof normalizedSecrets.newWhatsappVerifyToken === "string" &&
+        normalizedSecrets.newWhatsappVerifyToken.trim().length >= 6
+      ) {
+        next.whatsappVerifyTokenConfigured = true;
+        nextVault.whatsappVerifyTokenEncrypted = encryptAtRest(
+          normalizedSecrets.newWhatsappVerifyToken.trim()
+        );
+      }
+      if (
+        typeof normalizedSecrets.newMetaAppSecret === "string" &&
+        normalizedSecrets.newMetaAppSecret.trim().length >= 8
+      ) {
+        next.metaAppSecretConfigured = true;
+        nextVault.metaAppSecretEncrypted = encryptAtRest(normalizedSecrets.newMetaAppSecret.trim());
+      }
+
+      const [secRedisOk, secFileOk] = await Promise.all([
+        writeRedisKey(REDIS_AUTO_SEC_KEY, nextVault),
+        writeJsonFileAtomic(SEC_FILE, nextVault),
+      ]);
+      if (hasRedisConfigured() && !secRedisOk) {
+        throw new Error("Unable to persist encrypted automation secrets to Redis.");
+      }
+      if (!hasRedisConfigured() && !secFileOk) {
+        throw new Error("Unable to persist encrypted automation secrets locally.");
+      }
+    }
+
+    const [cfgRedisOk, cfgFileOk] = await Promise.all([
+      writeRedisKey(REDIS_AUTO_CFG_KEY, next),
+      writeJsonFileAtomic(CFG_FILE, next),
+    ]);
+    if (hasRedisConfigured() && !cfgRedisOk) {
+      throw new Error("Unable to persist automation config to Redis.");
+    }
+    if (!hasRedisConfigured() && !cfgFileOk) {
+      throw new Error("Unable to persist automation config locally.");
+    }
+    return next;
+  });
+}
+
+export async function getAutomationRuntimeSecrets(): Promise<{
+  webhookSecret: string;
+  geminiApiKey: string;
+  groqApiKey: string;
+  openrouterApiKey: string;
+  whatsappAccessToken: string;
+  whatsappVerifyToken: string;
+  metaAppSecret: string;
+}> {
+  const vault = await readSecretVault();
+  const webhookSecret =
+    (vault.webhookSecretEncrypted ? decryptAtRest(vault.webhookSecretEncrypted) : "") ||
+    (vault.webhookSecret ? decryptAtRest(vault.webhookSecret) : "") ||
+    process.env.RASHI_WEBHOOK_SECRET?.trim() ||
+    "";
+  const geminiApiKey =
+    (vault.geminiApiKeyEncrypted ? decryptAtRest(vault.geminiApiKeyEncrypted) : "") ||
+    process.env.GEMINI_API_KEY?.trim() ||
+    "";
+  const groqApiKey =
+    (vault.groqApiKeyEncrypted ? decryptAtRest(vault.groqApiKeyEncrypted) : "") ||
+    process.env.GROQ_API_KEY?.trim() ||
+    "";
+  const openrouterApiKey =
+    (vault.openrouterApiKeyEncrypted ? decryptAtRest(vault.openrouterApiKeyEncrypted) : "") ||
+    process.env.OPENROUTER_API_KEY?.trim() ||
+    "";
+  const whatsappAccessToken =
+    (vault.whatsappAccessTokenEncrypted ? decryptAtRest(vault.whatsappAccessTokenEncrypted) : "") ||
+    process.env.WHATSAPP_CLOUD_ACCESS_TOKEN?.trim() ||
+    process.env.META_WA_ACCESS_TOKEN?.trim() ||
+    "";
+  const whatsappVerifyToken =
+    (vault.whatsappVerifyTokenEncrypted ? decryptAtRest(vault.whatsappVerifyTokenEncrypted) : "") ||
+    process.env.META_WA_VERIFY_TOKEN?.trim() ||
+    process.env.WHATSAPP_VERIFY_TOKEN?.trim() ||
+    "";
+  const metaAppSecret =
+    (vault.metaAppSecretEncrypted ? decryptAtRest(vault.metaAppSecretEncrypted) : "") ||
+    process.env.META_APP_SECRET?.trim() ||
+    "";
+
+  return {
+    webhookSecret,
+    geminiApiKey,
+    groqApiKey,
+    openrouterApiKey,
+    whatsappAccessToken,
+    whatsappVerifyToken,
+    metaAppSecret,
+  };
+}
+
+async function getStoredWebhookSecret(): Promise<string> {
+  const { webhookSecret } = await getAutomationRuntimeSecrets();
+  return webhookSecret;
 }
 
 export async function verifyInboundWebhookSecret(provided: string | null): Promise<boolean> {
@@ -161,27 +386,35 @@ export async function verifyInboundWebhookSecret(provided: string | null): Promi
 }
 
 export async function getAutomationLogs(): Promise<AutomationExecutionLog[]> {
-  const fromRedis = await readRedisKey<AutomationExecutionLog[]>(REDIS_AUTO_LOGS_KEY);
-  if (Array.isArray(fromRedis)) return fromRedis;
-  try {
-    const raw = await withTimeout(fs.readFile(LOGS_FILE, "utf8"), 1200, "readAutoLogs");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
+  const { readRedisKeyStrict, hasRedisConfigured } = await import("@/lib/server/redis");
+  const redisRes = await readRedisKeyStrict<AutomationExecutionLog[]>(REDIS_AUTO_LOGS_KEY);
+  if (hasRedisConfigured() && !redisRes.ok) {
+    throw new Error("Automation audit logs temporarily unavailable (Redis).");
+  }
+  if (redisRes.found && Array.isArray(redisRes.data)) return redisRes.data;
+  const fileRes = await readJsonFileStrict<AutomationExecutionLog[]>(LOGS_FILE, []);
+  if (fileRes.error) {
     return [];
   }
+  return Array.isArray(fileRes.data) ? fileRes.data : [];
 }
 
 export async function appendAutomationLog(
   entry: Omit<AutomationExecutionLog, "id" | "timestamp">
 ): Promise<AutomationExecutionLog[]> {
   return runWithFileLock("auto-logs", async () => {
-    const existing = await getAutomationLogs();
     const nextItem: AutomationExecutionLog = {
       id: `AUTO-${Date.now().toString(36).toUpperCase()}`,
       timestamp: new Date().toISOString(),
       ...entry,
     };
+    let existing: AutomationExecutionLog[] = [];
+    try {
+      existing = await getAutomationLogs();
+    } catch {
+      // Do not overwrite Redis history when Redis read fails transiently
+      return [nextItem];
+    }
     const next = [nextItem, ...existing].slice(0, 50);
     await writeRedisKey(REDIS_AUTO_LOGS_KEY, next);
     await writeJsonFileAtomic(LOGS_FILE, next);
@@ -262,7 +495,7 @@ export async function dispatchAutomationWorkflow(args: {
     return { delivered: false, skippedReason: "paused_or_disabled" };
   }
 
-  const targetUrl = cfg.n8nWebhookUrl.trim();
+  const targetUrl = (cfg.n8nWebhookUrl || "").trim();
   if (!targetUrl) {
     await appendAutomationLog({
       event: args.event,
@@ -285,12 +518,26 @@ export async function dispatchAutomationWorkflow(args: {
     return { delivered: false, skippedReason: "unsafe_url" };
   }
 
+  const outboundBody = JSON.stringify({
+    event: args.event,
+    channel: args.channel,
+    referenceId: args.referenceId,
+    timestamp: new Date().toISOString(),
+    payload: args.payload,
+  });
+
   const outboundSecret = await getStoredWebhookSecret();
   const outboundHeaders: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  if (outboundSecret && cfg.webhookHeaderName) {
-    outboundHeaders[cfg.webhookHeaderName] = outboundSecret;
+  if (outboundSecret) {
+    const ts = String(Math.floor(Date.now() / 1000));
+    const sig = crypto
+      .createHmac("sha256", outboundSecret)
+      .update(`${ts}.${outboundBody}`, "utf8")
+      .digest("hex");
+    outboundHeaders["x-rashi-timestamp"] = ts;
+    outboundHeaders["x-rashi-signature"] = `sha256=${sig}`;
   }
 
   const { data } = await runWithCircuitBreaker(
@@ -300,14 +547,11 @@ export async function dispatchAutomationWorkflow(args: {
         method: "POST",
         headers: outboundHeaders,
         signal: AbortSignal.timeout(3000),
-        body: JSON.stringify({
-          event: args.event,
-          channel: args.channel,
-          referenceId: args.referenceId,
-          timestamp: new Date().toISOString(),
-          payload: args.payload,
-        }),
+        body: outboundBody,
       });
+      if (res.status >= 500 || res.status === 429) {
+        throw new Error(`Outbound webhook HTTP ${res.status}`);
+      }
       return { ok: res.ok, status: res.status };
     },
     () => ({ ok: false, status: 0 })

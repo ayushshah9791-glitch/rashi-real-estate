@@ -1,21 +1,29 @@
-import { promises as fs } from "fs";
-import os from "os";
+import crypto from "crypto";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
-import { verifySameOriginCsrf } from "@/lib/server/auth-guards";
+import { requireSuperadmin, verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
-  authorizeSuperadminRequest,
-  checkRateLimit,
+  checkRateLimitAsync,
   dispatchLeadNotifications,
   getClientIp,
   getOrCreateTraceparent,
   indexByKey,
   logStructured,
-  readRedisKey,
+  rateLimitResponse,
+  readIdempotencyRecord,
   recordApiLatency,
   withTimeout,
-  writeRedisKey,
+  writeIdempotencyRecord,
 } from "@/lib/server/ops";
+import {
+  getDataDir,
+  hasRedisConfigured,
+  readJsonFileStrict,
+  readRedisKey,
+  runWithFileLock,
+  writeJsonFileAtomic,
+  writeRedisKey,
+} from "@/lib/server/redis";
 
 export type PrivacyRightType =
   | "access"
@@ -39,43 +47,52 @@ export interface PrivacyRightRecord {
 }
 
 const REDIS_DSR_KEY = "rashi:privacy_rights:v1";
-const DATA_DIR =
-  process.env.VERCEL === "1"
-    ? path.join(os.tmpdir(), "rashi-real-estate-data")
-    : path.join(process.cwd(), "data");
-const DSR_FILE = path.join(DATA_DIR, "privacy-rights.json");
+const DSR_FILE = path.join(getDataDir(), "privacy-rights.json");
 
 async function readDsrQueue(): Promise<PrivacyRightRecord[]> {
-  const fromRedis = await readRedisKey<PrivacyRightRecord[]>(REDIS_DSR_KEY);
-  if (Array.isArray(fromRedis)) return fromRedis;
-  try {
-    const raw = await fs.readFile(DSR_FILE, "utf8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+  const { readRedisKeyStrict } = await import("@/lib/server/redis");
+  const redisRes = await readRedisKeyStrict<PrivacyRightRecord[]>(REDIS_DSR_KEY);
+  if (hasRedisConfigured() && !redisRes.ok) {
+    throw new Error("DPDP rights Redis store temporarily unavailable.");
   }
+  if (redisRes.found && Array.isArray(redisRes.data)) return redisRes.data;
+  const fileRes = await readJsonFileStrict<PrivacyRightRecord[]>(DSR_FILE, []);
+  if (fileRes.error) {
+    throw new Error("DPDP rights storage corrupt.");
+  }
+  return Array.isArray(fileRes.data) ? fileRes.data : [];
 }
 
 async function persistDsrQueue(items: PrivacyRightRecord[]): Promise<"redis" | "file" | "memory"> {
   const trimmed = items.slice(-300);
   const redisOk = await writeRedisKey(REDIS_DSR_KEY, trimmed);
-  try {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    await fs.writeFile(DSR_FILE, JSON.stringify(trimmed, null, 2), "utf8");
-    return redisOk ? "redis" : "file";
-  } catch {
-    return redisOk ? "redis" : "memory";
+  const fileOk = await writeJsonFileAtomic(DSR_FILE, trimmed);
+  if (hasRedisConfigured() && !redisOk) {
+    throw new Error("Failed to persist DPDP record to Redis.");
   }
+  if (!hasRedisConfigured() && !fileOk) {
+    throw new Error("Failed to persist DPDP record locally.");
+  }
+  return redisOk ? "redis" : fileOk ? "file" : "memory";
+}
+
+function generateDsrId(existing: ReadonlyArray<{ id: string }>): string {
+  const existingSet = new Set(existing.map((i) => i.id));
+  const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  for (let i = 0; i < 20; i++) {
+    const candidate = `RSH-DSR-${ymd}-${crypto.randomInt(1000, 10000)}`;
+    if (!existingSet.has(candidate)) return candidate;
+  }
+  return `RSH-DSR-${ymd}-${crypto.randomInt(1000, 10000)}`;
 }
 
 export async function GET(req: NextRequest) {
   const start = performance.now();
   const traceparent = getOrCreateTraceparent(req);
-  const auth = await authorizeSuperadminRequest(req);
-  if (!auth.authorized) {
+  const guard = await requireSuperadmin(req, traceparent);
+  if (!guard.ok) {
     recordApiLatency("/api/privacy-rights", performance.now() - start, 401);
-    return NextResponse.json({ ok: false, error: "Superadmin login required." }, { status: 401 });
+    return guard.response;
   }
 
   const list = await readDsrQueue();
@@ -90,19 +107,33 @@ export async function POST(req: NextRequest) {
   const start = performance.now();
   const ip = getClientIp(req);
   const traceparent = getOrCreateTraceparent(req);
-  const rl = checkRateLimit(`dsr:${ip}`, 8, 60_000);
+
+  const csrfErr = verifySameOriginCsrf(req, traceparent);
+  if (csrfErr) return csrfErr;
+
+  const rl = await checkRateLimitAsync(`dsr:${ip}`, 8, 60_000);
   if (!rl.allowed) {
-    return NextResponse.json(
-      { ok: false, error: "Too many privacy requests submitted. Please wait briefly." },
-      { status: 429, headers: { traceparent } }
+    return rateLimitResponse(
+      rl,
+      traceparent,
+      "Too many privacy requests submitted. Please wait briefly."
     );
+  }
+
+  const idemKey = req.headers.get("idempotency-key")?.trim() || null;
+  const cached = readIdempotencyRecord(idemKey, `dsr:${ip}`);
+  if (cached) {
+    return NextResponse.json(cached.body, {
+      status: cached.status,
+      headers: { "X-Idempotent-Replay": "true", traceparent },
+    });
   }
 
   try {
     const body = await withTimeout(req.json(), 2500, "parseDsr");
-    const name = String(body?.name || "").trim();
-    const email = String(body?.email || "").trim();
-    const phone = String(body?.phone || "").replace(/\D/g, "");
+    const name = String(body?.name || "").trim().slice(0, 80);
+    const email = String(body?.email || "").trim().slice(0, 120);
+    const phone = String(body?.phone || "").replace(/\D/g, "").slice(0, 15);
     const requestType = body?.requestType as PrivacyRightType;
     const details = String(body?.details || "").trim().slice(0, 1200);
 
@@ -119,25 +150,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const now = new Date();
-    const id = `RSH-DSR-${now.toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const record: PrivacyRightRecord = {
-      id,
-      createdAt: now.toISOString(),
-      requestType,
-      status: "received",
-      name,
-      email,
-      phone,
-      details,
-    };
-
-    const existing = await readDsrQueue();
-    existing.push(record);
-    const backend = await persistDsrQueue(existing);
+    const { record, backend } = await runWithFileLock("dsr-store", async () => {
+      const existing = await readDsrQueue();
+      const id = generateDsrId(existing);
+      const nextRec: PrivacyRightRecord = {
+        id,
+        createdAt: new Date().toISOString(),
+        requestType,
+        status: "received",
+        name,
+        email,
+        phone,
+        details,
+      };
+      const backendStored = await persistDsrQueue([...existing, nextRec]);
+      return { record: nextRec, backend: backendStored };
+    });
 
     await dispatchLeadNotifications({
-      id,
+      id: record.id,
       department: "technical",
       source: "dpdp-privacy-rights",
       name,
@@ -147,19 +178,23 @@ export async function POST(req: NextRequest) {
       message: details || "Submitted under DPDP Act 2023 Section 11–13",
     });
 
-    logStructured("info", "dpdp_request_created", { id, requestType, backend, traceparent });
+    logStructured("info", "dpdp_request_created", { id: record.id, requestType, backend, traceparent });
     recordApiLatency("/api/privacy-rights", performance.now() - start, 200);
 
-    return NextResponse.json(
-      {
-        ok: true,
-        referenceId: id,
-        record,
-        slaNotice: "Logged with Rashi Real Estate Grievance Officer (SLA: 48 business hours).",
-      },
-      { status: 200, headers: { traceparent } }
-    );
-  } catch {
+    const responseBody = {
+      ok: true,
+      referenceId: record.id,
+      record,
+      slaNotice: "Logged with Rashi Real Estate Grievance Officer (SLA: 48 business hours).",
+    };
+    writeIdempotencyRecord(idemKey, 200, responseBody, 600_000, `dsr:${ip}`);
+
+    return NextResponse.json(responseBody, { status: 200, headers: { traceparent } });
+  } catch (err) {
+    logStructured("warn", "dpdp_request_failed", {
+      error: err instanceof Error ? err.message : String(err),
+      traceparent,
+    });
     return NextResponse.json({ ok: false, error: "Unable to record request." }, { status: 400 });
   }
 }
@@ -170,30 +205,37 @@ export async function PATCH(req: NextRequest) {
   const csrfErr = verifySameOriginCsrf(req, traceparent);
   if (csrfErr) return csrfErr;
 
-  const auth = await authorizeSuperadminRequest(req);
-  if (!auth.authorized) {
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  const guard = await requireSuperadmin(req, traceparent);
+  if (!guard.ok) {
+    return guard.response;
   }
+
   try {
-    const body = await req.json();
+    const body = await withTimeout(req.json(), 2500, "patchDsr");
     const id = String(body?.id || "").trim();
     const status = body?.status as PrivacyRightStatus;
     if (!id || !["received", "in-review", "fulfilled", "closed"].includes(status)) {
       return NextResponse.json({ ok: false, error: "Invalid request id or status." }, { status: 400 });
     }
-    const list = await readDsrQueue();
-    const byId = indexByKey(list, (x) => x.id);
-    const existing = byId.get(id);
-    if (!existing) {
+
+    const updated = await runWithFileLock("dsr-store", async () => {
+      const list = await readDsrQueue();
+      const byId = indexByKey(list, (x) => x.id);
+      const existing = byId.get(id);
+      if (!existing) return null;
+      const nextRec: PrivacyRightRecord = {
+        ...existing,
+        status,
+        updatedAt: new Date().toISOString(),
+      };
+      byId.set(id, nextRec);
+      await persistDsrQueue(Array.from(byId.values()));
+      return nextRec;
+    });
+
+    if (!updated) {
       return NextResponse.json({ ok: false, error: "Request not found." }, { status: 404 });
     }
-    const updated: PrivacyRightRecord = {
-      ...existing,
-      status,
-      updatedAt: new Date().toISOString(),
-    };
-    byId.set(id, updated);
-    await persistDsrQueue(Array.from(byId.values()));
     recordApiLatency("/api/privacy-rights", performance.now() - start, 200);
     return NextResponse.json({ ok: true, item: updated }, { headers: { traceparent } });
   } catch {

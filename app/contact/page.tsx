@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { siteData } from "@/lib/data";
 import { SHREE_TOWER_UNITS } from "@/lib/shreeTower3DData";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { buildSafeTelHref, sanitizeExternalHref } from "@/lib/url-safety";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { Phone, Mail, MapPin, MessageCircle, Send, CheckCircle2, ExternalLink } from "lucide-react";
@@ -16,7 +17,11 @@ export default function ContactPage() {
   const phoneSecondary = ctx?.cms.brand.phone_secondary || brand.contact.phone_secondary;
   const email = ctx?.cms.brand.email || brand.contact.email;
   const officeAddress = ctx?.cms.brand.office_address || brand.contact.address.full_address;
-  const whatsappUrl = ctx?.cms.brand.whatsapp || brand.social_links.whatsapp;
+  const whatsappUrl = sanitizeExternalHref(
+    ctx?.cms.brand.whatsapp || brand.social_links.whatsapp,
+    "whatsapp",
+    "https://wa.me/917099032601"
+  );
   const contactIntro =
     ctx?.cms.bookingConfig?.contactIntro ||
     "Reach our Arindam Building office on Lokhra Road for verified floor availability, payment slabs, or a guided tour of Shree Tower at Chandra Path, Odalbakra.";
@@ -36,15 +41,19 @@ export default function ContactPage() {
 
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const idemKeyRef = useRef<string | null>(null);
   const [referenceId, setReferenceId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const directWhatsAppUrl = `${whatsappUrl}?text=${encodeURIComponent(
+  const waSep = whatsappUrl.includes("?") ? "&" : "?";
+  const directWhatsAppUrl = `${whatsappUrl}${waSep}text=${encodeURIComponent(
     `Hello ${companyName}! I want to inquire about Shree Tower, Odalbakra.\nName: ${formData.firstName} ${formData.lastName}\nPhone: ${formData.mobile}\nPreference: ${formData.unitPreference}${referenceId ? `\nRef: ${referenceId}` : ""}`
   )}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || submitting) return;
     setSubmitError(null);
     const fullName = `${formData.firstName} ${formData.lastName}`.trim();
     const digits = formData.mobile.replace(/\D/g, "");
@@ -61,14 +70,16 @@ export default function ContactPage() {
       return;
     }
 
-    const idempotencyKey =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : `rsh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    if (!idemKeyRef.current) {
+      idemKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `rsh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+    const idempotencyKey = idemKeyRef.current;
 
-    // Optimistic UI confirmation with idempotent server sync
+    submittingRef.current = true;
     setSubmitting(true);
-    setSubmitted(true);
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
@@ -88,17 +99,20 @@ export default function ContactPage() {
           notes: `${formData.requirement}: ${formData.message}`.trim(),
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
         setSubmitted(false);
         setSubmitError(json?.error || "Please check your details and try again.");
-        setSubmitting(false);
         return;
       }
       if (json?.referenceId) setReferenceId(json.referenceId);
+      idemKeyRef.current = null;
+      setSubmitted(true);
     } catch {
-      // Retain optimistic confirmation on transient offline error
+      setSubmitted(false);
+      setSubmitError(`Network error sending inquiry. Please retry or call +91 ${phonePrimary}.`);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -116,7 +130,7 @@ export default function ContactPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 space-y-4">
             <a
-              href={`tel:+91${phonePrimary}`}
+              href={buildSafeTelHref(phonePrimary)}
               className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-6 rounded-[22px] block hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 shadow-[0_10px_28px_rgba(17,18,20,0.05)]"
             >
               <div className="w-10 h-10 rounded-full bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 flex items-center justify-center text-[#6E542B] mb-3">
@@ -197,69 +211,74 @@ export default function ContactPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="contact-first-name" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       First Name *
                     </label>
                     <input
+                      id="contact-first-name"
                       type="text"
                       required
                       placeholder="First name"
                       value={formData.firstName}
                       onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="contact-last-name" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Last Name
                     </label>
                     <input
+                      id="contact-last-name"
                       type="text"
                       placeholder="Last name"
                       value={formData.lastName}
                       onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="contact-mobile" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Mobile Number *
                     </label>
                     <input
+                      id="contact-mobile"
                       type="tel"
                       required
                       placeholder="+91 7099032601"
                       value={formData.mobile}
                       onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="contact-email" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Email Address
                     </label>
                     <input
+                      id="contact-email"
                       type="email"
                       placeholder="yourname@domain.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                    <label htmlFor="contact-unit-pref" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                       Unit Configuration
                     </label>
                     <select
+                      id="contact-unit-pref"
                       value={formData.unitPreference}
                       onChange={(e) => setFormData({ ...formData, unitPreference: e.target.value })}
-                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                      className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                     >
                       {SHREE_TOWER_UNITS.map((u) => {
                         const label = `${u.block} · ${u.id} - ${u.bhk} (${u.sbuaSqFt.toLocaleString()} Sq. Ft.)`;
@@ -276,13 +295,14 @@ export default function ContactPage() {
                   </div>
                   {showDepartmentSelector && (
                     <div>
-                      <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                      <label htmlFor="contact-purpose" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                         Inquiry Purpose
                       </label>
                       <select
+                        id="contact-purpose"
                         value={formData.requirement}
                         onChange={(e) => setFormData({ ...formData, requirement: e.target.value })}
-                        className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                        className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                       >
                         <option value="Schedule Site Visit">Schedule Site Visit (Sales Desk)</option>
                         <option value="Price Quotation">Request Price &amp; Carpet Area Sheet (Sales Desk)</option>
@@ -294,20 +314,21 @@ export default function ContactPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
+                  <label htmlFor="contact-notes" className="block text-[0.75rem] font-medium text-[#101E19] mb-1">
                     Notes
                   </label>
                   <textarea
+                    id="contact-notes"
                     rows={3}
                     placeholder="Preferred day or pickup request from Dispur / Lokhra Road..."
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-xl text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
+                    className="w-[100%] px-3.5 py-2.5 bg-white border-[1px] border-[#101E19]/15 rounded-[12px] text-[0.875rem] text-[#101E19] focus:border-[#A67C52] focus:outline-none"
                   />
                 </div>
 
                 {submitError && (
-                  <p className="text-[0.8125rem] text-red-700 font-medium bg-red-50 border-[1px] border-red-200 rounded-xl px-3.5 py-2">
+                  <p className="text-[0.8125rem] text-red-700 font-medium bg-red-50 border-[1px] border-red-200 rounded-[12px] px-3.5 py-2">
                     {submitError}
                   </p>
                 )}
@@ -321,7 +342,7 @@ export default function ContactPage() {
                   />
                   <span>
                     I consent to Rashi Real Estate processing my inquiry under the{" "}
-                    <a href="/privacy-policy" target="_blank" className="text-[#6E542B] underline underline-offset-2">
+                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] underline underline-offset-2">
                       DPDP Act 2023 Privacy Notice
                     </a>
                     .
@@ -331,6 +352,7 @@ export default function ContactPage() {
                 <div className="space-y-3 pt-1">
                   <MagneticButton
                     type="submit"
+                    disabled={submitting}
                     variant="obsidian"
                     className="w-[100%] text-[0.75rem] uppercase tracking-[0.08em]"
                   >
@@ -377,6 +399,7 @@ export default function ContactPage() {
                   </a>
                   <button
                     onClick={() => {
+                      idemKeyRef.current = null;
                       setSubmitted(false);
                       setReferenceId(null);
                     }}
@@ -393,7 +416,7 @@ export default function ContactPage() {
         {/* Embedded Dual Guwahati Maps: Project Site & Corporate Office */}
         <section className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2 gap-8">
           {/* Card 1: Shree Tower Site */}
-          <div className="editorial-card p-6 sm:p-8 rounded-3xl space-y-5 flex flex-col justify-between">
+          <div className="editorial-card p-6 sm:p-8 rounded-[24px] space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b-[1px] border-[#101E19]/10 pb-4">
                 <div>
@@ -418,7 +441,7 @@ export default function ContactPage() {
                 </a>
               </div>
 
-              <div className="relative w-[100%] h-[300px] sm:h-[320px] rounded-2xl overflow-hidden border-[1px] border-[#101E19]/12 bg-[#ECE8DF]">
+              <div className="relative w-[100%] h-[300px] sm:h-[320px] rounded-[16px] overflow-hidden border-[1px] border-[#101E19]/12 bg-[#ECE8DF]">
                 <iframe
                   title="Shree Tower Location Map, Chandra Path Odalbakra"
                   src="https://maps.google.com/maps?q=26.1394,91.7528+(Shree+Tower+Rashi+Real+Estate+Odalbakra+Guwahati)&t=&z=16&ie=UTF8&iwloc=&output=embed"
@@ -434,7 +457,7 @@ export default function ContactPage() {
           </div>
 
           {/* Card 2: Corporate Head Office */}
-          <div className="editorial-card p-6 sm:p-8 rounded-3xl space-y-5 flex flex-col justify-between">
+          <div className="editorial-card p-6 sm:p-8 rounded-[24px] space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b-[1px] border-[#101E19]/10 pb-4">
                 <div>
@@ -459,7 +482,7 @@ export default function ContactPage() {
                 </a>
               </div>
 
-              <div className="relative w-[100%] h-[300px] sm:h-[320px] rounded-2xl overflow-hidden border-[1px] border-[#101E19]/12 bg-[#ECE8DF]">
+              <div className="relative w-[100%] h-[300px] sm:h-[320px] rounded-[16px] overflow-hidden border-[1px] border-[#101E19]/12 bg-[#ECE8DF]">
                 <iframe
                   title="Rashi Real Estate Corporate Head Office Map"
                   src="https://maps.google.com/maps?q=26.1416,91.7433+(Rashi+Real+Estate+Sales+Office+Lokhra+Road)&t=&z=15&ie=UTF8&iwloc=&output=embed"

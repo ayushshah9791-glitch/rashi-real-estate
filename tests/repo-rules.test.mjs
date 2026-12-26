@@ -367,7 +367,7 @@ test("Public interactive UI components consume useSiteData CMS overrides", () =>
 
 export function findDecorativeDotSlop(source, filename) {
   const issues = [];
-  if (/(?:w-(?:1\.5|2|2\.5)\s+h-(?:1\.5|2|2\.5)\s+rounded-full|rounded-full[^"]*animate-ping|animate-ping[^"]*rounded-full)/.test(source)) {
+  if (/(?:w-(?:1|1\.5|2|2\.5)\s+h-(?:1|1\.5|2|2\.5)(?=[^">]*rounded-full)|rounded-full[^"]*animate-ping|animate-ping[^"]*rounded-full)/.test(source)) {
     issues.push(
       `${filename}: decorative status dot or pulsing dot detected. Use an explanatory lucide-react icon (CheckCircle2, Compass, Sofa, etc.) instead.`
     );
@@ -497,6 +497,27 @@ test("DPDP explicit opt-in, asset Cache-Control headers, Studio analytics, and m
     fs.existsSync(path.join(ROOT, "lib/site-origin.ts")),
     "Missing canonical production site origin helper"
   );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "lib/server/ai-lead-agent.ts")),
+    "Missing lib/server/ai-lead-agent.ts"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "components/MiniTowerCrest3D.tsx")),
+    "Missing components/MiniTowerCrest3D.tsx"
+  );
+  const agentSrc = fs.readFileSync(path.join(ROOT, "lib/server/ai-lead-agent.ts"), "utf8");
+  assert.ok(
+    agentSrc.includes("detectPromptInjection") && agentSrc.includes("runAiGroundingEvals"),
+    "lib/server/ai-lead-agent.ts must include prompt-injection guardrails & evals"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "app/api/ai/concierge/route.ts")),
+    "Missing app/api/ai/concierge/route.ts"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "app/api/webhooks/whatsapp/route.ts")),
+    "Missing app/api/webhooks/whatsapp/route.ts"
+  );
 
   // Security invariants: zero hardcoded production fallback passwords, plaintext env auth fallbacks, or unsigned admin cookies
   const edgeSrc = fs.readFileSync(path.join(ROOT, "lib/edge-session.ts"), "utf8");
@@ -504,6 +525,8 @@ test("DPDP explicit opt-in, asset Cache-Control headers, Studio analytics, and m
   const credsSrc = fs.readFileSync(path.join(ROOT, "lib/server/admin-credentials.ts"), "utf8");
   const sessionSrc = fs.readFileSync(path.join(ROOT, "app/api/admin/session/route.ts"), "utf8");
   const autoSrc = fs.readFileSync(path.join(ROOT, "lib/server/automations.ts"), "utf8");
+  const authGuardSrc = fs.readFileSync(path.join(ROOT, "lib/server/auth-guards.ts"), "utf8");
+  const cmsRouteSrc = fs.readFileSync(path.join(ROOT, "app/api/superadmin/cms/route.ts"), "utf8");
   assert.ok(!edgeSrc.includes("rashi-real-estate-local-superadmin-dev-secret"), "Hardcoded signing secret detected");
   assert.ok(!loginSrc.includes("Rashi@Admin2026"), "Hardcoded fallback password detected");
   assert.ok(!/process\.env\.SUPERADMIN_PASSWORD\b/.test(credsSrc), "Plaintext SUPERADMIN_PASSWORD fallback must not exist");
@@ -513,11 +536,32 @@ test("DPDP explicit opt-in, asset Cache-Control headers, Studio analytics, and m
   assert.ok(sessionSrc.includes("createSuperadminSessionToken"), "Legacy admin session route must mint signed HMAC cookies");
   assert.ok(autoSrc.includes("encryptAtRest") && autoSrc.includes("decryptAtRest"), "Webhook secrets must be encrypted at rest");
   assert.ok(nextCfg.includes("Content-Security-Policy") && nextCfg.includes("poweredByHeader: false"), "next.config.mjs must enforce CSP and disable X-Powered-By");
+  assert.ok(!authGuardSrc.includes('endsWith(".vercel.app")'), "auth-guards.ts must not allow wildcard *.vercel.app CSRF origins");
+  assert.ok(cmsRouteSrc.includes("isTrustedOutboundUrl"), "CMS save route must enforce domain-allowlisted external links");
+  assert.ok(fs.existsSync(path.join(ROOT, "lib/url-safety.ts")), "Missing lib/url-safety.ts");
 
-  // Production domain & clean repository data checks
+  // Production domain, SSR prompt redaction, and clean repository data checks
   const layoutSrc = fs.readFileSync(path.join(ROOT, "app/layout.tsx"), "utf8");
   assert.ok(layoutSrc.includes("getCanonicalSiteOrigin"), "app/layout.tsx must use getCanonicalSiteOrigin()");
   assert.ok(!layoutSrc.includes("vercel.app"), "app/layout.tsx must not fall back to vercel.app");
+  assert.ok(layoutSrc.includes("aiQualificationPrompt: \"\""), "app/layout.tsx must strip internal AI instructions from public SSR HTML");
+
+  const cmsSrc = fs.readFileSync(path.join(ROOT, "lib/cms.ts"), "utf8");
+  assert.ok(cmsSrc.includes("bypassL1Cache: true"), "lib/cms.ts write paths must bypass L1 cache inside lock");
+  assert.ok(loginSrc.includes("ensureSessionVersionInRedis"), "login route must seed session version in Redis when enabled");
+  const mediaReadSrc = fs.readFileSync(path.join(ROOT, "app/api/media/[id]/route.ts"), "utf8");
+  assert.ok(mediaReadSrc.includes("getDataDir()"), "media/[id] route must share getDataDir() with upload route");
+
+  // Verify every referenced asset path in lib/shreeTower3DData.ts exists under public/
+  const data3dSrc = fs.readFileSync(path.join(ROOT, "lib/shreeTower3DData.ts"), "utf8");
+  const assetRefs = [...data3dSrc.matchAll(/["'](\/assets\/[^"']+)["']/g)].map((m) => m[1]);
+  assert.ok(assetRefs.length > 0, "Expected asset paths in lib/shreeTower3DData.ts");
+  for (const relAsset of assetRefs) {
+    assert.ok(
+      fs.existsSync(path.join(ROOT, "public", relAsset)),
+      `Missing asset referenced in lib/shreeTower3DData.ts: public${relAsset}`
+    );
+  }
 
   for (const dataRel of [
     "data/inquiries.json",
@@ -525,15 +569,18 @@ test("DPDP explicit opt-in, asset Cache-Control headers, Studio analytics, and m
     "data/automations-logs.json",
   ]) {
     const raw = fs.readFileSync(path.join(ROOT, dataRel), "utf8");
-    assert.ok(
-      !raw.includes("Test Buyer") && !raw.includes("audit@example.com"),
-      `${dataRel} must not contain synthetic test records`
+    const parsed = JSON.parse(raw);
+    assert.deepEqual(
+      parsed,
+      [],
+      `${dataRel} must remain clean ([]) before commit — zero synthetic test records`
     );
   }
 
   for (const rel of [
     "app/page.tsx",
     "app/gallery/page.tsx",
+    "components/FloatingWidgets.tsx",
     "components/ScheduleVisitModal.tsx",
     "components/FloorUnitChoiceExplorer.tsx",
     "components/PhotoSphere360Modal.tsx",

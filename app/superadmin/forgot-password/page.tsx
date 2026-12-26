@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getAdminPortalHref } from "@/lib/superadmin-url";
 import SecurityCaptchaField, {
@@ -32,6 +32,7 @@ export default function SuperadminForgotPasswordPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
 
   const {
     captchaToken,
@@ -61,10 +62,12 @@ export default function SuperadminForgotPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || loading) return;
     setErrorMsg(null);
 
     if (method === "otp" && !challengeId) {
       setInfoMsg(null);
+      submittingRef.current = true;
       setLoading(true);
       try {
         const res = await fetch("/api/superadmin/auth/forgot-password", {
@@ -84,6 +87,7 @@ export default function SuperadminForgotPasswordPage() {
       } catch {
         setErrorMsg("Network error starting recovery.");
       } finally {
+        submittingRef.current = false;
         setLoading(false);
       }
       return;
@@ -94,6 +98,7 @@ export default function SuperadminForgotPasswordPage() {
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     try {
       const res = await fetch("/api/superadmin/auth/reset-password", {
@@ -122,6 +127,7 @@ export default function SuperadminForgotPasswordPage() {
     } catch {
       setErrorMsg("Network error resetting password.");
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -202,10 +208,11 @@ export default function SuperadminForgotPasswordPage() {
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1">
+                <label htmlFor="forgot-admin-email" className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1">
                   Admin Email Address
                 </label>
                 <input
+                  id="forgot-admin-email"
                   type="email"
                   required
                   value={email}
@@ -217,7 +224,7 @@ export default function SuperadminForgotPasswordPage() {
               {!isOtpRequestStep && method === "otp" && (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="block text-[0.75rem] font-medium text-[#1D1D1F]">
+                    <label htmlFor="forgot-otp-code" className="block text-[0.75rem] font-medium text-[#1D1D1F]">
                       6-Digit Email OTP
                     </label>
                     <button
@@ -229,6 +236,7 @@ export default function SuperadminForgotPasswordPage() {
                     </button>
                   </div>
                   <input
+                    id="forgot-otp-code"
                     type="text"
                     required
                     value={otp}
@@ -241,10 +249,11 @@ export default function SuperadminForgotPasswordPage() {
 
               {method === "backup-code" && (
                 <div>
-                  <label className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1">
+                  <label htmlFor="forgot-backup-code" className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1">
                     One-Time Backup Recovery Code (or Env Key)
                   </label>
                   <input
+                    id="forgot-backup-code"
                     type="text"
                     required
                     value={backupCode}
@@ -258,12 +267,13 @@ export default function SuperadminForgotPasswordPage() {
               {!isOtpRequestStep && (
                 <>
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1">
+                    <label htmlFor="forgot-new-password" className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1">
                       New Strong Password (10+ chars, Aa1)
                     </label>
                     <div className="relative">
                       <Lock className="w-4 h-4 text-[#6E6E73] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
+                        id="forgot-new-password"
                         type="password"
                         required
                         minLength={10}
@@ -276,10 +286,11 @@ export default function SuperadminForgotPasswordPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1">
+                    <label htmlFor="forgot-confirm-password" className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1">
                       Confirm New Password
                     </label>
                     <input
+                      id="forgot-confirm-password"
                       type="password"
                       required
                       minLength={10}

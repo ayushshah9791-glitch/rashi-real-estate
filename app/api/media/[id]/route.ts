@@ -1,14 +1,11 @@
 import { promises as fs } from "fs";
-import os from "os";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { readRedisKey } from "@/lib/server/ops";
+import { getDataDir } from "@/lib/server/redis";
 import type { StoredMediaAsset } from "@/app/api/superadmin/upload/route";
 
-const MEDIA_DIR =
-  process.env.VERCEL === "1"
-    ? path.join(os.tmpdir(), "rashi-real-estate-media")
-    : path.join(process.cwd(), "data", "media");
+const MEDIA_DIR = path.join(getDataDir(), "media");
 
 export async function GET(
   _req: NextRequest,

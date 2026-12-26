@@ -164,9 +164,10 @@ export default function SuperadminWebsiteStudioPage() {
     );
   }, []);
 
-  // Automatically sync every keystroke/upload/toggle directly into the live preview frame!
+  // Automatically debounce live preview sync (90ms) so fast typing never floods iframe postMessage
   useEffect(() => {
-    pushDraftToPreviewIframe(draft);
+    const t = window.setTimeout(() => pushDraftToPreviewIframe(draft), 90);
+    return () => window.clearTimeout(t);
   }, [draft, pushDraftToPreviewIframe]);
 
   useEffect(() => {
@@ -246,9 +247,6 @@ export default function SuperadminWebsiteStudioPage() {
 
   const handlePublish = async () => {
     if (!draft) return;
-    const prevPublished = publishedCms;
-    setPublishedCms(draft);
-    siteCtxRef.current?.setCms(draft);
     setSaving(true);
     try {
       const res = await fetch("/api/superadmin/cms", {
@@ -267,10 +265,6 @@ export default function SuperadminWebsiteStudioPage() {
       router.refresh();
       showToast("ok", "Website updated live!");
     } catch (err) {
-      if (prevPublished) {
-        setPublishedCms(prevPublished);
-        siteCtxRef.current?.setCms(prevPublished);
-      }
       showToast("err", err instanceof Error ? err.message : "Could not save changes.");
     } finally {
       setSaving(false);
@@ -422,15 +416,29 @@ export default function SuperadminWebsiteStudioPage() {
   };
 
   const handleResetDefaults = async () => {
-    const res = await fetch("/api/superadmin/cms", { method: "DELETE" });
-    const json = await res.json();
-    if (res.ok && json?.cms) {
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm("Reset the entire published website back to factory defaults?")
+    ) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/superadmin/cms", { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok || !json?.cms) {
+        throw new Error(json?.error || "Unable to restore defaults.");
+      }
       setPublishedCms(json.cms);
       setDraft(json.cms);
       setHasServerRollback(true);
       siteCtxRef.current?.setCms(json.cms);
       router.refresh();
       showToast("ok", "Restored original Rashi Real Estate website content.");
+    } catch (err) {
+      showToast("err", err instanceof Error ? err.message : "Unable to restore defaults.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -504,26 +512,28 @@ export default function SuperadminWebsiteStudioPage() {
     );
   }
 
+  const showSplitPreview = tab !== "overview" && tab !== "inbox";
+
   return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] pb-12">
+    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] pb-12 overflow-x-clip">
       {/* ================================================================= */}
       {/* TOP GLASS HEADER (Identical Apple Titanium & Warm Alabaster Style) */}
       {/* ================================================================= */}
       <header className="sticky top-0 z-50 bg-[#FBFBFD]/95 lg:backdrop-blur-2xl border-b-[1px] border-[#1D1D1F]/10 px-4 sm:px-6 lg:px-8 py-3 shadow-[0_6px_28px_rgba(0,0,0,0.04)]">
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-[10px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/12 p-1 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-[10px] bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/15 p-1 flex items-center justify-center shrink-0">
               <img
                 src={draft.brand.logo_url}
                 alt={draft.brand.company_name}
                 className="w-[100%] h-[100%] object-contain"
               />
             </div>
-            <div>
-              <p className="font-serif text-[1.125rem] text-[#1D1D1F] leading-none">
+            <div className="min-w-0">
+              <p className="font-serif text-[1.125rem] text-[#1D1D1F] leading-none truncate">
                 {draft.brand.company_name} Studio
               </p>
-              <span className="text-[0.6875rem] font-mono text-[#6E542B]">
+              <span className="text-[0.6875rem] font-mono text-[#6E542B] block truncate">
                 Live Visual Editor · {authedEmail}
               </span>
             </div>
@@ -602,6 +612,7 @@ export default function SuperadminWebsiteStudioPage() {
             <Link
               href="/"
               target="_blank"
+              rel="noopener noreferrer"
               className="btn-hairline-dark text-[0.75rem] hidden sm:inline-flex"
             >
               <span>View Site</span>
@@ -670,37 +681,41 @@ export default function SuperadminWebsiteStudioPage() {
           </nav>
 
           {/* Mobile Screen Mode Switch */}
-          <div className="flex xl:hidden items-center gap-1 p-1 rounded-full bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/12">
-            <button
-              type="button"
-              onClick={() => setMobilePane("editor")}
-              className={`py-[0.4em] px-[0.9em] rounded-full text-[0.75rem] font-medium cursor-pointer ${
-                mobilePane === "editor" ? "bg-[#1D1D1F] text-[#FFFFFF]" : "text-[#5A5D64]"
-              }`}
-            >
-              Editor
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobilePane("preview")}
-              className={`py-[0.4em] px-[0.9em] rounded-full text-[0.75rem] font-medium inline-flex items-center gap-1 cursor-pointer ${
-                mobilePane === "preview" ? "bg-[#1D1D1F] text-[#FFFFFF]" : "text-[#5A5D64]"
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Live Preview</span>
-            </button>
-          </div>
+          {showSplitPreview && (
+            <div className="flex xl:hidden items-center gap-1 p-1 rounded-full bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/15">
+              <button
+                type="button"
+                onClick={() => setMobilePane("editor")}
+                className={`py-[0.4em] px-[0.9em] rounded-full text-[0.75rem] font-medium cursor-pointer ${
+                  mobilePane === "editor" ? "bg-[#1D1D1F] text-[#FFFFFF]" : "text-[#5A5D64]"
+                }`}
+              >
+                Editor
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobilePane("preview")}
+                className={`py-[0.4em] px-[0.9em] rounded-full text-[0.75rem] font-medium inline-flex items-center gap-1 cursor-pointer ${
+                  mobilePane === "preview" ? "bg-[#1D1D1F] text-[#FFFFFF]" : "text-[#5A5D64]"
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Live Preview</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ================================================================= */}
-        {/* MAIN SPLIT STUDIO (LEFT PLAIN-ENGLISH EDITOR | RIGHT LIVE IFRAME) */}
+        {/* MAIN STUDIO (FULL WIDTH FOR REPORTS/CRM, 50/50 FOR VISUAL EDITOR) */}
         {/* ================================================================= */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          {/* LEFT: CLEAN LUXURY EDITOR PANEL */}
+          {/* LEFT / FULL: CLEAN LUXURY WORKSPACE */}
           <div
-            className={`xl:col-span-6 space-y-5 ${
-              mobilePane === "preview" ? "hidden xl:block" : "block"
+            className={`${
+              showSplitPreview ? "xl:col-span-6" : "xl:col-span-12"
+            } min-w-0 space-y-5 ${
+              showSplitPreview && mobilePane === "preview" ? "hidden xl:block" : "block"
             }`}
           >
             <AnimatePresence mode="wait">
@@ -1473,6 +1488,7 @@ export default function SuperadminWebsiteStudioPage() {
                             <div className="flex items-center justify-between gap-2">
                               <input
                                 type="text"
+                                aria-label={`Section ${sIdx + 1} heading`}
                                 value={sec.heading}
                                 onChange={(e) => {
                                   const next = [...sections];
@@ -1486,6 +1502,7 @@ export default function SuperadminWebsiteStudioPage() {
                               />
                               <button
                                 type="button"
+                                aria-label={`Remove section ${sIdx + 1}`}
                                 onClick={() =>
                                   setDraft({
                                     ...draft,
@@ -1630,6 +1647,7 @@ export default function SuperadminWebsiteStudioPage() {
                           <div className="flex items-center justify-between gap-2">
                             <input
                               type="text"
+                              aria-label={`FAQ ${fIdx + 1} question`}
                               value={f.question}
                               onChange={(e) => {
                                 const next = [...draft.faqs];
@@ -1640,6 +1658,7 @@ export default function SuperadminWebsiteStudioPage() {
                             />
                             <button
                               type="button"
+                              aria-label={`Remove FAQ ${fIdx + 1}`}
                               onClick={() =>
                                 setDraft({
                                   ...draft,
@@ -1828,6 +1847,7 @@ export default function SuperadminWebsiteStudioPage() {
                           {draft.bookingConfig.timeSlots.length > 1 && (
                             <button
                               type="button"
+                              aria-label={`Remove time slot ${idx + 1}`}
                               onClick={() =>
                                 setDraft({
                                   ...draft,
@@ -1906,8 +1926,9 @@ export default function SuperadminWebsiteStudioPage() {
           </div>
 
           {/* RIGHT: REAL-TIME INTERACTIVE LIVE PREVIEW WINDOW */}
+          {showSplitPreview && (
           <div
-            className={`xl:col-span-6 xl:sticky xl:top-20 space-y-3 ${
+            className={`xl:col-span-6 min-w-0 xl:sticky xl:top-20 space-y-3 ${
               mobilePane === "editor" ? "hidden xl:block" : "block"
             }`}
           >
@@ -1981,6 +2002,7 @@ export default function SuperadminWebsiteStudioPage() {
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>

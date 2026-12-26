@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getCmsData, mergeUnitsWithCms } from "@/lib/cms";
 import { queryIndexedUnits } from "@/lib/shreeTower3DData";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   getOrCreateTraceparent,
   logStructured,
+  rateLimitResponse,
   recordApiLatency,
   withServerCache,
   withTimeout,
@@ -16,24 +18,15 @@ export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
   const traceparent = getOrCreateTraceparent(req);
 
-  const rl = checkRateLimit(`${route}:${ip}`, 60, 60_000);
+  const rl = await checkRateLimitAsync(`${route}:${ip}`, 60, 60_000);
   if (!rl.allowed) {
     recordApiLatency(route, performance.now() - start, 429);
     logStructured("warn", "rate_limited", { route, ip });
-    return NextResponse.json(
-      { ok: false, error: "Too many unit queries. Please retry shortly." },
-      {
-        status: 429,
-        headers: {
-          "X-RateLimit-Limit": String(rl.limit),
-          "X-RateLimit-Remaining": "0",
-          "X-RateLimit-Reset": String(rl.resetAt),
-        },
-      }
-    );
+    return rateLimitResponse(rl, traceparent, "Too many unit queries. Please retry shortly.");
   }
 
   try {
+    const cms = await getCmsData();
     const sp = req.nextUrl.searchParams;
     const blockParam = sp.get("block")?.trim() || "";
     const bhkParam = sp.get("bhk")?.trim() || "";
@@ -43,7 +36,7 @@ export async function GET(req: NextRequest) {
     const page = Math.max(1, Number.parseInt(sp.get("page") || "1", 10) || 1);
     const limit = Math.min(20, Math.max(1, Number.parseInt(sp.get("limit") || "6", 10) || 6));
 
-    const cacheKey = `units:v2:${blockParam}:${bhkParam}:${sort}:${q}:${page}:${limit}`;
+    const cacheKey = `units:v3:${cms.updatedAt}:${blockParam}:${bhkParam}:${sort}:${q}:${page}:${limit}`;
     const { value, cached, backend } = await withTimeout(
       withServerCache(cacheKey, 60_000, () => {
         const filtered = queryIndexedUnits({
@@ -52,12 +45,13 @@ export async function GET(req: NextRequest) {
           q,
           sort,
         });
+        const merged = mergeUnitsWithCms(filtered, cms.units);
 
-        const total = filtered.length;
+        const total = merged.length;
         const totalPages = Math.max(1, Math.ceil(total / limit));
         const safePage = Math.min(page, totalPages);
         const startIdx = (safePage - 1) * limit;
-        const items = filtered.slice(startIdx, startIdx + limit).map((u) => ({
+        const items = merged.slice(startIdx, startIdx + limit).map((u) => ({
           id: u.id,
           shortCode: u.shortCode,
           block: u.block,
@@ -66,6 +60,8 @@ export async function GET(req: NextRequest) {
           facing: u.facing,
           balconiesCount: u.balconiesCount,
           tag: u.tag,
+          description: u.description,
+          availability: u.availability,
           roomCount: u.rooms.length,
         }));
 

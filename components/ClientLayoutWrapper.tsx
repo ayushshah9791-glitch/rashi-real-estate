@@ -17,9 +17,11 @@ import type { CmsState } from "@/lib/cms";
 
 export default function ClientLayoutWrapper({
   initialCms,
+  isAdminSubdomain = false,
   children,
 }: {
   initialCms: CmsState;
+  isAdminSubdomain?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -38,7 +40,9 @@ export default function ClientLayoutWrapper({
   }, []);
 
   const isConsoleRoute =
-    pathname.startsWith("/superadmin") || pathname.startsWith("/admin");
+    isAdminSubdomain ||
+    pathname.startsWith("/superadmin") ||
+    pathname.startsWith("/admin");
 
   return (
     <SiteDataProvider initialCms={initialCms}>
@@ -55,7 +59,7 @@ export default function ClientLayoutWrapper({
             <EmeraldScrollBackground />
             <a
               href="#main-content"
-              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#111214] focus:text-[#F6F3EC] focus:text-xs focus:font-mono focus:ring-2 focus:ring-[#D4BE98]"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[140] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#111214] focus:text-[#F6F3EC] focus:text-xs focus:font-mono focus:ring-2 focus:ring-[#D4BE98]"
             >
               Skip to main content
             </a>

@@ -1,5 +1,32 @@
 import { siteData } from "@/lib/data";
-import { SHREE_TOWER_UNITS } from "@/lib/shreeTower3DData";
+import { SHREE_TOWER_UNITS, type UnitSpec3D } from "@/lib/shreeTower3DData";
+
+export function mergeUnitsWithCms(
+  baseUnits: ReadonlyArray<UnitSpec3D>,
+  cmsUnits?: ReadonlyArray<CmsUnitOverride>
+): Array<UnitSpec3D & { availability: UnitAvailabilityStatus }> {
+  const byId = new Map<string, CmsUnitOverride>();
+  if (Array.isArray(cmsUnits)) {
+    for (const u of cmsUnits) {
+      if (u && typeof u.id === "string") byId.set(u.id, u);
+    }
+  }
+  return baseUnits.map((u) => {
+    const ov = byId.get(u.id);
+    if (!ov) {
+      return {
+        ...u,
+        availability: u.tag.toLowerCase().includes("flagship") ? "Limited" : "Available",
+      };
+    }
+    return {
+      ...u,
+      tag: ov.tag || u.tag,
+      description: ov.description || u.description,
+      availability: ov.availability || "Available",
+    };
+  });
+}
 
 export type UnitAvailabilityStatus = "Available" | "Limited" | "Reserved";
 export type FloorNumberKey = "1" | "2" | "3" | "4" | "5" | "6";
@@ -541,7 +568,7 @@ export function getDefaultCmsState(): CmsState {
       aiQualificationPrompt:
         "You are Rashi Real Estate's buyer desk assistant in Guwahati. Extract preferred unit (2 BHK vs 3 BHK), wing (Block A vs Block B), estimated budget, visit date preference, and home-loan need. Respond concisely with verified Assam RERA facts (RERAA KM 183 OF 2023-2024).",
       aiKnowledgeBaseNotes:
-        "Shree Tower sits on Chandra Path, Odalbakra, 5 km from Dispur Capital Complex. Block A has 56 flats (Units A–H, 1005–1071 sq ft); Block B has 36 flats (Units I–N, 1045–1414 sq ft). Seismic Zone V RCC frame, twin lifts per block, rooftop terrace, Ganesh Mandir courtyard.",
+        "Shree Tower sits on Chandra Path, Odalbakra, 5 km from Dispur Capital Complex. Block A has 56 flats (Units A–H, 1,005–1,045 sq ft); Block B has 36 flats (Units I–N, 1,071–1,414 sq ft). Seismic Zone V RCC frame, twin lifts per block, rooftop terrace, Ganesh Mandir courtyard.",
       visitReminderHoursBefore: 4,
     },
   };

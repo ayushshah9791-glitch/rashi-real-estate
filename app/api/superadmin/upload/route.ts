@@ -1,16 +1,16 @@
 import { randomBytes } from "crypto";
-import { promises as fs } from "fs";
-import os from "os";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
-import { verifySameOriginCsrf } from "@/lib/server/auth-guards";
+import { requireSuperadmin, verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
-  authorizeSuperadminRequest,
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   getOrCreateTraceparent,
+  rateLimitResponse,
+  withTimeout,
   writeRedisKey,
 } from "@/lib/server/ops";
+import { getDataDir, hasRedisConfigured, writeJsonFileAtomic } from "@/lib/server/redis";
 
 const ALLOWED_MIMES = new Set([
   "image/png",
@@ -20,10 +20,8 @@ const ALLOWED_MIMES = new Set([
   "image/vnd.microsoft.icon",
 ]);
 
-const MEDIA_DIR =
-  process.env.VERCEL === "1"
-    ? path.join(os.tmpdir(), "rashi-real-estate-media")
-    : path.join(process.cwd(), "data", "media");
+const MAX_UPLOAD_BODY_BYTES = 2_400_000;
+const MEDIA_DIR = path.join(getDataDir(), "media");
 
 export interface StoredMediaAsset {
   id: string;
@@ -38,18 +36,32 @@ export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginCsrf(req, traceparent);
   if (csrfErr) return csrfErr;
 
-  const auth = await authorizeSuperadminRequest(req);
-  if (!auth.authorized) {
-    return NextResponse.json({ ok: false, error: "Sign in required to upload images." }, { status: 401 });
+  const guard = await requireSuperadmin(req, traceparent);
+  if (!guard.ok) return guard.response;
+
+  const rl = await checkRateLimitAsync(`media-upload:${getClientIp(req)}`, 30, 60_000);
+  if (!rl.allowed) {
+    return rateLimitResponse(rl, traceparent, "Upload limit reached briefly. Retry in a minute.");
   }
 
-  const rl = checkRateLimit(`media-upload:${getClientIp(req)}`, 30, 60_000);
-  if (!rl.allowed) {
-    return NextResponse.json({ ok: false, error: "Upload limit reached briefly. Retry in a minute." }, { status: 429 });
+  const contentLength = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_UPLOAD_BODY_BYTES) {
+    return NextResponse.json(
+      { ok: false, error: "Upload request exceeds maximum 2.3 MB size." },
+      { status: 413, headers: { traceparent } }
+    );
   }
 
   try {
-    const body = await req.json();
+    const rawBody = await withTimeout(req.text(), 4000, "uploadRead");
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_UPLOAD_BODY_BYTES) {
+      return NextResponse.json(
+        { ok: false, error: "Upload request exceeds maximum 2.3 MB size." },
+        { status: 413, headers: { traceparent } }
+      );
+    }
+
+    const body = JSON.parse(rawBody);
     const dataUrl = String(body?.dataUrl || "").trim();
     const filename = String(body?.filename || "asset.webp").slice(0, 80);
 
@@ -76,7 +88,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verify true magic bytes match declared MIME to prevent spoofed SVG/HTML uploads
     const isPng =
       decodedBuf.length >= 8 &&
       decodedBuf[0] === 0x89 &&
@@ -122,21 +133,23 @@ export async function POST(req: NextRequest) {
     };
 
     const redisOk = await writeRedisKey(`rashi:media:${id}`, record);
-    try {
-      await fs.mkdir(MEDIA_DIR, { recursive: true });
-      await fs.writeFile(path.join(MEDIA_DIR, `${id}.json`), JSON.stringify(record), "utf8");
-    } catch {
-      if (!redisOk) {
-        return NextResponse.json({ ok: false, error: "Unable to persist uploaded asset." }, { status: 500 });
-      }
+    const fileOk = await writeJsonFileAtomic(path.join(MEDIA_DIR, `${id}.json`), record);
+    if ((hasRedisConfigured() && !redisOk) || (!redisOk && !fileOk)) {
+      return NextResponse.json(
+        { ok: false, error: "Unable to persist uploaded asset." },
+        { status: 503, headers: { traceparent } }
+      );
     }
 
-    return NextResponse.json({
-      ok: true,
-      id,
-      url: `/api/media/${id}`,
-      bytes: byteLength,
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        id,
+        url: `/api/media/${id}`,
+        bytes: byteLength,
+      },
+      { headers: { traceparent } }
+    );
   } catch {
     return NextResponse.json({ ok: false, error: "Unable to process uploaded file." }, { status: 400 });
   }

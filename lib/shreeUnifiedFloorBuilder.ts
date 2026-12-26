@@ -1421,6 +1421,10 @@ export function buildRealWingModel(
     wallsRiseGroup.traverse((obj) => {
       if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
     });
+    furnitureRiseGroup.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (m.geometry && !(m as THREE.InstancedMesh).isInstancedMesh) m.geometry.dispose();
+    });
     furnBatch.buckets.clear();
     ceilBatch.buckets.clear();
     ceilingGroup.traverse((obj) => {

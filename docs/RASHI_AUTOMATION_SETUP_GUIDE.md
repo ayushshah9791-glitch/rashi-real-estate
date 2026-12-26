@@ -7,7 +7,7 @@
 ---
 
 ## Why Use Official Meta Cloud API Instead of QR Linking?
-- **Official WhatsApp Business Cloud API (`n8n` + Gemini):** Free for incoming customer service conversations within the 24-hour window, never triggers spam bans on `+91 9387977977`, and records verified buyer audit trails under India's **DPDP Act 2023**.
+- **Official WhatsApp Business Cloud API (`n8n` + Gemini):** Free for incoming customer service conversations within the 24-hour window, never triggers spam bans on `+91 7099032601`, and records verified buyer audit trails under India's **DPDP Act 2023**.
 - **Avoid Unofficial QR Gateways (`Baileys` / `wa-automation`):** Unofficial web-session scraping risks permanently disabling your main business phone number and offers no guaranteed webhook delivery.
 
 ---
@@ -38,7 +38,7 @@ Open **Superadmin Studio → Leads & WhatsApp Setup → Automation Wizard**:
 1. In Studio Step 4, click **Run Connection Health Test** to confirm webhook delivery, signature verification (`401` rejection without secret), and live CRM ingestion.
 2. Send `"Hi, interested in Block B 3 BHK, site visit tomorrow"` from your test phone:
    - Gemini fetches real unit data from `/api/units` (no hallucinated sqft or units).
-   - Your lead automatically deduplicates by mobile number into **Leads Data Table** (`Status: New Inbound`, `Priority: HOT`) with a human coordinator confirmation note (`+91 9387977977`).
+   - Your lead automatically deduplicates by mobile number into **Leads Data Table** (`Status: New Inbound`, `Priority: HOT`) with a human coordinator confirmation note (`+91 7099032601`).
 
 ---
 

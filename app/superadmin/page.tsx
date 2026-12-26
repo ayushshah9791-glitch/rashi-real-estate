@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -20,6 +20,7 @@ export default function SuperadminLoginPage() {
   const [email, setEmail] = useState("admin@rashirealestate.com");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [host, setHost] = useState<string>("");
@@ -50,6 +51,8 @@ export default function SuperadminLoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || loading) return;
+    submittingRef.current = true;
     setError(null);
     setLoading(true);
     try {
@@ -74,6 +77,7 @@ export default function SuperadminLoginPage() {
       setError("Network error while verifying credentials.");
       await loadCaptcha();
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -132,10 +136,11 @@ export default function SuperadminLoginPage() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1.5">
+              <label htmlFor="superadmin-login-email" className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1.5">
                 Admin Email Address
               </label>
               <input
+                id="superadmin-login-email"
                 type="email"
                 required
                 value={email}
@@ -145,12 +150,13 @@ export default function SuperadminLoginPage() {
             </div>
 
             <div>
-              <label className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1.5">
+              <label htmlFor="superadmin-login-password" className="block text-[0.75rem] font-medium text-[#1D1D1F] mb-1.5">
                 Password
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#6E6E73] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  id="superadmin-login-password"
                   type="password"
                   required
                   value={password}

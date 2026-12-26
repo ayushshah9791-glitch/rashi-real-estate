@@ -5,25 +5,26 @@ import {
   verifyInboundWebhookSecret,
 } from "@/lib/server/automations";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   getClientIp,
   getOrCreateTraceparent,
+  rateLimitResponse,
   withTimeout,
 } from "@/lib/server/ops";
 import {
+  generateInquiryReferenceId,
+  mergePriorityMonotonic,
   mutateInquiries,
+  normalizePhoneForDedupe,
   type InquiryRecord,
 } from "@/lib/server/inquiry-store";
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const traceparent = getOrCreateTraceparent(req);
-  const rl = checkRateLimit(`n8n-in:${ip}`, 30, 60_000);
+  const rl = await checkRateLimitAsync(`n8n-in:${ip}`, 30, 60_000);
   if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Rate limit exceeded." },
-      { status: 429, headers: { "Retry-After": "60", traceparent } }
-    );
+    return rateLimitResponse(rl, traceparent, "Too many inbound webhook requests.");
   }
 
   const secretHeader =
@@ -46,13 +47,19 @@ export async function POST(req: NextRequest) {
       channelRaw === "whatsapp" || channelRaw === "instagram" ? channelRaw : "n8n";
 
     const name = String(body.name || body.senderName || "Social Lead").trim().slice(0, 80);
-    const phone = String(body.phone || body.waId || "").trim().slice(0, 24);
+    const phone = String(body.phone || body.waId || "").replace(/[^\d+]/g, "").slice(0, 20);
+    const emailRaw = typeof body.email === "string" ? body.email.trim().slice(0, 120) : "";
+    const email = emailRaw && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw) ? emailRaw : undefined;
     const message = String(body.message || body.text || "").trim().slice(0, 800);
-    const unitPreference = String(body.unitPreference || "Shree Tower 2/3 BHK").slice(0, 100);
+    const unitPreference = String(body.unitPreference || "Shree Tower 2/3 BHK")
+      .trim()
+      .slice(0, 100);
+    const igHandle = String(body.instagramHandle || "").trim().slice(0, 48);
 
-    if (!phone && !body.instagramHandle) {
+    const phoneKey = normalizePhoneForDedupe(phone);
+    if (phoneKey.length < 10 && !igHandle) {
       return NextResponse.json(
-        { error: "Inbound webhook requires phone or instagramHandle." },
+        { error: "Inbound webhook requires a valid 10-digit phone or instagramHandle." },
         { status: 400, headers: { traceparent } }
       );
     }
@@ -60,15 +67,15 @@ export async function POST(req: NextRequest) {
     const qualification = qualifyLeadIntent({
       source: channel,
       unitPreference,
-      preferredDate: String(body.preferredDate || ""),
+      preferredDate: String(body.preferredDate || "").slice(0, 60),
       message,
     });
 
     const { result } = await mutateInquiries((existing) => {
-      const digits = phone.replace(/\D/g, "");
-      const duplicate = digits
-        ? existing.find((item) => item.phone.replace(/\D/g, "") === digits)
-        : undefined;
+      const duplicate =
+        phoneKey.length >= 10
+          ? existing.find((item) => normalizePhoneForDedupe(item.phone) === phoneKey)
+          : undefined;
 
       if (duplicate) {
         const next = existing.map((item) =>
@@ -80,7 +87,7 @@ export async function POST(req: NextRequest) {
                   0,
                   800
                 ),
-                priority: qualification.priority,
+                priority: mergePriorityMonotonic(item.priority, qualification.priority),
               }
             : item
         );
@@ -88,22 +95,21 @@ export async function POST(req: NextRequest) {
       }
 
       const now = new Date();
-      const id = `RSH-${now.toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(
-        1000 + Math.random() * 9000
-      )}`;
+      const id = generateInquiryReferenceId(existing);
       const nextRecord: InquiryRecord = {
         id,
         createdAt: now.toISOString(),
         source: channel === "whatsapp" ? "whatsapp" : channel === "instagram" ? "instagram" : "n8n",
         department: "sales",
         status: "new",
-        consentAccepted: true,
-        name,
-        phone: phone || String(body.instagramHandle || "IG-DM"),
-        email: typeof body.email === "string" ? body.email.trim() : undefined,
+        consentAccepted: body.consentAccepted === true,
+        consentSource: `${channel}-inbound`,
+        name: name.length >= 2 ? name : "Social Lead",
+        phone: phoneKey || igHandle,
+        email,
         unitPreference: qualification.detectedBhk,
-        preferredDate: String(body.preferredDate || "Flexible"),
-        timeSlot: String(body.timeSlot || "Preferred Slot"),
+        preferredDate: String(body.preferredDate || "Flexible").slice(0, 60),
+        timeSlot: String(body.timeSlot || "Preferred Slot").slice(0, 60),
         requirement: qualification.intentSummary,
         message: message || `Captured via ${channel}`,
         priority: qualification.priority,

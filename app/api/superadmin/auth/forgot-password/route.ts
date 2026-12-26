@@ -47,21 +47,18 @@ export async function POST(req: NextRequest) {
 
   const result = await initiateOtpRecovery(email);
   logStructured("info", "superadmin_password_reset_requested", {
-    email,
-    ip,
     emailServiceEnabled: result.emailServiceEnabled,
     traceparent,
   });
 
-  // Uniform response avoids email enumeration regardless of whether email matched
+  // Uniform response avoids email enumeration and hides backend mail config internals
   return NextResponse.json(
     {
       ok: true,
       challengeId: result.challengeId,
       canUseBackupCode: true,
-      message: result.emailServiceEnabled
-        ? "If that email is registered as an admin or recovery inbox, a 6-digit recovery code has been sent (valid 15 minutes). Otherwise use a One-Time Backup Recovery Code."
-        : "Email OTP dispatch (RESEND_API_KEY) is not active on this server. Switch to Backup Code mode to reset using a One-Time Backup Recovery Code or SUPERADMIN_RECOVERY_KEY.",
+      message:
+        "If that email is registered as an admin inbox, a 6-digit recovery code has been sent (valid 15 minutes). Otherwise switch to Backup Code mode to use your One-Time Backup Recovery Code.",
     },
     { headers: { "Cache-Control": "no-store", traceparent } }
   );

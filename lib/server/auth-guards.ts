@@ -11,27 +11,48 @@ import {
   safeTimingEqual,
 } from "@/lib/server/ops";
 
-function isTrustedOrigin(originValue: string, reqHost: string): boolean {
+function isLocalHostString(host: string): boolean {
+  return /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host.trim());
+}
+
+function isTrustedOrigin(originValue: string, reqHost: string, isSuperadminRoute = false): boolean {
   try {
     const parsed = new URL(originValue);
     const originHost = parsed.host.toLowerCase();
     const canonicalHost = new URL(getCanonicalSiteOrigin()).host.toLowerCase();
     const reqBare = reqHost.toLowerCase();
-    const stripSub = (h: string) => h.replace(/^admin\./, "");
+    const stripSub = (h: string) => h.replace(/^(?:admin|www)\./, "");
 
-    if (originHost === reqBare || stripSub(originHost) === stripSub(canonicalHost)) {
-      return true;
-    }
+    // Allow local HTTP loopback development/preview (next start uses NODE_ENV=production locally)
     if (
       /^https?:$/.test(parsed.protocol) &&
-      (originHost.startsWith("localhost:") ||
-        originHost === "localhost" ||
-        originHost.startsWith("127.0.0.1:") ||
-        originHost === "127.0.0.1" ||
-        originHost.endsWith(".vercel.app"))
+      isLocalHostString(originHost) &&
+      isLocalHostString(reqBare)
     ) {
       return true;
     }
+
+    const isProd = process.env.NODE_ENV === "production";
+    if (isProd && parsed.protocol !== "https:") return false;
+    if (!isProd && !/^https?:$/.test(parsed.protocol)) return false;
+
+    if (isSuperadminRoute) {
+      // Admin APIs only trust exact admin.<domain> origin or canonicalHost when no admin subdomain
+      if (originHost === `admin.${stripSub(canonicalHost)}` || originHost === canonicalHost) {
+        return true;
+      }
+    } else if (stripSub(originHost) === stripSub(canonicalHost)) {
+      return true;
+    }
+
+    const ownDeploymentHosts = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+      .filter((v): v is string => Boolean(v))
+      .map((h) => h.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, ""));
+
+    if (ownDeploymentHosts.some((h) => originHost === h)) {
+      return true;
+    }
+
     return false;
   } catch {
     return false;
@@ -55,6 +76,9 @@ export function verifySameOriginCsrf(
   const origin = req.headers.get("origin");
   const referer = req.headers.get("referer");
   const fetchSite = (req.headers.get("sec-fetch-site") || "").toLowerCase();
+  const isSuperadminRoute =
+    req.nextUrl.pathname.startsWith("/api/superadmin") ||
+    (req.nextUrl.pathname.startsWith("/api/privacy-rights") && method !== "POST");
 
   if (fetchSite === "cross-site") {
     return NextResponse.json(
@@ -62,13 +86,22 @@ export function verifySameOriginCsrf(
       { status: 403, headers: { "Cache-Control": "no-store", traceparent } }
     );
   }
-  if (origin && !isTrustedOrigin(origin, reqHost)) {
+  const hasSessionCookie = Boolean(
+    req.cookies.get("rashi_superadmin")?.value || req.cookies.get("rashi_admin_session")?.value
+  );
+  if (hasSessionCookie && !origin && !referer && fetchSite !== "same-origin") {
+    return NextResponse.json(
+      { ok: false, code: "csrf_missing_origin", error: "Origin header required for authenticated mutation.", request_id: traceparent },
+      { status: 403, headers: { "Cache-Control": "no-store", traceparent } }
+    );
+  }
+  if (origin && !isTrustedOrigin(origin, reqHost, isSuperadminRoute)) {
     return NextResponse.json(
       { ok: false, code: "csrf_origin_mismatch", error: "Untrusted request origin.", request_id: traceparent },
       { status: 403, headers: { "Cache-Control": "no-store", traceparent } }
     );
   }
-  if (!origin && referer && !isTrustedOrigin(referer, reqHost)) {
+  if (!origin && referer && !isTrustedOrigin(referer, reqHost, isSuperadminRoute)) {
     return NextResponse.json(
       { ok: false, code: "csrf_referer_mismatch", error: "Untrusted request referer.", request_id: traceparent },
       { status: 403, headers: { "Cache-Control": "no-store", traceparent } }

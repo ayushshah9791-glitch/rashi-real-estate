@@ -24,9 +24,10 @@ import TaglineRevealSection from "@/components/ui/TaglineRevealSection";
 import BlueprintDividerDraw from "@/components/ui/BlueprintDividerDraw";
 import PillGlowButton from "@/components/ui/PillGlowButton";
 import { siteData, getAssetUrl } from "@/lib/data";
+import { buildSafeTelHref } from "@/lib/url-safety";
 import type { BlockId } from "@/lib/shreeTower3DData";
 import { useSiteData } from "@/components/SiteDataProvider";
-import { Maximize2, X, ShieldCheck, ArrowUpRight } from "lucide-react";
+import { Maximize2, X, ShieldCheck, ArrowUpRight, CheckCircle2 } from "lucide-react";
 
 /**
  * Pure Real Estate Developer Homepage (`/`):
@@ -40,22 +41,23 @@ export default function HomePage() {
   const [selectedUnitForVisit, setSelectedUnitForVisit] = useState<string>(
     "Block A · Unit A - 2 BHK (1,045 Sq. Ft.)"
   );
-  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [lightboxItem, setLightboxItem] = useState<{ src: string; title: string } | null>(null);
   const [activeBlock, setActiveBlock] = useState<BlockId>("Block A");
   const [activeFloor, setActiveFloor] = useState<1 | 2 | 3 | 4 | 5 | 6>(3);
 
   useEffect(() => {
-    if (!lightboxSrc) return;
+    if (!lightboxItem) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxSrc(null);
+      if (e.key === "Escape") setLightboxItem(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxSrc]);
+  }, [lightboxItem]);
 
   const { brand, projects } = siteData;
   const reraReg = ctx?.cms.brand.rera_registration || brand.rera_registration;
   const phonePrimary = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
+  const safeTelHref = buildSafeTelHref(phonePrimary);
   const companyName = ctx?.cms.brand.company_name || brand.company_name;
   const ctaPrimary = ctx?.cms.hero.cta_primary || "Schedule A Visit";
   const specsList = Object.entries(projects.shree_tower.specifications);
@@ -167,13 +169,14 @@ export default function HomePage() {
               >
                 <button
                   type="button"
-                  onClick={() => setLightboxSrc(img.src)}
-                  className="group relative w-[100%] h-[100%] min-h-[230px] overflow-hidden rounded-[16px] border-[1px] border-white/12 hover:border-[#D4BE98]/60 transition-colors cursor-pointer text-left"
+                  onClick={() => setLightboxItem({ src: img.src, title: img.title })}
+                  className="group relative w-[100%] h-[100%] aspect-[4/3] overflow-hidden rounded-[16px] border-[1px] border-white/12 hover:border-[#D4BE98]/60 transition-colors cursor-pointer text-left"
                 >
                   <Image
                     src={img.src}
                     alt={img.title}
                     fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
                   />
                   <div
@@ -220,8 +223,8 @@ export default function HomePage() {
                   <ul className="space-y-2 text-[0.8125rem] text-[#F6F3EC]/80 leading-relaxed">
                     {details.map((line, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <span
-                          className="w-1 h-1 mt-2 bg-[#D4BE98] rounded-full shrink-0"
+                        <CheckCircle2
+                          className="w-3.5 h-3.5 mt-0.5 text-[#D4BE98] shrink-0"
                           aria-hidden="true"
                         />
                         <span>{line}</span>
@@ -266,7 +269,7 @@ export default function HomePage() {
             </PillGlowButton>
             <PillGlowButton
               variant="glass"
-              href={`tel:+91${phonePrimary}`}
+              href={safeTelHref}
               className="text-[0.75rem]"
             >
               Call +91 {phonePrimary}
@@ -296,27 +299,27 @@ export default function HomePage() {
       </section>
 
       {/* Lightbox Modal (portaled above Navbar stacking context) */}
-      {lightboxSrc &&
+      {lightboxItem &&
         typeof document !== "undefined" &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Shree Tower Image Preview"
+            aria-label={lightboxItem.title}
             className="fixed inset-0 z-[150] bg-[#0B0B0D]/95 lg:backdrop-blur-xl flex items-center justify-center p-4"
-            onClick={() => setLightboxSrc(null)}
+            onClick={() => setLightboxItem(null)}
           >
             <button
               type="button"
-              onClick={() => setLightboxSrc(null)}
+              onClick={() => setLightboxItem(null)}
               aria-label="Close image preview"
               className="fixed top-6 right-6 z-[160] p-2.5 rounded-full bg-[#161618] border-[1px] border-white/25 text-[#F6F3EC] hover:border-white cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
             <img
-              src={lightboxSrc}
-              alt="Shree Tower high-resolution view"
+              src={lightboxItem.src}
+              alt={lightboxItem.title}
               loading="lazy"
               decoding="async"
               className="max-w-[94vw] max-h-[86vh] object-contain rounded-[14px] border-[1px] border-white/15"

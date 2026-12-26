@@ -55,15 +55,20 @@ export function constantTimeEqual(a: string, b: string): boolean {
 }
 
 export function getAuthSecret(): string {
-  return (
-    process.env.SUPERADMIN_SECRET?.trim() ||
-    process.env.INQUIRY_ADMIN_TOKEN?.trim() ||
-    ""
-  );
+  return process.env.SUPERADMIN_SECRET?.trim() || "";
 }
 
 export function getCaptchaSecret(): string {
-  return getAuthSecret();
+  const base = getAuthSecret();
+  return base ? `captcha-v1:${base}` : "";
+}
+
+function getScopedSessionSecret(role: "superadmin" | "sales-admin"): string {
+  const base = getAuthSecret();
+  if (!base) return "";
+  return role === "sales-admin"
+    ? `sales-admin-session-v1:${base}`
+    : `superadmin-session-v1:${base}`;
 }
 
 async function importHmacKey(secret: string): Promise<CryptoKey> {
@@ -132,7 +137,7 @@ export async function createSuperadminSessionToken(
   ver = 1,
   ttlMs = 12 * 60 * 60 * 1000
 ): Promise<string | null> {
-  const secret = getAuthSecret();
+  const secret = getScopedSessionSecret(role);
   if (!secret) return null;
   const now = Date.now();
   return createSignedToken<SuperadminSessionPayload>(
@@ -142,9 +147,12 @@ export async function createSuperadminSessionToken(
 }
 
 export async function verifySuperadminSessionToken(
-  token: string | undefined | null
+  token: string | undefined | null,
+  expectedRole: "superadmin" | "sales-admin" = "superadmin"
 ): Promise<SuperadminSessionPayload | null> {
-  const secret = getAuthSecret();
+  const secret = getScopedSessionSecret(expectedRole);
   if (!secret) return null;
-  return verifySignedToken<SuperadminSessionPayload>(token, secret);
+  const parsed = await verifySignedToken<SuperadminSessionPayload>(token, secret);
+  if (!parsed || parsed.role !== expectedRole) return null;
+  return parsed;
 }

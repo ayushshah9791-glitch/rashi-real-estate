@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { siteData } from "@/lib/data";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { buildSafeTelHref } from "@/lib/url-safety";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
 import { ShieldCheck, UserCheck, Mail, Phone } from "lucide-react";
@@ -50,7 +51,7 @@ export default function PrivacyPolicyPage() {
                   <span>{email}</span>
                 </a>
                 <a
-                  href={`tel:+91${phone}`}
+                  href={buildSafeTelHref(phone)}
                   className="flex items-center gap-2 text-[#F6F3EC] hover:text-[#D4BE98]"
                 >
                   <Phone className="w-4 h-4 text-[#D4BE98]" />
@@ -68,75 +69,78 @@ export default function PrivacyPolicyPage() {
                 {privacyIntro}
               </p>
             )}
-            {extraSections && extraSections.length > 0 && (
-              <div className="space-y-4 border-b-[1px] border-[#1D1D1F]/10 pb-6">
+            {extraSections && extraSections.length > 0 ? (
+              <div className="space-y-6">
                 {extraSections.map((sec, idx) => (
-                  <section key={idx} className="space-y-1.5">
-                    <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                  <section key={idx} className="space-y-2">
+                    <h2 className="font-serif text-[1.4375rem] font-normal text-[#1D1D1F]">
                       {sec.heading}
                     </h2>
                     <p>{sec.body}</p>
                   </section>
                 ))}
               </div>
+            ) : (
+              <>
+                <section className="space-y-2.5">
+                  <h2 className="font-serif text-[1.5rem] font-normal text-[#1D1D1F]">
+                    1. Data Fiduciary Identity &amp; Purpose Limitation
+                  </h2>
+                  <p>
+                    This Privacy Notice is issued by <strong>{companyName}</strong> ({officeAddr}) as a Data Fiduciary under the{" "}
+                    <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong> and the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011.
+                  </p>
+                  <p>
+                    We collect personal contact data (Name, Mobile Number, Email Address, Preferred Apartment Configuration, Visit Date, and Inquiry Notes) strictly with your explicit consent when you submit a site visit booking, price inquiry, or technical support request on this website.
+                  </p>
+                </section>
+
+                <section className="space-y-2.5">
+                  <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                    2. Specific Lawful Uses of Collected Data
+                  </h2>
+                  <ul className="list-disc pl-5 space-y-1.5">
+                    <li>Coordinating requested site visits at Shree Tower (Odalbakra Main Road, Guwahati) or office consultations at Arindam Building.</li>
+                    <li>Providing requested floor plans, Carpet Area / SBUA documentation, official price quotations, and home loan documentation support.</li>
+                    <li>Resolving technical support or website accessibility feedback submitted via our Contact Desk.</li>
+                    <li>We <strong>never</strong> sell, rent, or syndicate buyer contact numbers to unrelated third-party ad networks or telemarketing brokers.</li>
+                  </ul>
+                </section>
+
+                <section className="space-y-2.5">
+                  <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                    3. Essential Browser Storage &amp; Server Security
+                  </h2>
+                  <p>
+                    We do not deploy invasive third-party advertising trackers. Essential browser session storage is used solely to remember your notification dismissal, 3D viewer preferences, and protected Admin Desk cookie session (`HttpOnly`, `SameSite=Lax`). Form submissions are guarded by rate limiting, idempotency protection, and encrypted HTTPS transport.
+                  </p>
+                </section>
+
+                <section className="space-y-2.5">
+                  <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                    4. Data Protection for Minors (Under 18 Years — India Law)
+                  </h2>
+                  <p>
+                    In compliance with Section 9 of the DPDP Act, 2023, real estate inquiries and property booking contracts on our platform are intended exclusively for adults aged <strong>18 years and above</strong>. {companyName} does not knowingly collect personal data from individuals under 18 without verifiable parental or lawful guardian consent.
+                  </p>
+                </section>
+              </>
             )}
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.5rem] font-normal text-[#1D1D1F]">
-                1. Data Fiduciary Identity &amp; Purpose Limitation
-              </h2>
-              <p>
-                This Privacy Notice is issued by <strong>{brand.company_name}</strong> ({brand.contact.address.full_address}) as a Data Fiduciary under the{" "}
-                <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong> and the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011.
-              </p>
-              <p>
-                We collect personal contact data (Name, Mobile Number, Email Address, Preferred Apartment Configuration, Visit Date, and Inquiry Notes) strictly with your explicit consent when you submit a site visit booking, price inquiry, or technical support request on this website.
-              </p>
-            </section>
 
-            <section className="space-y-2.5">
+            <section className="space-y-2.5 pt-4 border-t-[1px] border-[#1D1D1F]/10">
               <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                2. Specific Lawful Uses of Collected Data
-              </h2>
-              <ul className="list-disc pl-5 space-y-1.5">
-                <li>Coordinating requested site visits at Shree Tower (Odalbakra Main Road, Guwahati) or office consultations at Arindam Building.</li>
-                <li>Providing requested floor plans, Carpet Area / SBUA documentation, official price quotations, and home loan documentation support.</li>
-                <li>Resolving technical support or website accessibility feedback submitted via our Contact Desk.</li>
-                <li>We <strong>never</strong> sell, rent, or syndicate buyer contact numbers to unrelated third-party ad networks or telemarketing brokers.</li>
-              </ul>
-            </section>
-
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                3. Essential Browser Storage &amp; Server Security
+                Data Principal Rights &amp; Grievance Redressal
               </h2>
               <p>
-                We do not deploy invasive third-party advertising trackers. Essential browser session storage is used solely to remember your notification dismissal, 3D viewer preferences, and protected Admin Desk cookie session (`HttpOnly`, `SameSite=Lax`). Form submissions are guarded by rate limiting, idempotency protection, and encrypted HTTPS transport.
-              </p>
-            </section>
-
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                4. Data Protection for Minors (Under 18 Years — India Law)
-              </h2>
-              <p>
-                In compliance with Section 9 of the DPDP Act, 2023, real estate inquiries and property booking contracts on our platform are intended exclusively for adults aged <strong>18 years and above</strong>. {brand.company_name} does not knowingly collect personal data from individuals under 18 without verifiable parental or lawful guardian consent.
-              </p>
-            </section>
-
-            <section className="space-y-2.5">
-              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                5. Your Rights as a Data Principal &amp; Retention
-              </h2>
-              <p>
-                Under Sections 11–14 of the DPDP Act, 2023, you hold the right to: (a) obtain a summary of personal data held by us; (b) request correction, completion, or updating of inaccurate details; (c) withdraw consent and request erasure of personal inquiry records (except where retention is mandated under Assam RERA, income tax, or anti-money-laundering statutes); and (d) nominate a representative or escalate unresolved grievances to the{" "}
-                <strong>Data Protection Board of India</strong>.
-              </p>
-              <p>
-                To exercise any right, write to{" "}
-                <a href={`mailto:${brand.contact.email}`} className="text-[#8D7147] underline underline-offset-4">
-                  {brand.contact.email}
+                To exercise access, correction, erasure, or consent withdrawal rights under Sections 11–14 of the DPDP Act, 2023, visit{" "}
+                <Link href="/privacy-rights" className="text-[#8D7147] underline underline-offset-4">
+                  DPDP Privacy Rights
+                </Link>
+                , write to{" "}
+                <a href={`mailto:${email}`} className="text-[#8D7147] underline underline-offset-4">
+                  {email}
                 </a>{" "}
-                or call +91 {brand.contact.phone_primary}. Also review our{" "}
+                or call +91 {phone}. Also review our{" "}
                 <Link href="/terms-and-conditions" className="text-[#8D7147] underline underline-offset-4">
                   Terms &amp; Conditions
                 </Link>{" "}
@@ -148,7 +152,7 @@ export default function PrivacyPolicyPage() {
               </p>
               <p className="inline-flex items-center gap-2 text-[0.8125rem] font-mono text-[#6E542B] pt-3 border-t-[1px] border-[#1D1D1F]/10">
                 <ShieldCheck className="w-4 h-4" />
-                <span>{brand.company_name} · {brand.rera_registration} · Last Legal Review: December 2026</span>
+                <span>{companyName} · {reraReg} · Last Legal Review: December 2026</span>
               </p>
             </section>
           </article>

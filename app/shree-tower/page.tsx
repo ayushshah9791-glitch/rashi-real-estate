@@ -10,6 +10,7 @@ import ArchitecturalReveal from "@/components/motion/ArchitecturalReveal";
 import EditorialReveal from "@/components/ui/EditorialReveal";
 import { useSiteData } from "@/components/SiteDataProvider";
 import { siteData } from "@/lib/data";
+import { buildSafeTelHref } from "@/lib/url-safety";
 import { ShieldCheck, CheckCircle2, Calendar, Phone, Box, ExternalLink } from "lucide-react";
 
 const PASCAL_EDITOR_URL = process.env.NEXT_PUBLIC_PASCAL_EDITOR_URL || "";
@@ -145,7 +146,7 @@ export default function ShreeTowerPage() {
               </button>
 
               <a
-                href={`tel:+91${phonePrimary}`}
+                href={buildSafeTelHref(phonePrimary)}
                 className="rounded-full border-[1px] border-[#1D1D1F]/25 bg-[#FFFFFF] hover:bg-[#0B0B0D] hover:text-[#FFFFFF] text-[#1D1D1F] py-[0.7em] px-[1.45em] text-[0.75rem] font-mono inline-flex items-center gap-2 transition-all active:scale-[0.98]"
               >
                 <Phone className="w-3.5 h-3.5 text-[#8D7147]" />

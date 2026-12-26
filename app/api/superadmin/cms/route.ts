@@ -13,20 +13,21 @@ import {
   getOrCreateTraceparent,
   logStructured,
   recordApiLatency,
+  withTimeout,
 } from "@/lib/server/ops";
-import { verifySameOriginCsrf } from "@/lib/server/auth-guards";
+import { requireSuperadmin, verifySameOriginCsrf } from "@/lib/server/auth-guards";
+import { isTrustedOutboundUrl, sanitizeCmsAssetUrl } from "@/lib/url-safety";
+
+const MAX_CMS_BODY_BYTES = 262_144;
 
 export async function GET(req: NextRequest) {
   const start = performance.now();
   const traceparent = getOrCreateTraceparent(req);
-  const [cms, previous, auth] = await Promise.all([
-    getCmsData(),
-    getPreviousCmsData(),
-    authorizeSuperadminRequest(req),
-  ]);
+  const auth = await authorizeSuperadminRequest(req);
+  const cms = await getCmsData();
   recordApiLatency("/api/superadmin/cms", performance.now() - start, 200);
 
-  if (!auth.authorized) {
+  if (!auth.authorized || auth.role !== "superadmin") {
     const { automationTemplates: _omitTemplates, ...publicCms } = cms;
     return NextResponse.json(
       { ok: true, cms: publicCms },
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const previous = await getPreviousCmsData();
   return NextResponse.json(
     { ok: true, cms, hasRollback: Boolean(previous) },
     {
@@ -52,27 +54,37 @@ export async function GET(req: NextRequest) {
   );
 }
 
-function isSafeCmsUrl(val?: string | null): boolean {
-  if (!val) return true;
-  const trimmed = val.trim();
-  if (trimmed.startsWith("/")) return !/^\/[\/\\]/.test(trimmed);
-  try {
-    const u = new URL(trimmed);
-    return u.protocol === "https:" || u.protocol === "http:";
-  } catch {
-    return false;
-  }
-}
-
 function validateCmsUrls(payload: Partial<CmsState>): string | null {
-  const candidates = [
+  if (payload.brand?.whatsapp && !isTrustedOutboundUrl(payload.brand.whatsapp, "whatsapp")) {
+    return "WhatsApp link must use HTTPS on wa.me or whatsapp.com.";
+  }
+  if (payload.brand?.instagram && !isTrustedOutboundUrl(payload.brand.instagram, "instagram")) {
+    return "Instagram link must use HTTPS on instagram.com.";
+  }
+  if (payload.brand?.facebook && !isTrustedOutboundUrl(payload.brand.facebook, "facebook")) {
+    return "Facebook link must use HTTPS on facebook.com.";
+  }
+  if (payload.reraConfig?.authorityUrl && !isTrustedOutboundUrl(payload.reraConfig.authorityUrl, "rera")) {
+    return "RERA Authority link must use HTTPS on rera.assam.gov.in.";
+  }
+
+  if (payload.emiConfig) {
+    const e = payload.emiConfig;
+    if (
+      (e.defaultTenureYears !== undefined && (e.defaultTenureYears < 1 || e.defaultTenureYears > 40)) ||
+      (e.defaultDownPaymentPct !== undefined && (e.defaultDownPaymentPct < 0 || e.defaultDownPaymentPct > 95)) ||
+      (e.minRatePerSqFt !== undefined &&
+        e.maxRatePerSqFt !== undefined &&
+        e.maxRatePerSqFt < e.minRatePerSqFt)
+    ) {
+      return "EMI configuration bounds invalid (tenure 1–40 yrs, down payment 0–95%).";
+    }
+  }
+
+  const assetCandidates = [
     payload.brand?.logo_url,
     payload.brand?.favicon_url,
     payload.brand?.share_banner_url,
-    payload.brand?.whatsapp,
-    payload.brand?.instagram,
-    payload.brand?.facebook,
-    payload.reraConfig?.authorityUrl,
     ...(Array.isArray(payload.teamConfig?.leadershipMembers)
       ? payload.teamConfig.leadershipMembers.map((m) => m?.photoUrl)
       : []),
@@ -85,9 +97,9 @@ function validateCmsUrls(payload: Partial<CmsState>): string | null {
         )
       : []),
   ];
-  for (const url of candidates) {
-    if (!isSafeCmsUrl(url)) {
-      return `Unsafe or malformed URL rejected: ${String(url).slice(0, 64)}`;
+  for (const url of assetCandidates) {
+    if (!sanitizeCmsAssetUrl(url)) {
+      return `Unsafe or malformed asset URL rejected: ${String(url).slice(0, 64)}`;
     }
   }
   return null;
@@ -99,17 +111,29 @@ async function handleSave(req: NextRequest) {
   const csrfErr = verifySameOriginCsrf(req, traceparent);
   if (csrfErr) return csrfErr;
 
-  const auth = await authorizeSuperadminRequest(req);
-  if (!auth.authorized) {
+  const guard = await requireSuperadmin(req, traceparent);
+  if (!guard.ok) {
     recordApiLatency("/api/superadmin/cms", performance.now() - start, 401);
+    return guard.response;
+  }
+
+  const contentLen = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(contentLen) && contentLen > MAX_CMS_BODY_BYTES) {
     return NextResponse.json(
-      { ok: false, error: "Superadmin authentication required." },
-      { status: 401, headers: { traceparent } }
+      { ok: false, error: "CMS payload exceeds 256 KB limit." },
+      { status: 413, headers: { traceparent } }
     );
   }
 
   try {
-    const body = (await req.json()) as {
+    const rawText = await withTimeout(req.text(), 2500, "readCmsPayload");
+    if (Buffer.byteLength(rawText, "utf8") > MAX_CMS_BODY_BYTES) {
+      return NextResponse.json(
+        { ok: false, error: "CMS payload exceeds 256 KB limit." },
+        { status: 413, headers: { traceparent } }
+      );
+    }
+    const body = JSON.parse(rawText) as {
       action?: "rollback";
       cms?: Partial<CmsState>;
     } & Partial<CmsState>;
@@ -141,7 +165,7 @@ async function handleSave(req: NextRequest) {
     } catch {}
     recordApiLatency("/api/superadmin/cms", performance.now() - start, 200);
     logStructured("info", "superadmin_cms_updated", {
-      email: auth.email,
+      email: guard.auth.email,
       version: cms.version,
       backend,
       traceparent,
@@ -173,10 +197,10 @@ export async function DELETE(req: NextRequest) {
   const csrfErr = verifySameOriginCsrf(req, traceparent);
   if (csrfErr) return csrfErr;
 
-  const auth = await authorizeSuperadminRequest(req);
-  if (!auth.authorized) {
+  const guard = await requireSuperadmin(req, traceparent);
+  if (!guard.ok) {
     recordApiLatency("/api/superadmin/cms", performance.now() - start, 401);
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    return guard.response;
   }
   const cms = await resetCmsData();
   try {

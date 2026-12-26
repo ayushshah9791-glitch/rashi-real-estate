@@ -60,7 +60,13 @@ function HorizontalBarRow({
   );
 }
 
-const SOURCE_COLORS = ["#1D1D1F", "#8D7147", "#B59461", "#4A5A54", "#9E9A92"];
+const SOURCE_COLORS = ["#1D1D1F", "#8D7147", "#B59461", "#4A5A54", "#6366F1", "#9E9A92"];
+
+function csvSafeCell(val: unknown): string {
+  const s = String(val ?? "");
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 export default function StudioAnalyticsOverview({
   draft,
@@ -71,43 +77,77 @@ export default function StudioAnalyticsOverview({
   const [trendRange, setTrendRange] = useState<7 | 14>(7);
 
   const stats = useMemo(() => {
-    const hotCount = leads.filter((l) => l.priority === "hot").length;
-    const warmCount = leads.filter((l) => l.priority === "warm").length;
-    const availUnits = draft.units.filter((u) => u.availability === "Available").length;
-    const limitedUnits = draft.units.filter((u) => u.availability === "Limited").length;
-    const reservedUnits = draft.units.filter((u) => u.availability === "Reserved").length;
+    let hotCount = 0;
+    let warmCount = 0;
+    let modalCount = 0;
+    let contactCount = 0;
+    let scheduleCount = 0;
+    let emiCount = 0;
+    let aiCount = 0;
+    let waOtherCount = 0;
+    let otherSourceCount = 0;
+    const pipeMap = { new: 0, contacted: 0, scheduled: 0, resolved: 0 };
+    const dayCounts = new Map<string, number>();
+
+    for (const l of leads) {
+      if (l.priority === "hot") hotCount++;
+      else if (l.priority === "warm") warmCount++;
+
+      if (l.source === "modal") modalCount++;
+      else if (l.source === "contact") contactCount++;
+      else if (l.source === "schedule-page") scheduleCount++;
+      else if (l.source === "emi-calculator") emiCount++;
+      else if (l.source === "ai-concierge") aiCount++;
+      else if (l.source === "whatsapp" || l.source === "instagram" || l.source === "n8n") waOtherCount++;
+      else otherSourceCount++;
+
+      if (l.status in pipeMap) {
+        pipeMap[l.status as keyof typeof pipeMap]++;
+      }
+
+      const isoDay = (l.createdAt || "").slice(0, 10);
+      if (isoDay) {
+        dayCounts.set(isoDay, (dayCounts.get(isoDay) || 0) + 1);
+      }
+    }
+
+    let availUnits = 0;
+    let limitedUnits = 0;
+    let reservedUnits = 0;
+    for (const u of draft.units) {
+      if (u.availability === "Available") availUnits++;
+      else if (u.availability === "Limited") limitedUnits++;
+      else if (u.availability === "Reserved") reservedUnits++;
+    }
 
     const bySource = [
-      { label: "Hero / Modal Tour", count: leads.filter((l) => l.source === "modal").length },
-      { label: "Contact Desk", count: leads.filter((l) => l.source === "contact").length },
-      { label: "Schedule Page", count: leads.filter((l) => l.source === "schedule-page").length },
-      { label: "EMI Estimator", count: leads.filter((l) => l.source === "emi-calculator").length },
-      {
-        label: "WhatsApp / Instagram / n8n",
-        count: leads.filter((l) => ["whatsapp", "instagram", "n8n"].includes(l.source)).length,
-      },
+      { label: "Hero / Modal Tour", count: modalCount },
+      { label: "Contact Desk", count: contactCount },
+      { label: "Schedule Page", count: scheduleCount },
+      { label: "EMI Estimator", count: emiCount },
+      { label: "Shree AI Concierge", count: aiCount },
+      { label: "WhatsApp / IG / Other", count: waOtherCount + otherSourceCount },
     ];
 
     const byPipeline = [
-      { label: "New Inbound", count: leads.filter((l) => l.status === "new").length },
-      { label: "Qualified & Contacted", count: leads.filter((l) => l.status === "contacted").length },
-      { label: "Site Visit Scheduled", count: leads.filter((l) => l.status === "scheduled").length },
-      { label: "Completed / Allotted", count: leads.filter((l) => l.status === "resolved").length },
+      { label: "New Inbound", count: pipeMap.new },
+      { label: "Qualified & Contacted", count: pipeMap.contacted },
+      { label: "Site Visit Scheduled", count: pipeMap.scheduled },
+      { label: "Completed / Allotted", count: pipeMap.resolved },
     ];
 
-    // Group daily trend buckets over last N days (deterministic from lead.createdAt)
+    // Group daily trend buckets over last N days (O(1) lookup per day)
     const now = Date.now();
     const dayBuckets = Array.from({ length: trendRange }, (_, idx) => {
       const daysAgo = trendRange - 1 - idx;
       const dt = new Date(now - daysAgo * 86_400_000);
       const isoDay = dt.toISOString().slice(0, 10);
       const label = dt.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
-      const count = leads.filter((l) => (l.createdAt || "").slice(0, 10) === isoDay).length;
-      return { isoDay, label, count };
+      return { isoDay, label, count: dayCounts.get(isoDay) || 0 };
     });
 
     const maxTrend = Math.max(1, ...dayBuckets.map((d) => d.count));
-    const totalSources = bySource.reduce((acc, s) => acc + s.count, 0);
+    const totalSources = leads.length;
 
     // Build SVG Donut Ring dash offsets
     const radius = 38;
@@ -204,7 +244,7 @@ export default function StudioAnalyticsOverview({
         l.preferredDate || "",
         l.timeSlot || "",
       ]
-        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+        .map(csvSafeCell)
         .join(",")
     );
     const csv = [header.join(","), ...rows].join("\n");

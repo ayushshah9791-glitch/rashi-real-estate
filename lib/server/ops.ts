@@ -1,6 +1,8 @@
 import dns from "dns/promises";
+import http from "http";
+import https from "https";
 import net from "net";
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, timingSafeEqual } from "crypto";
+import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, timingSafeEqual } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   ADMIN_LEGACY_COOKIE_NAME,
@@ -51,9 +53,9 @@ const routeErrors = new Map<string, number>();
 const cacheStats = { hits: 0, misses: 0, redisConfigured: false };
 
 export function safeTimingEqual(aStr: string, bStr: string): boolean {
-  const a = Buffer.from(aStr);
-  const b = Buffer.from(bStr);
-  return a.length === b.length && timingSafeEqual(a, b);
+  const aHash = createHash("sha256").update(String(aStr), "utf8").digest();
+  const bHash = createHash("sha256").update(String(bStr), "utf8").digest();
+  return timingSafeEqual(aHash, bHash);
 }
 
 /**
@@ -75,8 +77,12 @@ export function isPrivateOrReservedIp(ipRaw: string): boolean {
     if (a === 169 && b === 254) return true; // Link-local / Cloud Metadata
     if (a === 172 && b >= 16 && b <= 31) return true; // Private 172.16.0.0/12
     if (a === 192 && b === 0 && parts[2] === 0) return true; // 192.0.0.0/24
+    if (a === 192 && b === 0 && parts[2] === 2) return true; // TEST-NET-1 192.0.2.0/24
+    if (a === 192 && b === 88 && parts[2] === 99) return true; // 6to4 192.88.99.0/24
     if (a === 192 && b === 168) return true; // Private 192.168.0.0/16
     if (a === 198 && (b === 18 || b === 19)) return true; // Benchmarking 198.18.0.0/15
+    if (a === 198 && b === 51 && parts[2] === 100) return true; // TEST-NET-2 198.51.100.0/24
+    if (a === 203 && b === 0 && parts[2] === 113) return true; // TEST-NET-3 203.0.113.0/24
     if (a >= 224) return true; // Multicast & Reserved 224.0.0.0/4+
     return false;
   }
@@ -117,7 +123,13 @@ export function isPrivateOrReservedIp(ipRaw: string): boolean {
       const embedded = `${groups[6] >> 8}.${groups[6] & 0xff}.${groups[7] >> 8}.${groups[7] & 0xff}`;
       return isPrivateOrReservedIp(embedded);
     }
-    // NAT64 64:ff9b::/96 or 2002::/16 (6to4)
+    // NAT64 64:ff9b::/96 or 2002::/16 / 2001::/32 (Teredo) / 2001:db8::/32 / 100::/64
+    if (g0 === 0x0100 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0) {
+      return true;
+    }
+    if (g0 === 0x2001 && (groups[1] === 0x0000 || groups[1] === 0x0db8)) {
+      return true;
+    }
     if (g0 === 0x0064 && groups[1] === 0xff9b) {
       const embedded = `${groups[6] >> 8}.${groups[6] & 0xff}.${groups[7] >> 8}.${groups[7] & 0xff}`;
       return isPrivateOrReservedIp(embedded);
@@ -138,6 +150,8 @@ export function isSafePublicWebhookUrl(rawUrl: string): boolean {
     const isProd = process.env.NODE_ENV === "production";
     if (isProd && parsed.protocol !== "https:") return false;
     if (!["https:", "http:"].includes(parsed.protocol)) return false;
+    if (parsed.username || parsed.password) return false;
+    if (isProd && parsed.port && parsed.port !== "443") return false;
 
     const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
     if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
@@ -161,15 +175,79 @@ export async function safeWebhookFetch(
   }
   const parsed = new URL(rawUrl.trim());
   const host = parsed.hostname.replace(/^\[|\]$/g, "");
+
+  let pinnedIp = host;
+  let pinnedFamily: 4 | 6 = net.isIPv6(host) ? 6 : 4;
   if (!net.isIP(host)) {
     const addrs = await dns.lookup(host, { all: true });
     if (!addrs || addrs.length === 0 || addrs.some((a) => isPrivateOrReservedIp(a.address))) {
       throw new Error("Webhook DNS resolved to private or reserved IP");
     }
+    pinnedIp = addrs[0].address;
+    pinnedFamily = addrs[0].family === 6 ? 6 : 4;
   }
-  return fetch(parsed.toString(), {
-    ...init,
-    redirect: "error",
+
+  const transport = parsed.protocol === "https:" ? https : http;
+  const reqHeaders: Record<string, string> = {};
+  if (init.headers) {
+    new Headers(init.headers).forEach((val, key) => {
+      reqHeaders[key] = val;
+    });
+  }
+  const bodyStr = typeof init.body === "string" ? init.body : undefined;
+  if (bodyStr && !reqHeaders["content-length"]) {
+    reqHeaders["content-length"] = String(Buffer.byteLength(bodyStr, "utf8"));
+  }
+
+  return new Promise<Response>((resolve, reject) => {
+    const req = transport.request(
+      parsed,
+      {
+        method: init.method || "GET",
+        headers: reqHeaders,
+        timeout: 3200,
+        lookup: ((_hostname: string, opts: unknown, cb: (...args: unknown[]) => void) => {
+          const all = typeof opts === "object" && opts !== null && (opts as { all?: boolean }).all;
+          if (all) {
+            cb(null, [{ address: pinnedIp, family: pinnedFamily }]);
+          } else {
+            cb(null, pinnedIp, pinnedFamily);
+          }
+        }) as unknown as typeof http.request extends (u: unknown, o: infer O, c: unknown) => unknown
+          ? O extends { lookup?: infer L }
+            ? L
+            : never
+          : never,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
+        res.on("end", () => {
+          const status = res.statusCode || 502;
+          if (status >= 300 && status < 400) {
+            reject(new Error("Webhook redirect rejected"));
+            return;
+          }
+          const respHeaders = new Headers();
+          Object.entries(res.headers).forEach(([k, v]) => {
+            if (typeof v === "string") respHeaders.set(k, v);
+            else if (Array.isArray(v)) respHeaders.set(k, v.join(", "));
+          });
+          resolve(new Response(Buffer.concat(chunks), { status, headers: respHeaders }));
+        });
+      }
+    );
+    req.on("timeout", () => req.destroy(new Error("Webhook request timed out")));
+    req.on("error", reject);
+    if (init.signal) {
+      init.signal.addEventListener(
+        "abort",
+        () => req.destroy(new Error("Webhook request aborted")),
+        { once: true }
+      );
+    }
+    if (bodyStr) req.write(bodyStr);
+    req.end();
   });
 }
 
@@ -310,7 +388,7 @@ export async function runWithCircuitBreaker<T>(
   const now = Date.now();
   const state = circuitBreakers.get(serviceName) || { failures: 0, openUntil: 0, halfOpen: false };
 
-  if (state.openUntil > now && !state.halfOpen) {
+  if (state.openUntil > now) {
     return { data: await fallback(), degraded: true };
   }
 
@@ -324,7 +402,7 @@ export async function runWithCircuitBreaker<T>(
     circuitBreakers.set(serviceName, {
       failures,
       openUntil: isOpen ? now + cooldownMs : 0,
-      halfOpen: false,
+      halfOpen: !isOpen && state.openUntil > 0 && state.openUntil <= now,
     });
     logStructured("warn", "circuit_breaker_fallback", {
       serviceName,
@@ -342,17 +420,6 @@ export async function withServerCache<T>(
   compute: () => Promise<T> | T
 ): Promise<{ value: T; cached: boolean; backend: "redis" | "memory" }> {
   const now = Date.now();
-  const redis = getRedisConfig();
-  cacheStats.redisConfigured = Boolean(redis);
-
-  if (redis) {
-    const fromRedis = await readRedisKey<T>(key);
-    if (fromRedis !== null) {
-      cacheStats.hits++;
-      return { value: fromRedis, cached: true, backend: "redis" };
-    }
-  }
-
   const mem = memoryCache.get(key) as CacheEntry<T> | undefined;
   if (mem && mem.expiresAt > now) {
     memoryCache.delete(key);
@@ -361,14 +428,21 @@ export async function withServerCache<T>(
     return { value: mem.value, cached: true, backend: "memory" };
   }
 
+  const redis = getRedisConfig();
+  cacheStats.redisConfigured = Boolean(redis);
+
+  if (redis) {
+    const fromRedis = await readRedisKey<T>(key);
+    if (fromRedis !== null) {
+      setLocalCacheEntry(key, fromRedis, Math.min(ttlMs, 15_000));
+      cacheStats.hits++;
+      return { value: fromRedis, cached: true, backend: "redis" };
+    }
+  }
+
   cacheStats.misses++;
   const fresh = await compute();
-
-  if (memoryCache.size >= CACHE_MAX) {
-    const oldestKey = memoryCache.keys().next().value;
-    if (oldestKey) memoryCache.delete(oldestKey);
-  }
-  memoryCache.set(key, { value: fresh, expiresAt: now + ttlMs });
+  setLocalCacheEntry(key, fresh, ttlMs);
 
   if (redis) {
     writeRedisKey(key, fresh, Math.max(1, Math.round(ttlMs / 1000))).catch(() => {});
@@ -377,17 +451,35 @@ export async function withServerCache<T>(
   return { value: fresh, cached: false, backend: redis ? "redis" : "memory" };
 }
 
+function normalizeValidIp(candidate: string | null | undefined): string | null {
+  if (!candidate) return null;
+  const clean = candidate.trim().replace(/^\[|\]$/g, "").split("%")[0];
+  return net.isIP(clean) ? clean : null;
+}
+
 export function getClientIp(req: NextRequest): string {
-  const vercelIp = req.headers.get("x-vercel-forwarded-for");
-  if (vercelIp) return vercelIp.split(",")[0].trim();
-  const cfIp = req.headers.get("cf-connecting-ip");
-  if (cfIp) return cfIp.trim();
-  const realIp = req.headers.get("x-real-ip");
-  if (realIp) return realIp.trim();
+  const reqWithIp = req as NextRequest & { ip?: string };
+  const direct = normalizeValidIp(reqWithIp.ip);
+  if (direct) return direct;
+
+  if (process.env.VERCEL === "1") {
+    const vercelFirst = normalizeValidIp(req.headers.get("x-vercel-forwarded-for")?.split(",")[0]);
+    if (vercelFirst) return vercelFirst;
+  }
+
+  const realIp = normalizeValidIp(req.headers.get("x-real-ip"));
+  if (realIp) return realIp;
+
+  const cfIp = normalizeValidIp(req.headers.get("cf-connecting-ip"));
+  if (cfIp) return cfIp;
+
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {
     const parts = xff.split(",").map((s) => s.trim()).filter(Boolean);
-    if (parts.length > 0) return parts[parts.length - 1];
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const valid = normalizeValidIp(parts[i]);
+      if (valid) return valid;
+    }
   }
   return "127.0.0.1";
 }
@@ -526,8 +618,7 @@ export function encryptAtRest(plaintext: string): string {
 export function decryptAtRest(payload: string): string {
   if (!payload) return "";
   if (!payload.startsWith("aes256gcm$v1$")) {
-    // Legacy plaintext value not yet re-encrypted on save
-    return payload;
+    return process.env.NODE_ENV === "production" ? "" : payload;
   }
   const parts = payload.split("$");
   if (parts.length !== 5) return "";
@@ -540,7 +631,10 @@ export function decryptAtRest(payload: string): string {
     const decipher = createDecipheriv("aes-256-gcm", key, iv);
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(ct), decipher.final()]).toString("utf8");
-  } catch {
+  } catch (err) {
+    logStructured("warn", "vault_decrypt_failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return "";
   }
 }
@@ -560,29 +654,46 @@ export async function consumeCaptchaNonce(nonce: string, expMs: number): Promise
   for (const [k, expiry] of usedNonces.entries()) {
     if (expiry <= now) usedNonces.delete(k);
   }
+  if (usedNonces.size > 1000) {
+    const oldest = usedNonces.keys().next().value;
+    if (oldest) usedNonces.delete(oldest);
+  }
   if (usedNonces.has(nonce)) return false;
   usedNonces.set(nonce, expMs);
   return true;
 }
 
-export function readIdempotencyRecord(key: string | null): IdempotencyEntry | null {
-  if (!key || key.length > 128) return null;
-  const rec = idempotencyStore.get(key);
+export function readIdempotencyRecord(key: string | null, scope = "default"): IdempotencyEntry | null {
+  if (!key || key.length < 8 || key.length > 128) return null;
+  const scopedKey = `${scope}:${key}`;
+  const rec = idempotencyStore.get(scopedKey);
   if (!rec) return null;
   if (rec.expiresAt < Date.now()) {
-    idempotencyStore.delete(key);
+    idempotencyStore.delete(scopedKey);
     return null;
   }
   return rec;
 }
 
-export function writeIdempotencyRecord(key: string | null, status: number, body: unknown, ttlMs = 600_000) {
-  if (!key || key.length > 128) return;
+export function writeIdempotencyRecord(
+  key: string | null,
+  status: number,
+  body: unknown,
+  ttlMs = 600_000,
+  scope = "default"
+) {
+  if (!key || key.length < 8 || key.length > 128) return;
+  const now = Date.now();
   if (idempotencyStore.size > 500) {
-    const first = idempotencyStore.keys().next().value;
-    if (first) idempotencyStore.delete(first);
+    for (const [k, entry] of idempotencyStore.entries()) {
+      if (entry.expiresAt < now) idempotencyStore.delete(k);
+    }
+    if (idempotencyStore.size > 500) {
+      const first = idempotencyStore.keys().next().value;
+      if (first) idempotencyStore.delete(first);
+    }
   }
-  idempotencyStore.set(key, { status, body, expiresAt: Date.now() + ttlMs });
+  idempotencyStore.set(`${scope}:${key}`, { status, body, expiresAt: now + ttlMs });
 }
 
 export function invalidateServerCache(prefix: string) {
@@ -651,24 +762,36 @@ export async function authorizeAdminRequest(
     return { authorized: false, role: "public" };
   }
 
-  // Browser cookie auth MUST carry an HMAC-signed, unexpired, version-matched token (never raw secret cookies)
-  const signedCandidate =
-    req.cookies.get(SUPERADMIN_COOKIE_NAME)?.value ||
-    req.cookies.get(ADMIN_LEGACY_COOKIE_NAME)?.value ||
-    "";
-  if (!signedCandidate) {
+  // Browser cookie auth MUST carry an HMAC-signed, unexpired, version-matched token
+  const superadminCookie = req.cookies.get(SUPERADMIN_COOKIE_NAME)?.value;
+  if (superadminCookie) {
+    try {
+      const payload = await verifySuperadminSessionToken(decodeURIComponent(superadminCookie), "superadmin");
+      if (payload && typeof payload.ver === "number") {
+        const { getCurrentSessionVersion } = await import("@/lib/server/admin-credentials");
+        const currentVer = await getCurrentSessionVersion();
+        if (payload.ver === currentVer) {
+          return { authorized: true, role: "superadmin" };
+        }
+      }
+    } catch {
+      return { authorized: false, role: "public" };
+    }
+  }
+
+  const salesCookie = req.cookies.get(ADMIN_LEGACY_COOKIE_NAME)?.value;
+  if (!salesCookie) {
     return { authorized: false, role: "public" };
   }
   try {
-    const decoded = decodeURIComponent(signedCandidate);
-    const payload = await verifySuperadminSessionToken(decoded);
-    if (!payload) return { authorized: false, role: "public" };
+    const payload = await verifySuperadminSessionToken(decodeURIComponent(salesCookie), "sales-admin");
+    if (!payload || typeof payload.ver !== "number") return { authorized: false, role: "public" };
     const { getCurrentSessionVersion } = await import("@/lib/server/admin-credentials");
     const currentVer = await getCurrentSessionVersion();
-    if ((payload.ver ?? 1) !== currentVer) {
+    if (payload.ver !== currentVer) {
       return { authorized: false, role: "public" };
     }
-    return { authorized: true, role: payload.role };
+    return { authorized: true, role: "sales-admin" };
   } catch {
     return { authorized: false, role: "public" };
   }
@@ -687,16 +810,16 @@ export async function authorizeSuperadminRequest(
   } catch {
     return { authorized: false, role: "public" };
   }
-  const payload = await verifySuperadminSessionToken(decoded);
-  if (!payload) {
+  const payload = await verifySuperadminSessionToken(decoded, "superadmin");
+  if (!payload || payload.role !== "superadmin" || typeof payload.ver !== "number") {
     return { authorized: false, role: "public" };
   }
   const { getCurrentSessionVersion } = await import("@/lib/server/admin-credentials");
   const currentVer = await getCurrentSessionVersion();
-  if ((payload.ver ?? 1) !== currentVer) {
+  if (payload.ver !== currentVer) {
     return { authorized: false, role: "public" };
   }
-  return { authorized: true, role: payload.role, email: payload.email };
+  return { authorized: true, role: "superadmin", email: payload.email };
 }
 
 export function buildSecureCookieHeader(name: string, value: string, maxAgeSec = 86400): string {

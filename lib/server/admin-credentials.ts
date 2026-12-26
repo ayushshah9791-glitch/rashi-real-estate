@@ -1,5 +1,4 @@
 import crypto from "crypto";
-import os from "os";
 import path from "path";
 import { SESSION_VER_REDIS_KEY } from "@/lib/edge-session";
 import {
@@ -9,8 +8,10 @@ import {
 } from "@/lib/server/ops";
 import {
   claimRedisOnceKey,
+  getDataDir,
   hasRedisConfigured,
-  readJsonFile,
+  incrRedisCounter,
+  readJsonFileStrict,
   readRedisKey,
   runWithFileLock,
   writeJsonFileAtomic,
@@ -35,21 +36,37 @@ export interface StoredAdminCredentials {
 }
 
 const REDIS_CREDS_KEY = "rashi:admin:creds:v1";
-const DATA_DIR =
-  process.env.VERCEL === "1"
-    ? path.join(os.tmpdir(), "rashi-real-estate-data")
-    : path.join(process.cwd(), "data");
-const CREDS_FILE = path.join(DATA_DIR, "admin-credentials.json");
+const CREDS_FILE = path.join(getDataDir(), "admin-credentials.json");
 
 const SCRYPT_N = 32768;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
 const SCRYPT_MAXMEM = 64 * 1024 * 1024;
 const KEYLEN = 64;
+const MAX_CONCURRENT_SCRYPT = 4;
+const DUMMY_SCRYPT_SALT = "00112233445566778899aabbccddeeff";
 
 const MAX_FAILED_AUTH = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
+const LOCKOUT_MAX_LOCAL = 1000;
 const localLockouts = new Map<string, { fails: number; lockedUntil: number }>();
+
+let activeScrypt = 0;
+const scryptWaiters: Array<() => void> = [];
+
+async function withScryptSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeScrypt >= MAX_CONCURRENT_SCRYPT) {
+    await new Promise<void>((resolve) => scryptWaiters.push(resolve));
+  }
+  activeScrypt++;
+  try {
+    return await fn();
+  } finally {
+    activeScrypt--;
+    const next = scryptWaiters.shift();
+    if (next) next();
+  }
+}
 
 export { safeTimingEqual };
 
@@ -78,19 +95,33 @@ export async function checkAuthLockout(
 export async function recordAuthFailure(scope: string, identifier: string): Promise<void> {
   const key = lockoutRedisKey(scope, identifier.trim().toLowerCase());
   const now = Date.now();
+  const lockTtlSec = Math.ceil(LOCKOUT_MS / 1000);
+  const ttlSec = lockTtlSec + 60;
   const existing = (await readRedisKey<{ fails: number; lockedUntil: number }>(key)) ||
     localLockouts.get(key) || { fails: 0, lockedUntil: 0 };
-  const nextFails = (existing.lockedUntil > now ? MAX_FAILED_AUTH : existing.fails) + 1;
+  if (existing.lockedUntil > now) return;
+  const atomicFails = await incrRedisCounter(`${key}:cnt`, ttlSec);
+  const nextFails = atomicFails ?? existing.fails + 1;
   const lockedUntil = nextFails >= MAX_FAILED_AUTH ? now + LOCKOUT_MS : 0;
-  const nextState = { fails: nextFails, lockedUntil };
+  const nextState = { fails: lockedUntil ? 0 : nextFails, lockedUntil };
+  if (localLockouts.size >= LOCKOUT_MAX_LOCAL) {
+    const oldest = localLockouts.keys().next().value;
+    if (oldest) localLockouts.delete(oldest);
+  }
   localLockouts.set(key, nextState);
-  await writeRedisKey(key, nextState, Math.ceil(LOCKOUT_MS / 1000) + 60);
+  await writeRedisKey(key, nextState, lockedUntil ? lockTtlSec : ttlSec);
+  if (lockedUntil) {
+    await writeRedisKey(`${key}:cnt`, 0, 1);
+  }
 }
 
 export async function clearAuthFailures(scope: string, identifier: string): Promise<void> {
   const key = lockoutRedisKey(scope, identifier.trim().toLowerCase());
   localLockouts.delete(key);
-  await writeRedisKey(key, { fails: 0, lockedUntil: 0 }, 10);
+  await Promise.all([
+    writeRedisKey(key, { fails: 0, lockedUntil: 0 }, 1),
+    writeRedisKey(`${key}:cnt`, 0, 1),
+  ]);
 }
 
 export function validateStrongPassword(password: string): string | null {
@@ -111,15 +142,18 @@ export function validateStrongPassword(password: string): string | null {
 
 export async function hashSecretScrypt(secret: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString("hex");
-  const derived = await new Promise<Buffer>((resolve, reject) => {
-    crypto.scrypt(
-      secret,
-      salt,
-      KEYLEN,
-      { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: SCRYPT_MAXMEM },
-      (err, key) => (err ? reject(err) : resolve(key))
-    );
-  });
+  const derived = await withScryptSlot(
+    () =>
+      new Promise<Buffer>((resolve, reject) => {
+        crypto.scrypt(
+          secret,
+          salt,
+          KEYLEN,
+          { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: SCRYPT_MAXMEM },
+          (err, key) => (err ? reject(err) : resolve(key))
+        );
+      })
+  );
   return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt}$${derived.toString("hex")}`;
 }
 
@@ -131,19 +165,34 @@ export async function verifySecretScrypt(candidate: string, encodedHash: string)
   const p = Number(parts[3]);
   const salt = parts[4];
   const expectedHex = parts[5];
-  if (!salt || !expectedHex || !Number.isFinite(N) || !Number.isFinite(r) || !Number.isFinite(p)) {
+  if (
+    !salt ||
+    !expectedHex ||
+    !Number.isInteger(N) ||
+    !Number.isInteger(r) ||
+    !Number.isInteger(p) ||
+    N < 1024 ||
+    N > 65536 ||
+    r < 1 ||
+    r > 16 ||
+    p < 1 ||
+    p > 4
+  ) {
     return false;
   }
   try {
-    const derived = await new Promise<Buffer>((resolve, reject) => {
-      crypto.scrypt(
-        candidate,
-        salt,
-        KEYLEN,
-        { N, r, p, maxmem: SCRYPT_MAXMEM },
-        (err, key) => (err ? reject(err) : resolve(key))
-      );
-    });
+    const derived = await withScryptSlot(
+      () =>
+        new Promise<Buffer>((resolve, reject) => {
+          crypto.scrypt(
+            candidate,
+            salt,
+            KEYLEN,
+            { N, r, p, maxmem: SCRYPT_MAXMEM },
+            (err, key) => (err ? reject(err) : resolve(key))
+          );
+        })
+    );
     const expectedBuf = Buffer.from(expectedHex, "hex");
     return derived.length === expectedBuf.length && crypto.timingSafeEqual(derived, expectedBuf);
   } catch {
@@ -184,13 +233,31 @@ function normalizeCreds(raw: Partial<StoredAdminCredentials>): StoredAdminCreden
 }
 
 export async function readAdminCredentials(): Promise<StoredAdminCredentials> {
-  // Always bypass isolate-local caches so multi-instance revocation takes effect immediately
-  const fromRedis = await readRedisKey<StoredAdminCredentials>(REDIS_CREDS_KEY);
-  if (fromRedis && typeof fromRedis === "object") {
-    return normalizeCreds(fromRedis);
+  const { readRedisKeyStrict } = await import("@/lib/server/redis");
+  const redisRes = await readRedisKeyStrict<StoredAdminCredentials>(REDIS_CREDS_KEY);
+  if (hasRedisConfigured() && !redisRes.ok) {
+    throw new Error("Admin credentials store temporarily unavailable (Redis).");
   }
-  const fromFile = await readJsonFile<Partial<StoredAdminCredentials> | null>(CREDS_FILE, null);
-  return fromFile ? normalizeCreds(fromFile) : getDefaultCredentials();
+  if (redisRes.found && redisRes.data && typeof redisRes.data === "object") {
+    return normalizeCreds(redisRes.data);
+  }
+  const fileRes = await readJsonFileStrict<Partial<StoredAdminCredentials> | null>(CREDS_FILE, null);
+  if (fileRes.error) {
+    throw new Error("Admin credentials storage is corrupt.");
+  }
+  return fileRes.data ? normalizeCreds(fileRes.data) : getDefaultCredentials();
+}
+
+export async function ensureSessionVersionInRedis(sessionVersion: number): Promise<boolean> {
+  if (!hasRedisConfigured()) return true;
+  const expectedVer = Math.max(1, sessionVersion);
+  const { readRedisKeyStrict } = await import("@/lib/server/redis");
+  const existing = await readRedisKeyStrict<number>(SESSION_VER_REDIS_KEY);
+  if (!existing.ok) return false;
+  if (existing.found && typeof existing.data === "number" && existing.data === expectedVer) {
+    return true;
+  }
+  return writeRedisKey(SESSION_VER_REDIS_KEY, expectedVer);
 }
 
 async function saveAdminCredentials(
@@ -200,11 +267,17 @@ async function saveAdminCredentials(
     ...next,
     updatedAt: new Date().toISOString(),
   };
-  await Promise.all([
+  const [redisCredOk, redisVerOk, fileOk] = await Promise.all([
     writeRedisKey(REDIS_CREDS_KEY, updated),
     writeRedisKey(SESSION_VER_REDIS_KEY, updated.sessionVersion),
     writeJsonFileAtomic(CREDS_FILE, updated),
   ]);
+  if (hasRedisConfigured() && (!redisCredOk || !redisVerOk)) {
+    throw new Error("Unable to persist credentials to Redis.");
+  }
+  if (!hasRedisConfigured() && !fileOk) {
+    throw new Error("Unable to persist credentials locally.");
+  }
   return updated;
 }
 
@@ -223,25 +296,23 @@ export async function verifyAdminPassword(
     safeTimingEqual(normalizedEmail, creds.email) ||
     safeTimingEqual(normalizedEmail, creds.recoveryEmail);
 
+  const candidateHash =
+    creds.passwordHash ||
+    process.env.SUPERADMIN_PASSWORD_HASH?.trim() ||
+    `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${DUMMY_SCRYPT_SALT}$${"00".repeat(KEYLEN)}`;
+
   if (!emailMatches || !passwordInput) {
+    // Constant-work dummy scrypt execution prevents email-enumeration timing side channel
+    await verifySecretScrypt(passwordInput || "dummy-password-check", candidateHash);
     return { valid: false, sessionVersion: creds.sessionVersion, resolvedEmail: creds.email };
   }
 
-  if (creds.passwordHash) {
-    const hashOk = await verifySecretScrypt(passwordInput, creds.passwordHash);
-    return {
-      valid: hashOk,
-      sessionVersion: creds.sessionVersion,
-      resolvedEmail: creds.email,
-    };
-  }
-
-  const envPassHash = process.env.SUPERADMIN_PASSWORD_HASH?.trim();
-  if (envPassHash && (await verifySecretScrypt(passwordInput, envPassHash))) {
-    return { valid: true, sessionVersion: creds.sessionVersion, resolvedEmail: creds.email };
-  }
-
-  return { valid: false, sessionVersion: creds.sessionVersion, resolvedEmail: creds.email };
+  const hashOk = await verifySecretScrypt(passwordInput, candidateHash);
+  return {
+    valid: Boolean(creds.passwordHash || process.env.SUPERADMIN_PASSWORD_HASH?.trim()) && hashOk,
+    sessionVersion: creds.sessionVersion,
+    resolvedEmail: creds.email,
+  };
 }
 
 export async function rotateAdminPassword(params: {
@@ -255,10 +326,19 @@ export async function rotateAdminPassword(params: {
   return runWithFileLock("admin-creds", async () => {
     const creds = await readAdminCredentials();
     if (params.requireCurrentPassword) {
+      const lock = await checkAuthLockout("pwd-change", creds.email);
+      if (lock.locked) {
+        return {
+          ok: false,
+          error: `Too many failed password attempts. Try again in ${Math.ceil(lock.retryAfterSec / 60)} min.`,
+        };
+      }
       const check = await verifyAdminPassword(creds.email, params.currentPassword || "");
       if (!check.valid) {
+        await recordAuthFailure("pwd-change", creds.email);
         return { ok: false, error: "Current password is incorrect." };
       }
+      await clearAuthFailures("pwd-change", creds.email);
     }
 
     const nextHash = await hashSecretScrypt(params.newPassword);
@@ -339,8 +419,15 @@ export async function initiateOtpRecovery(emailInput: string): Promise<{
       safeTimingEqual(normalized, creds.email) ||
       safeTimingEqual(normalized, creds.recoveryEmail);
 
-    if (!emailMatched) {
-      return { challengeId, emailServiceEnabled };
+    const activeUnexpired =
+      creds.pendingOtp && creds.pendingOtp.exp > Date.now() && creds.pendingOtp.exp - Date.now() > 14 * 60 * 1000;
+
+    if (!emailMatched || activeUnexpired) {
+      await hashSecretScrypt(String(crypto.randomInt(100000, 1000000)));
+      return {
+        challengeId: emailMatched && activeUnexpired ? creds.pendingOtp!.id : challengeId,
+        emailServiceEnabled,
+      };
     }
 
     const otp = String(crypto.randomInt(100000, 1000000));
@@ -373,7 +460,6 @@ export async function initiateOtpRecovery(emailInput: string): Promise<{
     logStructured("info", "superadmin_otp_recovery_initiated", {
       emailMatched: true,
       delivered,
-      challengeId,
     });
 
     return { challengeId, emailServiceEnabled };
@@ -410,10 +496,23 @@ export async function completeOtpRecovery(params: {
       };
     }
 
-    // Atomic single-attempt Redis lock if distributed deployment is active
+    // Atomic single-attempt Redis counter & slot enforcement if distributed deployment is active
     if (hasRedisConfigured()) {
+      const atomicTries = await incrRedisCounter(`rashi:otp:tries:${pending.id}`, 900);
+      if (atomicTries === null || atomicTries > 5) {
+        return {
+          ok: false,
+          error: "Too many OTP verification attempts. Request a new code.",
+        };
+      }
       const attemptNo = 6 - pending.attemptsLeft;
-      await claimRedisOnceKey(`rashi:otp:try:${pending.id}:${attemptNo}`, 900);
+      const slotOk = await claimRedisOnceKey(`rashi:otp:try:${pending.id}:${attemptNo}`, 900);
+      if (slotOk !== true) {
+        return {
+          ok: false,
+          error: "Concurrent OTP attempt rejected. Retry cleanly.",
+        };
+      }
     }
 
     const otpValid = await verifySecretScrypt(params.otp.trim(), pending.otpHash);
@@ -430,7 +529,7 @@ export async function completeOtpRecovery(params: {
 
     if (hasRedisConfigured()) {
       const claimed = await claimRedisOnceKey(`rashi:otp:used:${pending.id}`, 900);
-      if (claimed === false) {
+      if (claimed !== true) {
         return { ok: false, error: "Recovery challenge already used." };
       }
     }

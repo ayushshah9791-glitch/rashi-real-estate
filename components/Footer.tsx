@@ -4,21 +4,34 @@ import React from "react";
 import Link from "next/link";
 import { siteData } from "@/lib/data";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { buildSafeTelHref, sanitizeExternalHref } from "@/lib/url-safety";
 import { ArrowUpRight, Phone, Mail, MapPin, ShieldCheck } from "lucide-react";
 
 export default function Footer() {
   const ctx = useSiteData();
+  const vis = ctx?.cms.featureVisibility;
   const companyName = ctx?.cms.brand.company_name || siteData.brand.company_name;
   const reraReg = ctx?.cms.brand.rera_registration || siteData.brand.rera_registration;
   const officeAddr = ctx?.cms.brand.office_address || siteData.brand.contact.address.full_address;
   const phonePrimary = ctx?.cms.brand.phone_primary || siteData.brand.contact.phone_primary;
+  const safeTelHref = buildSafeTelHref(phonePrimary);
   const email = ctx?.cms.brand.email || siteData.brand.contact.email;
+  const facebookUrl = sanitizeExternalHref(
+    ctx?.cms.brand.facebook || siteData.brand.social_links.facebook,
+    "facebook",
+    ""
+  );
+  const instagramUrl = sanitizeExternalHref(
+    ctx?.cms.brand.instagram || siteData.brand.social_links.instagram,
+    "instagram",
+    ""
+  );
   const grievanceOfficer = ctx?.cms.brand.grievance_officer_name || "Subash Shah (MD & Compliance Officer)";
   const grievanceEmail = ctx?.cms.brand.grievance_officer_email || email;
 
   return (
     <footer className="relative z-10 w-[100%] bg-[#F5F5F7] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10 overflow-hidden">
-      <div className="relative w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-16 pb-10 sm:pb-12">
+      <div className="relative w-[100%] max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-16 pb-24 sm:pb-12">
         {/* Apple-Style Top Specification & RERA Footnote Strip */}
         <div className="pb-8 sm:pb-12 border-b-[1px] border-[#1D1D1F]/10 flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-8">
           <div>
@@ -58,8 +71,8 @@ export default function Footer() {
                 { label: "Shree Tower 3D Explorer", href: "/shree-tower" },
                 { label: "Projects Overview", href: "/projects" },
                 { label: "Amenities & Specs", href: "/amenities" },
-                { label: "Visual Gallery & 360°", href: "/gallery" },
-                { label: "Home Loan EMI Calculator", href: "/emi-calculator" },
+                ...(vis?.showGallery360 !== false ? [{ label: "Visual Gallery & 360°", href: "/gallery" }] : []),
+                ...(vis?.showEmiCalculator !== false ? [{ label: "Home Loan EMI Calculator", href: "/emi-calculator" }] : []),
               ].map((item) => (
                 <li key={item.href}>
                   <Link
@@ -85,14 +98,14 @@ export default function Footer() {
                 { label: "About Rashi Real Estate", href: "/about" },
                 { label: "Leadership & Testimonials", href: "/team" },
                 { label: "Buyer FAQs", href: "/faqs" },
-                { label: "Real Estate Journal", href: "/blog" },
+                ...(vis?.showBlogJournal !== false ? [{ label: "Real Estate Journal", href: "/blog" }] : []),
                 { label: "Schedule Site Visit", href: "/schedule-site-visit" },
                 { label: "Contact Sales Desk", href: "/contact" },
                 { label: "Privacy Policy", href: "/privacy-policy" },
                 { label: "DPDP Privacy Rights", href: "/privacy-rights" },
                 { label: "Cookie Notice", href: "/cookies" },
                 { label: "Terms & Conditions", href: "/terms-and-conditions" },
-                { label: "RERA & Disclaimer", href: "/rera-disclaimer" },
+                ...(vis?.showReraLedger !== false ? [{ label: "RERA & Disclaimer", href: "/rera-disclaimer" }] : []),
               ].map((item) => (
                 <li key={item.href}>
                   <Link
@@ -144,7 +157,7 @@ export default function Footer() {
             </h3>
             <div className="space-y-2.5 text-[0.875rem]">
               <a
-                href={`tel:+91${phonePrimary}`}
+                href={safeTelHref}
                 className="flex items-center gap-2.5 text-[#1D1D1F] hover:text-[#8D7147] transition-colors font-medium"
               >
                 <Phone className="w-4 h-4 text-[#8D7147]" />
@@ -159,9 +172,9 @@ export default function Footer() {
               </a>
             </div>
             <div className="pt-2 flex flex-wrap gap-2.5">
-              {siteData.brand.social_links.facebook && (
+              {facebookUrl && (
                 <a
-                  href={siteData.brand.social_links.facebook}
+                  href={facebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-hairline-dark text-[0.625rem]"
@@ -169,9 +182,9 @@ export default function Footer() {
                   Facebook
                 </a>
               )}
-              {siteData.brand.social_links.instagram && (
+              {instagramUrl && (
                 <a
-                  href={siteData.brand.social_links.instagram}
+                  href={instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-hairline-dark text-[0.625rem]"
@@ -186,7 +199,7 @@ export default function Footer() {
         {/* Bottom Apple Legal & Copyright Row */}
         <div className="pt-7 pr-0 sm:pr-16 flex flex-col gap-3 text-[0.75rem] text-[#6E6E73]">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <p>
+            <p suppressHydrationWarning>
               Copyright © {new Date().getFullYear()} {companyName}. All rights reserved.
             </p>
             <div className="flex flex-wrap items-center gap-4 sm:gap-5">
@@ -202,15 +215,17 @@ export default function Footer() {
               <Link href="/terms-and-conditions" className="hover:text-[#1D1D1F] transition-colors">
                 Terms &amp; Conditions
               </Link>
-              <Link href="/rera-disclaimer" className="hover:text-[#1D1D1F] transition-colors">
-                RERA Disclaimer
-              </Link>
+              {vis?.showReraLedger !== false && (
+                <Link href="/rera-disclaimer" className="hover:text-[#1D1D1F] transition-colors">
+                  RERA Disclaimer
+                </Link>
+              )}
               <Link href="/contact" className="hover:text-[#1D1D1F] transition-colors">
                 Contact Desk
               </Link>
             </div>
           </div>
-          <p className="text-[0.6875rem] text-[#6E6E73]/90">
+          <p className="text-[0.6875rem] text-[#484B52]">
             DPDP Act 2023 Grievance Officer: {grievanceOfficer} ·{" "}
             <a href={`mailto:${grievanceEmail}`} className="underline underline-offset-2 hover:text-[#1D1D1F]">
               {grievanceEmail}

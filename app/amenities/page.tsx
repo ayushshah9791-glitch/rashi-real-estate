@@ -115,6 +115,7 @@ export default function AmenitiesPage() {
                         src={item.img}
                         alt={item.title}
                         fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         className="object-cover"
                       />
                     </div>
@@ -239,7 +240,7 @@ export default function AmenitiesPage() {
                   <ul className="space-y-2 text-[0.8125rem] text-[#484B52] leading-relaxed">
                     {details.map((line, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 mt-2 bg-[#B59461] rounded-full shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 text-[#8D7147] shrink-0" aria-hidden="true" />
                         <span>{line}</span>
                       </li>
                     ))}

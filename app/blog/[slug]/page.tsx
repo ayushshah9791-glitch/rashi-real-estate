@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { siteData, getAssetUrl, blogPostBySlug } from "@/lib/data";
+import { getCanonicalSiteOrigin } from "@/lib/site-origin";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { ArrowLeft, ArrowRight, ShieldCheck, Calendar, BookOpen } from "lucide-react";
 
@@ -24,17 +25,18 @@ export async function generateMetadata({
     return { title: "Journal Article | Rashi Real Estate" };
   }
   const imageUrl = getAssetUrl(post.featured_image.local_path);
+  const siteOrigin = getCanonicalSiteOrigin();
   return {
     title: `${post.title} | Rashi Real Estate Journal`,
     description: post.summary,
     alternates: {
-      canonical: `https://rashirealestate.com/blog/${post.slug}`,
+      canonical: `${siteOrigin}/blog/${post.slug}`,
     },
     openGraph: {
       title: post.title,
       description: post.summary,
       type: "article",
-      url: `https://rashirealestate.com/blog/${post.slug}`,
+      url: `${siteOrigin}/blog/${post.slug}`,
       images: [{ url: imageUrl, alt: post.title }],
     },
   };
@@ -64,6 +66,7 @@ export default async function BlogArticlePage({
   const firstHalf = paragraphs.slice(0, Math.ceil(paragraphs.length / 2));
   const secondHalf = paragraphs.slice(Math.ceil(paragraphs.length / 2));
 
+  const siteOrigin = getCanonicalSiteOrigin();
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -76,10 +79,10 @@ export default async function BlogArticlePage({
     publisher: {
       "@type": "Organization",
       name: siteData.brand.company_name,
-      url: "https://rashirealestate.com",
+      url: siteOrigin,
     },
-    mainEntityOfPage: `https://rashirealestate.com/blog/${post.slug}`,
-    image: `https://rashirealestate.com${featuredImg}`,
+    mainEntityOfPage: `${siteOrigin}/blog/${post.slug}`,
+    image: `${siteOrigin}${featuredImg}`,
   };
 
   const renderArticleBlock = (block: string, key: string) => {
@@ -149,7 +152,7 @@ export default async function BlogArticlePage({
           </p>
         </header>
 
-        <div className="relative w-[100%] h-[320px] sm:h-[460px] rounded-2xl overflow-hidden border-[1px] border-[#101E19]/12 shadow-[0_14px_36px_rgba(15,14,12,0.08)]">
+        <div className="relative w-[100%] h-[320px] sm:h-[460px] rounded-[16px] overflow-hidden border-[1px] border-[#101E19]/12 shadow-[0_14px_36px_rgba(15,14,12,0.08)]">
           <Image src={featuredImg} alt={post.title} fill className="object-cover" priority />
         </div>
 
@@ -160,7 +163,7 @@ export default async function BlogArticlePage({
 
           {firstHalf.map((para, idx) => renderArticleBlock(para, `p1-${idx}`))}
 
-          <div className="relative h-64 sm:h-80 w-[100%] rounded-2xl overflow-hidden my-8 border-[1px] border-[#101E19]/12">
+          <div className="relative h-64 sm:h-80 w-[100%] rounded-[16px] overflow-hidden my-8 border-[1px] border-[#101E19]/12">
             <Image src={slideImg} alt={`${post.title} visual highlight`} fill loading="lazy" className="object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0E231D]/85 via-transparent to-transparent flex items-end p-5">
               <p className="text-[0.75rem] text-[#F7F5F0] font-mono">
@@ -178,7 +181,7 @@ export default async function BlogArticlePage({
             </>
           )}
 
-          <div className="bg-[#0E231D] text-[#F7F5F0] p-7 sm:p-9 rounded-2xl border-[1px] border-[#D4B483]/35 space-y-4 mt-8">
+          <div className="bg-[#0E231D] text-[#F7F5F0] p-7 sm:p-9 rounded-[16px] border-[1px] border-[#D4B483]/35 space-y-4 mt-8">
             <div className="flex items-center gap-2 text-[0.75rem] font-mono uppercase tracking-wider text-[#D4B483]">
               <ShieldCheck className="w-4 h-4" />
               <span>Guwahati Spotlight</span>

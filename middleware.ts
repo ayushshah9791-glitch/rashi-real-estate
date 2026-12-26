@@ -18,7 +18,7 @@ function applySecurityHeaders(res: NextResponse, noIndex = false, isHttps = fals
   res.headers.set("X-Frame-Options", "SAMEORIGIN");
   res.headers.set("X-DNS-Prefetch-Control", "off");
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+  res.headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self)");
   if (isHttps) {
     res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
@@ -54,10 +54,18 @@ async function hasValidAdminCookie(req: NextRequest): Promise<boolean> {
   const signed = req.cookies.get(SUPERADMIN_COOKIE_NAME)?.value;
   if (!signed) return false;
   try {
-    const payload = await verifySuperadminSessionToken(decodeURIComponent(signed));
-    if (!payload) return false;
+    const payload = await verifySuperadminSessionToken(decodeURIComponent(signed), "superadmin");
+    if (!payload || payload.role !== "superadmin" || typeof payload.ver !== "number") {
+      return false;
+    }
+    const hasRedis = Boolean(
+      process.env.UPSTASH_REDIS_REST_URL?.trim() && process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
+    );
     const edgeVer = await getEdgeSessionVersion();
-    if (edgeVer !== null && (payload.ver ?? 1) !== edgeVer) {
+    if (hasRedis && edgeVer === null) {
+      return false;
+    }
+    if (edgeVer !== null && payload.ver !== edgeVer) {
       return false;
     }
     return true;
@@ -66,10 +74,65 @@ async function hasValidAdminCookie(req: NextRequest): Promise<boolean> {
   }
 }
 
+function resolveSafeRedirectBase(req: NextRequest, adminSubdomain: boolean): string {
+  const hostHeader = (req.headers.get("host") || req.nextUrl.host || "").trim();
+  const canonicalOrigin = getCanonicalSiteOrigin();
+  const canonicalUrl = new URL(canonicalOrigin);
+  const canonicalHost = getBareHost(canonicalUrl.hostname);
+
+  let parsedHostHeader: URL | null = null;
+  if (hostHeader && !/[\s@/?#\\]/.test(hostHeader)) {
+    try {
+      const proto = req.nextUrl.protocol === "https:" ? "https:" : "http:";
+      const candidate = new URL(`${proto}//${hostHeader}`);
+      if (
+        candidate.username === "" &&
+        candidate.password === "" &&
+        candidate.pathname === "/" &&
+        candidate.search === "" &&
+        candidate.hash === "" &&
+        candidate.host.toLowerCase() === hostHeader.toLowerCase()
+      ) {
+        parsedHostHeader = candidate;
+      }
+    } catch {
+      parsedHostHeader = null;
+    }
+  }
+
+  if (parsedHostHeader && isLocalOrIpHost(parsedHostHeader.hostname)) {
+    return parsedHostHeader.origin;
+  }
+
+  const bare = parsedHostHeader
+    ? parsedHostHeader.hostname.toLowerCase()
+    : stripPort(hostHeader).toLowerCase();
+
+  const verifiedVercelHosts = new Set(
+    [
+      process.env.VERCEL_URL,
+      process.env.VERCEL_BRANCH_URL,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL,
+      "rashi-real-estate.vercel.app",
+    ]
+      .filter((h): h is string => Boolean(h && h.trim()))
+      .map((h) => h.replace(/^https?:\/\//i, "").trim().toLowerCase())
+  );
+
+  if (
+    bare === canonicalHost ||
+    bare === `admin.${canonicalHost}` ||
+    verifiedVercelHosts.has(bare)
+  ) {
+    return `https://${bare}`;
+  }
+
+  return adminSubdomain ? `https://admin.${canonicalHost}` : canonicalOrigin;
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const hostHeader = req.headers.get("host") || req.nextUrl.host || "";
-  const bareHost = getBareHost(hostHeader);
   const adminSubdomain = isAdminHost(hostHeader);
   const isHttps =
     req.nextUrl.protocol === "https:" ||
@@ -81,40 +144,53 @@ export async function middleware(req: NextRequest) {
     return applySecurityHeaders(NextResponse.next(), isProtectedApi, isHttps);
   }
 
-  // Allowlist canonical domain for production 308 subdomain redirect (prevents Host open redirect)
-  const canonicalHost = getBareHost(
-    getCanonicalSiteOrigin().replace(/^https?:\/\//i, "")
-  );
-  const isProdNonLocal =
-    !isLocalOrIpHost(hostHeader) && !stripPort(hostHeader).endsWith(".vercel.app");
+  if (!adminSubdomain && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
+    const safeBase = resolveSafeRedirectBase(req, false);
+    const res = NextResponse.redirect(new URL("/superadmin", safeBase), 307);
+    return applySecurityHeaders(res, true, isHttps);
+  }
 
-  if (!adminSubdomain && isProdNonLocal && pathname.startsWith("/superadmin")) {
-    const safeDomain = bareHost === canonicalHost ? bareHost : canonicalHost;
-    const subPath = pathname.replace(/^\/superadmin/, "") || "/";
+  // Allowlist canonical domain for production 308 subdomain redirect (prevents Host open redirect)
+  const canonicalUrl = new URL(getCanonicalSiteOrigin());
+  const canonicalHost = getBareHost(canonicalUrl.hostname);
+  const isCustomProdDomain =
+    !isLocalOrIpHost(hostHeader) &&
+    !stripPort(hostHeader).endsWith(".vercel.app") &&
+    canonicalHost === getBareHost(hostHeader);
+
+  if (!adminSubdomain && isCustomProdDomain && pathname.startsWith("/superadmin")) {
+    const rawSub = pathname.replace(/^\/superadmin/, "").replace(/\\/g, "/");
+    const subPath = rawSub ? "/" + rawSub.replace(/^\/+/, "") : "/";
     try {
-      const redirectTarget = new URL(`https://admin.${safeDomain}${subPath}${search}`);
-      return applySecurityHeaders(NextResponse.redirect(redirectTarget, 308), true, isHttps);
+      const redirectTarget = new URL(`https://admin.${canonicalHost}${subPath}${search}`);
+      if (redirectTarget.hostname === `admin.${canonicalHost}`) {
+        return applySecurityHeaders(NextResponse.redirect(redirectTarget, 308), true, isHttps);
+      }
     } catch {
       // Fall through if malformed search
     }
   }
 
+  const normalizedAdminPath = "/" + pathname.replace(/^\/+/, "").replace(/\\/g, "/");
   const effectivePath = adminSubdomain
-    ? pathname === "/"
+    ? normalizedAdminPath === "/"
       ? "/superadmin"
-      : pathname.startsWith("/superadmin")
-      ? pathname
-      : `/superadmin${pathname}`
+      : normalizedAdminPath.startsWith("/superadmin")
+      ? normalizedAdminPath
+      : `/superadmin${normalizedAdminPath}`
     : pathname;
 
   // Single canonical portal auth guard for both admin.<domain> and direct routes
   if (effectivePath.startsWith("/superadmin/portal")) {
     const authed = await hasValidAdminCookie(req);
     if (!authed) {
-      const loginUrl = req.nextUrl.clone();
-      loginUrl.pathname = adminSubdomain ? "/" : "/superadmin";
-      loginUrl.search = "";
-      return applySecurityHeaders(NextResponse.redirect(loginUrl), true, isHttps);
+      const loginTarget = adminSubdomain ? "/" : "/superadmin";
+      const safeBase = resolveSafeRedirectBase(req, adminSubdomain);
+      return applySecurityHeaders(
+        NextResponse.redirect(new URL(loginTarget, safeBase), 307),
+        true,
+        isHttps
+      );
     }
   }
 
