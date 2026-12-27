@@ -360,10 +360,10 @@ export default function ShreeTowerScrollShowcase({
                         }
                       }}
                       aria-current={isOn ? "step" : undefined}
-                      className={`group w-[100%] flex items-center justify-between gap-4 py-[0.35em] px-[0.6em] rounded-[12px] border-[1px] text-left transition-all duration-300 cursor-pointer ${
+                      className={`group w-[100%] flex items-center justify-between gap-4 py-[0.42em] px-[0.75em] rounded-[12px] border-[1px] text-left transition-all duration-300 cursor-pointer ${
                         isOn
-                          ? "border-[#D4BE98]/50 bg-white/[0.06] text-[#FFFFFF]"
-                          : "border-transparent hover:border-white/25 hover:bg-white/[0.03] text-[#A3A3A3] hover:text-[#FFFFFF]"
+                          ? "border-[#D4BE98]/60 bg-white/[0.08] text-[#FFFFFF] shadow-sm"
+                          : "border-white/20 bg-white/[0.03] hover:border-[#D4BE98]/50 hover:bg-white/[0.06] text-[#D4D4D8] hover:text-[#FFFFFF]"
                       }`}
                     >
                       <span className="flex items-baseline gap-4 min-w-0">
@@ -371,8 +371,8 @@ export default function ShreeTowerScrollShowcase({
                           0{idx + 1}
                         </span>
                         <span
-                          className={`font-sans font-light text-[1.65rem] xl:text-[2.5rem] leading-[1.12] tracking-[-0.025em] truncate ${
-                            isOn ? "underline decoration-[#D4BE98]/70 underline-offset-8" : "group-hover:underline group-hover:decoration-white/40 underline-offset-8"
+                          className={`font-sans font-light text-[1.65rem] xl:text-[2.4rem] leading-[1.12] tracking-[-0.025em] truncate underline underline-offset-8 ${
+                            isOn ? "decoration-[#D4BE98]/80" : "decoration-white/25 group-hover:decoration-white/60"
                           }`}
                         >
                           {sp.name}
@@ -382,7 +382,7 @@ export default function ShreeTowerScrollShowcase({
                         className={`w-4 h-4 shrink-0 transition-all duration-300 ${
                           isOn
                             ? "text-[#D4BE98] opacity-100 translate-x-0"
-                            : "text-white/60 opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0"
+                            : "text-[#D4BE98]/80 opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5"
                         }`}
                       />
                     </button>
