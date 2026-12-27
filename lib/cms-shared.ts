@@ -273,7 +273,7 @@ export function getDefaultCmsState(): CmsState {
       eyebrow: `Odalbakra, Guwahati · ${brand.rera_registration}`,
       headline: "Shree Tower",
       subheadline:
-        "Point at either tower to illuminate its floor lights · Click any storey to focus.",
+        "Hover over a tower to preview floors, or click to view details.",
       cta_primary: "Schedule Site Visit",
       cta_secondary: "3D View",
     },
@@ -590,11 +590,16 @@ export function mergeCmsState(partial: Partial<CmsState> | null | undefined): Cm
     tagline: sanitizeTagline((partial.brand?.tagline) ?? base.brand.tagline),
   };
 
+  const rawHero = { ...base.hero, ...(partial.hero || {}) };
+  if (rawHero.subheadline === "Point at either tower to illuminate its floor lights · Click any storey to focus.") {
+    rawHero.subheadline = base.hero.subheadline;
+  }
+
   return {
     version: typeof partial.version === "number" ? partial.version : base.version,
     updatedAt: partial.updatedAt || base.updatedAt,
     brand: sanitizedBrand,
-    hero: { ...base.hero, ...(partial.hero || {}) },
+    hero: rawHero,
     shree_tower: {
       overview: partial.shree_tower?.overview ?? base.shree_tower.overview,
       possession_note:

@@ -15,7 +15,7 @@ const WING_SUMMARIES = [
   {
     id: "Block A" as const,
     headline: "56 Contemporary 2 & 3 BHK Homes",
-    areaRange: "1,005 – 1,071 sq ft SBUA",
+    areaRange: "1,005 - 1,071 sq ft Super Built-Up",
     highlights: [
       "Eight residences per level around twin elevator cores",
       "East and West Vastu-aligned entryways with cross ventilation",
@@ -25,8 +25,8 @@ const WING_SUMMARIES = [
   },
   {
     id: "Block B" as const,
-    headline: "36 Spacious 3 & 2 BHK Suites",
-    areaRange: "1,045 – 1,414 sq ft SBUA",
+    headline: "36 Spacious 2 & 3 BHK Suites",
+    areaRange: "1,045 - 1,414 sq ft Super Built-Up",
     highlights: [
       "Six residences per level overlooking courtyard and Ganesh Mandir",
       "Wide dining halls, master dress alcoves, and twin covered decks",
@@ -46,7 +46,7 @@ export default function ResidencesOverviewSection({
       className="relative w-[100vw] bg-[#F5F5F7] text-[#1D1D1F] border-t-[1px] border-[#1D1D1F]/10 py-12 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12"
     >
       <div className="w-[100%] max-w-[1440px] mx-auto space-y-8 sm:space-y-12">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 border-b-[1px] border-[#111214]/10 pb-6 sm:pb-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 border-b-[1px] border-[#111214]/10 pb-6 sm:pb-8">
           <div className="space-y-2.5 sm:space-y-3 max-w-2xl">
             <span className="text-[0.6875rem] font-mono uppercase tracking-[0.26em] text-[#6E542B] font-semibold block">
               04 / Residences Collection
@@ -129,7 +129,7 @@ export default function ResidencesOverviewSection({
                     onClick={onOpenScheduleModal}
                     className="text-[0.6875rem]"
                   >
-                    Enquire
+                    Enquire Now
                   </PillGlowButton>
                 </div>
               </div>
@@ -148,7 +148,7 @@ export default function ResidencesOverviewSection({
                 Interactive 3D Floor Plans &amp; 360° Room Tours
               </h3>
               <p className="text-[0.8125rem] text-[#F5F5F7]/75">
-                Inspect every apartment layout (Unit A–N), switch interior finishes live, test kitchen &amp; bath fixtures, and walk inside residences at 60 FPS on our dedicated Shree Tower page.
+                Inspect every apartment layout (Unit A to N), customize finishes live, explore kitchen and bath fixtures, and take a smooth 3D walkthrough on our dedicated Shree Tower page.
               </p>
             </div>
           </div>

@@ -14,11 +14,11 @@ const TRUST_PILLARS = [
   {
     eyebrow: "Statutory Registration",
     title: "RERA Sanctioned Project",
-    metric: "RERAA KM 183",
+    metric: "RERA Approved",
     description:
       "Full regulatory compliance under 2023-2024 Assam RERA registration with verified land title and bank-approved documentation.",
     icon: ShieldCheck,
-    featured: true,
+    featured: false,
   },
   {
     eyebrow: "Location",
@@ -41,7 +41,7 @@ const TRUST_PILLARS = [
   {
     eyebrow: "Spatial Planning",
     title: "Vastu & Cross-Ventilation",
-    metric: "Block A & Block B",
+    metric: "Dual-Tower Design",
     description:
       "East and West facing residences arranged around twin lift cores so every kitchen and bedroom draws natural daylight.",
     icon: Compass,
@@ -144,7 +144,7 @@ export default function AboutSection() {
             const Icon = card.icon;
             const colSpan =
               idx === 0
-                ? "lg:col-span-5 bg-[#0B0B0D] text-[#F5F5F7] border-white/12"
+                ? "lg:col-span-5 bg-[#FFFFFF] text-[#1D1D1F] border-[#1D1D1F]/10"
                 : idx === 1
                 ? "lg:col-span-7 bg-[#F5F5F7] text-[#1D1D1F] border-[#1D1D1F]/10"
                 : "lg:col-span-6 bg-[#FFFFFF] text-[#1D1D1F] border-[#1D1D1F]/10";
@@ -156,46 +156,24 @@ export default function AboutSection() {
               >
                 <div className="flex items-start justify-between gap-4 mb-6">
                   <div>
-                    <span
-                      className={`text-[0.6875rem] font-mono uppercase tracking-[0.16em] block ${
-                        idx === 0 ? "text-[#D4B483]" : "text-[#A67C52]"
-                      }`}
-                    >
+                    <span className="text-[0.6875rem] font-mono uppercase tracking-[0.16em] block text-[#A67C52]">
                       {card.eyebrow}
                     </span>
-                    <span
-                      className={`font-serif text-[1.75rem] sm:text-[2rem] font-semibold leading-none block mt-2 ${
-                        idx === 0 ? "text-[#F7F5F0]" : "text-[#101E19]"
-                      }`}
-                    >
+                    <span className="font-serif text-[1.75rem] sm:text-[2rem] font-semibold leading-none block mt-2 text-[#101E19]">
                       {card.metric}
                     </span>
                   </div>
 
-                  <div
-                    className={`w-11 h-11 rounded-xl border-[1px] flex items-center justify-center shrink-0 ${
-                      idx === 0
-                        ? "bg-[#15322A] border-[#D4B483]/35 text-[#D4B483]"
-                        : "bg-[#ECE8DF]/70 border-[#101E19]/10 text-[#A67C52]"
-                    }`}
-                  >
+                  <div className="w-11 h-11 rounded-xl border-[1px] flex items-center justify-center shrink-0 bg-[#ECE8DF]/70 border-[#101E19]/10 text-[#A67C52]">
                     <Icon className="w-5 h-5" />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <h3
-                    className={`text-[1.0625rem] font-semibold ${
-                      idx === 0 ? "text-[#F7F5F0]" : "text-[#101E19]"
-                    }`}
-                  >
+                  <h3 className="text-[1.0625rem] font-semibold text-[#101E19]">
                     {card.title}
                   </h3>
-                  <p
-                    className={`text-[0.875rem] leading-relaxed ${
-                      idx === 0 ? "text-[#F7F5F0]/75" : "text-[#4A5A54]"
-                    }`}
-                  >
+                  <p className="text-[0.875rem] leading-relaxed text-[#4A5A54]">
                     {card.description}
                   </p>
                 </div>

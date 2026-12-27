@@ -14,7 +14,6 @@ import {
 import { siteData } from "@/lib/data";
 import { useSiteData } from "@/components/SiteDataProvider";
 import { EXTERIOR_LIGHTING_ASSETS, toClipPathPolygon } from "@/lib/exteriorLighting";
-import PillGlowButton from "@/components/ui/PillGlowButton";
 
 export interface HeroFloorSelection {
   block: BlockId;
@@ -152,7 +151,6 @@ export default function TowerHeroInteractive({
   const floorStatus =
     ctx?.cms.floorAvailability?.[activeBlock]?.[floorStatusKey] ||
     (activeFloor >= 5 ? "Limited" : "Available");
-  const ctaPrimaryLabel = ctx?.cms.hero?.cta_primary || "Visit";
   const ctaSecondaryLabel = ctx?.cms.hero?.cta_secondary || "3D View";
 
   const activeWingUnits = useMemo(() => {
@@ -233,7 +231,7 @@ export default function TowerHeroInteractive({
             </span>
           </h1>
           <p className="hidden sm:block text-[0.8125rem] sm:text-[0.875rem] text-[#F6F3EC]/80 leading-snug">
-            {ctx?.cms.hero.subheadline || "Point at either tower to illuminate its floor lights · Click any storey to focus."}
+            {ctx?.cms.hero.subheadline || "Hover over a tower to preview floors, or click to view details."}
           </p>
           <p className="block sm:hidden text-[0.75rem] text-[#F6F3EC]/75 leading-snug">
             Tap any Block A or Block B floor below to illuminate &amp; inspect in 3D.
@@ -614,13 +612,6 @@ export default function TowerHeroInteractive({
               <Compass className="w-3.5 h-3.5" />
               <span>Floors</span>
             </button>
-            <PillGlowButton
-              variant="glass"
-              onClick={onOpenScheduleModal}
-              className="text-[0.6875rem] py-[0.52em] px-[1em]"
-            >
-              {ctaPrimaryLabel}
-            </PillGlowButton>
           </div>
         </div>
 

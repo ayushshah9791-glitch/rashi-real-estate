@@ -67,7 +67,7 @@ export default function PrivacyConsentBanner() {
           onClick={acknowledge}
           className="rounded-full bg-[#FFFFFF] text-[#111214] hover:bg-[#EBE6DC] py-[0.35em] px-[0.95em] text-[0.6875rem] font-mono font-semibold cursor-pointer transition-colors"
         >
-          Acknowledge
+          Got it
         </button>
       </div>
       <button

@@ -46,13 +46,13 @@ const KEYPOINTS: readonly {
   {
     index: "03",
     title: "Ventilation",
-    headline: "East & West Vastu Sunlight",
+    headline: "Natural Light & Vastu Design",
     detail: "Cross-ventilated 2 & 3 BHK plans with private glass balconies.",
     Icon: Wind,
   },
   {
     index: "04",
-    title: "Compliance",
+    title: "Structure & Approvals",
     headline: "RERAA KM 183 Of 2023-2024",
     detail: "Seismic Zone V RCC frame with rooftop turf garden and Mandir.",
     Icon: ShieldCheck,
@@ -201,10 +201,10 @@ export default function ShreeTowerScrollShowcase({
           </div>
         </div>
 
-        {/* 4 Clean Animated Keypoint Pillars (No Verbose Text Blocks) */}
-        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 lg:gap-8">
+        {/* 4 Clean Animated Keypoint Pillars (Semantic UL/H3 List for Screen Readers & WCAG Contrast >= 4.5:1) */}
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 lg:gap-8">
           {KEYPOINTS.map(({ index, title, headline, detail, Icon }) => (
-            <motion.div
+            <motion.li
               key={index}
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -217,22 +217,22 @@ export default function ShreeTowerScrollShowcase({
                   className="w-5 h-5 text-[#D4BE98] transition-transform duration-500 group-hover:-translate-y-0.5"
                   strokeWidth={1.4}
                 />
-                <span className="text-[0.6875rem] font-mono text-white/40">{index}</span>
+                <span className="text-[0.6875rem] font-mono text-[#A3A3A3]">{index}</span>
               </div>
               <div className="space-y-1.5">
-                <dt className="text-[0.625rem] font-mono uppercase tracking-[0.2em] text-[#D4BE98]">
+                <h3 className="text-[0.625rem] font-mono uppercase tracking-[0.2em] text-[#D4BE98]">
                   {title}
-                </dt>
-                <dd className="font-sans font-medium text-[1.0625rem] text-[#FFFFFF] leading-snug">
+                </h3>
+                <p className="font-sans font-medium text-[1.0625rem] text-[#FFFFFF] leading-snug">
                   {headline}
-                </dd>
-                <p className="text-[0.8125rem] text-[#F6F3EC]/65 leading-relaxed">
+                </p>
+                <p className="text-[0.8125rem] text-[#D4D4D8] leading-relaxed">
                   {detail}
                 </p>
               </div>
-            </motion.div>
+            </motion.li>
           ))}
-        </dl>
+        </ul>
       </div>
 
       {/* Part 2A: Mobile Compact Tap Showcase (Zero sticky clipping on phones) */}
@@ -241,7 +241,7 @@ export default function ShreeTowerScrollShowcase({
           <span className="text-[0.6875rem] font-mono uppercase tracking-[0.22em] text-[#D4BE98]">
             Inside The Compound
           </span>
-          <span className="text-[0.6875rem] font-mono text-[#F6F3EC]/60">
+          <span className="text-[0.6875rem] font-mono text-[#A3A3A3]">
             0{active + 1} / 0{SPACES.length}
           </span>
         </div>
@@ -301,16 +301,16 @@ export default function ShreeTowerScrollShowcase({
             className="rounded-full bg-[#FFFFFF] text-[#111214] px-[1.35em] py-[0.65em] text-[0.6875rem] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-1.5"
           >
             <Compass className="w-3.5 h-3.5" />
-            <span>Open 3D Floor Plans</span>
+            <span>Explore Site Plan</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
           {onOpenScheduleModal && (
             <button
               type="button"
               onClick={onOpenScheduleModal}
-              className="btn-hairline-rect text-[0.6875rem] cursor-pointer"
+              className="rounded-full border-[1px] border-white/50 bg-white/10 hover:bg-white/20 hover:border-white text-[#FFFFFF] px-[1.35em] py-[0.65em] text-[0.6875rem] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer"
             >
-              <span>Schedule Visit</span>
+              <span>Schedule a Visit</span>
             </button>
           )}
         </div>
@@ -337,26 +337,55 @@ export default function ShreeTowerScrollShowcase({
 
           {/* Right 5 Cols: Scannable Index + Keypoint Bullets + Explorer Link */}
           <div className="lg:col-span-5 flex flex-col justify-center space-y-6">
-            <span className="text-[0.6875rem] font-mono uppercase tracking-[0.24em] text-[#F6F3EC]/45">
+            <span className="text-[0.6875rem] font-mono uppercase tracking-[0.24em] text-[#A3A3A3]">
               Inside The Compound
             </span>
 
-            <ol className="space-y-2">
+            <ol className="space-y-1.5">
               {SPACES.map((sp, idx) => {
                 const isOn = idx === active;
                 return (
-                  <li
-                    key={sp.name}
-                    className={`flex items-baseline gap-4 transition-colors duration-500 ${
-                      isOn ? "text-[#FFFFFF]" : "text-[#F6F3EC]/25"
-                    }`}
-                  >
-                    <span className="text-[0.6875rem] font-mono w-7 shrink-0">
-                      0{idx + 1}
-                    </span>
-                    <span className="font-sans font-light text-[1.75rem] sm:text-[2.5rem] lg:text-[3rem] leading-[1.12] tracking-[-0.025em]">
-                      {sp.name}
-                    </span>
+                  <li key={sp.name}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActive(idx);
+                        const el = stageRef.current;
+                        if (el) {
+                          const rect = el.getBoundingClientRect();
+                          const stageTop = window.scrollY + rect.top;
+                          const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
+                          const targetY = stageTop + (idx / Math.max(1, SPACES.length - 1)) * scrollable;
+                          window.scrollTo({ top: targetY, behavior: "smooth" });
+                        }
+                      }}
+                      aria-current={isOn ? "step" : undefined}
+                      className={`group w-[100%] flex items-center justify-between gap-4 py-[0.35em] px-[0.6em] rounded-[12px] border-[1px] text-left transition-all duration-300 cursor-pointer ${
+                        isOn
+                          ? "border-[#D4BE98]/50 bg-white/[0.06] text-[#FFFFFF]"
+                          : "border-transparent hover:border-white/25 hover:bg-white/[0.03] text-[#A3A3A3] hover:text-[#FFFFFF]"
+                      }`}
+                    >
+                      <span className="flex items-baseline gap-4 min-w-0">
+                        <span className="text-[0.6875rem] font-mono w-7 shrink-0 text-[#D4BE98]">
+                          0{idx + 1}
+                        </span>
+                        <span
+                          className={`font-sans font-light text-[1.65rem] xl:text-[2.5rem] leading-[1.12] tracking-[-0.025em] truncate ${
+                            isOn ? "underline decoration-[#D4BE98]/70 underline-offset-8" : "group-hover:underline group-hover:decoration-white/40 underline-offset-8"
+                          }`}
+                        >
+                          {sp.name}
+                        </span>
+                      </span>
+                      <ArrowRight
+                        className={`w-4 h-4 shrink-0 transition-all duration-300 ${
+                          isOn
+                            ? "text-[#D4BE98] opacity-100 translate-x-0"
+                            : "text-white/60 opacity-0 group-hover:opacity-100 -translate-x-1 group-hover:translate-x-0"
+                        }`}
+                      />
+                    </button>
                   </li>
                 );
               })}
@@ -367,7 +396,7 @@ export default function ShreeTowerScrollShowcase({
               {activeSpace.points.map((pt) => (
                 <li
                   key={pt}
-                  className="flex items-center gap-2.5 text-[0.875rem] text-[#F6F3EC]/80"
+                  className="flex items-center gap-2.5 text-[0.875rem] text-[#F6F3EC]/85"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#D4BE98] shrink-0" />
                   <span>{pt}</span>
@@ -381,16 +410,16 @@ export default function ShreeTowerScrollShowcase({
                 className="rounded-full bg-[#FFFFFF] text-[#111214] hover:bg-[#EBE6DC] px-[1.55em] py-[0.75em] text-[0.6875rem] font-semibold uppercase tracking-[0.14em] inline-flex items-center gap-2 transition-colors"
               >
                 <Compass className="w-3.5 h-3.5" />
-                <span>Open 3D Floor Plans</span>
+                <span>Explore Site Plan</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               {onOpenScheduleModal && (
                 <button
                   type="button"
                   onClick={onOpenScheduleModal}
-                  className="btn-hairline-rect text-[0.6875rem] cursor-pointer"
+                  className="rounded-full border-[1px] border-white/50 bg-white/10 hover:bg-white/20 hover:border-white text-[#FFFFFF] px-[1.5em] py-[0.75em] text-[0.6875rem] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer"
                 >
-                  <span>Schedule Visit</span>
+                  <span>Schedule a Visit</span>
                 </button>
               )}
             </div>

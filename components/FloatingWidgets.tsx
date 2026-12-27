@@ -506,7 +506,7 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
                   }`}
                 >
                   <Calendar className="w-3.5 h-3.5" />
-                  <span>{actionMode === "visit" ? "Close Form" : "Schedule Visit"}</span>
+                  <span>{actionMode === "visit" ? "Close Form" : "Schedule a Visit"}</span>
                 </button>
                 <button
                   type="button"
@@ -860,9 +860,9 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
         )}
       </AnimatePresence>
 
-      {/* Dual Branded Floating Launcher Bar (suppressed on /shree-tower unless triggered from 3D Lobby) */}
+      {/* Dual Branded Floating Launcher Bar (WhatsApp stacked cleanly above Ask Shree AI) */}
       {!onShreeTower && (
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-col items-end gap-2.5">
           <a
             href={whatsappUrl}
             target="_blank"

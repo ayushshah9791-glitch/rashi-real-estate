@@ -279,7 +279,7 @@ export default function Navbar({ onOpenScheduleModal }: NavbarProps) {
                     : "rounded-full bg-[#FFFFFF] text-[#111214] hover:bg-[#F3EFE6] px-[1.35em] py-[0.62em] font-medium uppercase tracking-[0.12em] transition-all duration-300 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)]"
                 }`}
               >
-                <span>Schedule Visit</span>
+                <span>Schedule a Visit</span>
               </button>
             )}
 

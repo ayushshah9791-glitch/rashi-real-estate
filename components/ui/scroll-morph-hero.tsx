@@ -54,7 +54,7 @@ export function IntroAnimation({
   cards = DEFAULT_RASHI_CARDS,
   eyebrow = "Architectural Mosaic",
   title = "Every Space, Choreographed.",
-  subtitle = "Scroll to morph from a scattered architectural contact sheet into a kinetic 3D orbit — click or hover any card to reveal details.",
+  subtitle = "Explore the residences, amenities, and surroundings. Click or hover on any space to view details.",
 }: ScrollMorphHeroProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -112,7 +112,7 @@ export function IntroAnimation({
 
     if (phaseLabelRef.current) {
       const nextPhase =
-        rawProg < 0.25 ? "01 · Scatter Deck" : rawProg < 0.45 ? "02 · 3D Orbital Halo" : "03 · Kinetic Coverflow";
+        rawProg < 0.25 ? "Residences Preview" : rawProg < 0.45 ? "Spaces & Surroundings" : "Interactive Tour";
       if (phaseLabelRef.current.textContent !== nextPhase) {
         phaseLabelRef.current.textContent = nextPhase;
       }
@@ -260,7 +260,7 @@ export function IntroAnimation({
             <span>{eyebrow}</span>
             <span className="text-[#111214]/30">·</span>
             <span ref={phaseLabelRef} className="text-[#111214] font-semibold">
-              02 · 3D Orbital Halo
+              Interactive Tour
             </span>
           </div>
           <h2 className="font-sans font-light text-[1.75rem] sm:text-[3.15rem] leading-[1.06] tracking-[-0.025em] text-[#111214] text-balance">
@@ -386,7 +386,7 @@ export function IntroAnimation({
             {activeDot + 1} / {total}
           </span>
 
-          <div className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#FFFFFF]/90 border-[1px] border-[#111214]/12 backdrop-blur-md">
+          <div className="hidden sm:flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-[#FFFFFF]/90 border-[1px] border-[#111214]/12 backdrop-blur-md">
             {cards.map((c, idx) => {
               const active = activeDot === idx;
               return (
@@ -402,10 +402,15 @@ export function IntroAnimation({
                     scheduleFrame();
                   }}
                   aria-label={`Jump to ${c.title}`}
-                  className={`h-2 rounded-full transition-[width,background-color] duration-300 cursor-pointer ${
-                    active ? "w-6 bg-[#111214]" : "w-2 bg-[#111214]/25 hover:bg-[#6E542B]"
-                  }`}
-                />
+                  className="group min-w-[24px] min-h-[24px] p-2 inline-flex items-center justify-center rounded-full cursor-pointer"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-[8px] rounded-full transition-[width,background-color] duration-300 ${
+                      active ? "w-[22px] bg-[#111214]" : "w-[8px] bg-[#111214]/40 group-hover:bg-[#6E542B]"
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>

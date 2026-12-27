@@ -62,7 +62,7 @@ export default function SocialProofSection() {
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-0.5 text-[#A67C52]" aria-label="5 out of 5 stars">
+                  <div role="img" className="flex items-center gap-0.5 text-[#A67C52]" aria-label="5 out of 5 stars">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star key={i} className="w-3.5 h-3.5 fill-current" />
                     ))}
