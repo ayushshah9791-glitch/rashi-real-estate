@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { siteData } from "@/lib/data";
+import { PROJECT_TOUR_CHAPTERS } from "@/lib/informative-pages";
 import { useSiteData } from "@/components/SiteDataProvider";
 import ScheduleVisitModal from "@/components/ScheduleVisitModal";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
@@ -178,6 +179,56 @@ export default function ProjectsPage() {
             </ArchitecturalReveal>
           );
         })}
+
+        {/* Dedicated Shree Tower Visual Tour Chapters */}
+        <ArchitecturalReveal delayIndex={1}>
+          <section className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b-[1px] border-[#1D1D1F]/12 pb-4">
+              <div>
+                <span className="text-[0.6875rem] font-mono uppercase tracking-[0.2em] text-[#8D7147] block">
+                  Architectural Chapters
+                </span>
+                <h2 className="font-serif text-[1.875rem] sm:text-[2.25rem] font-normal text-[#1D1D1F] mt-1">
+                  Shree Tower Visual Photo Tours
+                </h2>
+              </div>
+              <Link
+                href="/shree-tower"
+                className="text-[0.75rem] font-mono text-[#6E542B] hover:underline"
+              >
+                Open Full 3D Studio &rarr;
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {PROJECT_TOUR_CHAPTERS.map((chapter) => (
+                <Link
+                  key={chapter.slug}
+                  href={`/project/${chapter.slug}`}
+                  className="group bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 hover:border-[#B59461] rounded-[22px] overflow-hidden shadow-[0_10px_28px_rgba(17,18,20,0.05)] transition-colors"
+                >
+                  <div className="aspect-[16/10] bg-[#0B0B0D] overflow-hidden">
+                    <img
+                      src={chapter.imageSrc}
+                      alt={chapter.imageAlt}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-[100%] h-[100%] object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+                  <div className="p-5 space-y-1.5">
+                    <span className="text-[0.6875rem] font-mono text-[#8D7147] uppercase block">
+                      {chapter.eyebrow}
+                    </span>
+                    <h3 className="font-serif text-[1.2rem] text-[#1D1D1F]">
+                      {chapter.title}
+                    </h3>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        </ArchitecturalReveal>
 
         {/* NRI, Outstation Buyer & Document Inspection Guide */}
         <ArchitecturalReveal delayIndex={1}>

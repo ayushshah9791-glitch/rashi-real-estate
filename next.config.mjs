@@ -68,6 +68,24 @@ const nextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      { source: "/about-us", destination: "/about", permanent: true },
+      { source: "/contact-us", destination: "/contact", permanent: true },
+      { source: "/our-projects", destination: "/projects", permanent: true },
+      { source: "/our-projects/shree-tower", destination: "/shree-tower", permanent: true },
+      { source: "/our-team", destination: "/team", permanent: true },
+      { source: "/our-team/:slug", destination: "/team/:slug", permanent: true },
+      { source: "/dt_testimonials", destination: "/team", permanent: true },
+      { source: "/dt_testimonials/:slug", destination: "/testimonials/:slug", permanent: true },
+      { source: "/category/:slug", destination: "/blog/category/:slug", permanent: true },
+      {
+        source: "/an-emerging-visionary-real-estate-in-north-eastern-india",
+        destination: "/blog/an-emerging-visionary-real-estate-in-north-eastern-india",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { siteData, getAssetUrl } from "@/lib/data";
+import { toUrlSlug } from "@/lib/informative-pages";
 import { useSiteData } from "@/components/SiteDataProvider";
 import { useDebounce } from "@/lib/useDebounce";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
@@ -133,10 +134,13 @@ export default function BlogPage() {
 
                     <div className="px-6 space-y-3">
                       <div className="flex items-center gap-3 text-[0.6875rem] font-mono uppercase tracking-wider text-[#6E542B] font-semibold">
-                        <span className="inline-flex items-center gap-1">
+                        <Link
+                          href={`/blog/category/${toUrlSlug(post.category)}`}
+                          className="inline-flex items-center gap-1 hover:underline"
+                        >
                           <BookOpen className="w-3.5 h-3.5" />
                           {post.category}
-                        </span>
+                        </Link>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5" />

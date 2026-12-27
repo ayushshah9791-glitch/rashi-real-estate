@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { siteData } from "@/lib/data";
+import { toUrlSlug } from "@/lib/informative-pages";
 import { useSiteData } from "@/components/SiteDataProvider";
 import {
   Quote,
@@ -74,13 +75,21 @@ export default function SocialProofSection() {
                 </p>
               </div>
 
-              <div className="pt-3 border-t-[1px] border-[#111214]/10">
-                <p className="font-serif text-[1.0625rem] font-semibold text-[#111214] leading-tight">
-                  {t.author}
-                </p>
-                <p className="text-[0.6875rem] font-mono text-[#6E542B] mt-0.5">
-                  {t.project}
-                </p>
+              <div className="pt-3 border-t-[1px] border-[#111214]/10 flex items-end justify-between gap-2">
+                <div>
+                  <p className="font-serif text-[1.0625rem] font-semibold text-[#111214] leading-tight">
+                    {t.author}
+                  </p>
+                  <p className="text-[0.6875rem] font-mono text-[#6E542B] mt-0.5">
+                    {t.project}
+                  </p>
+                </div>
+                <Link
+                  href={`/testimonials/${toUrlSlug(t.author)}`}
+                  className="text-[0.6875rem] font-mono text-[#6E542B] hover:underline shrink-0"
+                >
+                  Story &rarr;
+                </Link>
               </div>
             </article>
           ))}
