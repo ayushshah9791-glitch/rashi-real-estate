@@ -191,10 +191,10 @@ export default function SuperadminLoginPage() {
             </button>
 
             <div className="flex items-center justify-between pt-3 border-t-[1px] border-[#1D1D1F]/10 text-[0.75rem] text-[#5A5D64]">
-              <Link href={forgotHref} className="hover:text-[#6E542B] underline underline-offset-2">
+              <Link href={forgotHref} className="min-h-[28px] inline-flex items-center px-1 hover:text-[#6E542B] underline underline-offset-2">
                 Forgot password?
               </Link>
-              <Link href="/" className="inline-flex items-center gap-1 hover:text-[#1D1D1F]">
+              <Link href="/" className="min-h-[28px] inline-flex items-center gap-1 px-1 hover:text-[#1D1D1F]">
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to website</span>
               </Link>

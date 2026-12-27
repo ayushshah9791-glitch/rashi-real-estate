@@ -86,7 +86,7 @@ export default function SocialProofSection() {
                 </div>
                 <Link
                   href={`/testimonials/${toUrlSlug(t.author)}`}
-                  className="text-[0.6875rem] font-mono text-[#6E542B] hover:underline shrink-0"
+                  className="min-h-[28px] inline-flex items-center px-1.5 text-[0.6875rem] font-mono text-[#6E542B] hover:underline shrink-0"
                 >
                   Story &rarr;
                 </Link>

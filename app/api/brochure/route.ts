@@ -93,6 +93,8 @@ export async function GET(req: NextRequest) {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Disposition": 'attachment; filename="Shree-Tower-Official-Dossier.html"',
       "Cache-Control": "public, max-age=300",
+      "X-Robots-Tag": "noindex, nofollow, noarchive",
+      "X-Content-Type-Options": "nosniff",
       traceparent,
     },
   });

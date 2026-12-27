@@ -986,7 +986,7 @@ export default function ShreeTowerReelStage({
               <button
                 key={blk}
                 onClick={() => handleSelectBlock(blk)}
-                className={`py-[0.38em] px-[0.95em] rounded-full text-[11px] font-mono transition-colors cursor-pointer ${
+                className={`min-h-[28px] py-[0.38em] px-[0.95em] rounded-full text-[11px] font-mono transition-colors cursor-pointer ${
                   selectedBlock === blk
                     ? blk === "Block A"
                       ? "bg-[#D9C7A3] text-[#111214] font-bold"
@@ -1006,7 +1006,7 @@ export default function ShreeTowerReelStage({
             onClick={() => {
               transitionToView("exterior");
             }}
-            className={`py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors ${
+            className={`min-h-[28px] py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors ${
               viewMode === "exterior"
                 ? "bg-[#FFFFFF] text-[#111214] font-bold"
                 : "text-[#F6F3EC] hover:text-white"
@@ -1017,7 +1017,7 @@ export default function ShreeTowerReelStage({
 
           <button
             onClick={() => transitionToView("floorplan")}
-            className={`py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors flex items-center gap-1 ${
+            className={`min-h-[28px] py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors flex items-center gap-1 ${
               viewMode === "floorplan"
                 ? "bg-[#D4B483] text-[#1F190E] font-bold"
                 : "text-white/75 hover:text-white"
@@ -1029,7 +1029,7 @@ export default function ShreeTowerReelStage({
 
           <button
             onClick={() => enterFirstPersonRoom(activeUnit.id, activeRoom.id, "room")}
-            className={`py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors flex items-center gap-1 ${
+            className={`min-h-[28px] py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors flex items-center gap-1 ${
               sphereOpen && sphereSpace === "room"
                 ? "bg-[#D4B483] text-[#1F190E] font-bold"
                 : "text-[#DFC58E] hover:bg-white/10"
@@ -1044,7 +1044,7 @@ export default function ShreeTowerReelStage({
               setFloorDisplayMode("unified");
               setViewMode("firstPersonRoom");
             }}
-            className={`py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors flex items-center gap-1 ${
+            className={`min-h-[28px] py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors flex items-center gap-1 ${
               viewMode === "firstPersonRoom"
                 ? "bg-[#D4B483] text-[#1F190E] font-bold"
                 : "text-[#DFC58E] hover:bg-white/10"
@@ -1057,7 +1057,7 @@ export default function ShreeTowerReelStage({
 
           <button
             onClick={() => transitionToView("cad")}
-            className={`py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors flex items-center gap-1 ${
+            className={`min-h-[28px] py-[0.42em] px-[0.8em] rounded-full text-[10px] xl:text-[11px] font-mono uppercase tracking-[0.05em] cursor-pointer transition-colors flex items-center gap-1 ${
               viewMode === "cad"
                 ? "bg-white text-[#0c1521] font-bold"
                 : "text-white/75 hover:text-white"
@@ -1380,7 +1380,7 @@ export default function ShreeTowerReelStage({
           <button
             type="button"
             onClick={() => setSunRatio(0)}
-            className={`text-[0.625rem] font-mono px-2 py-0.5 rounded-full border-[1px] cursor-pointer shrink-0 transition-colors ${
+            className={`min-h-[28px] text-[0.625rem] font-mono px-2.5 py-1 rounded-full border-[1px] cursor-pointer shrink-0 transition-colors ${
               sunRatio < 0.25
                 ? "bg-[#ECD987] text-[#111214] border-[#ECD987] font-bold"
                 : "border-white/20 text-amber-300 hover:border-amber-300"
@@ -1417,7 +1417,7 @@ export default function ShreeTowerReelStage({
           <button
             type="button"
             onClick={() => setSunRatio(0.45)}
-            className={`text-[0.625rem] font-mono px-2 py-0.5 rounded-full border-[1px] cursor-pointer shrink-0 transition-colors ${
+            className={`min-h-[28px] text-[0.625rem] font-mono px-2.5 py-1 rounded-full border-[1px] cursor-pointer shrink-0 transition-colors ${
               sunRatio >= 0.35 && sunRatio <= 0.58
                 ? "bg-[#ECD987] text-[#111214] border-[#ECD987] font-bold"
                 : "border-white/20 text-white/80 hover:border-white"
@@ -1431,7 +1431,7 @@ export default function ShreeTowerReelStage({
           <button
             type="button"
             onClick={() => setSunRatio(1)}
-            className={`text-[0.625rem] font-mono px-2 py-0.5 rounded-full border-[1px] cursor-pointer shrink-0 transition-colors ${
+            className={`min-h-[28px] text-[0.625rem] font-mono px-2.5 py-1 rounded-full border-[1px] cursor-pointer shrink-0 transition-colors ${
               sunRatio >= 0.85
                 ? "bg-[#ECD987] text-[#111214] border-[#ECD987] font-bold"
                 : "border-white/20 text-amber-200 hover:border-amber-200"

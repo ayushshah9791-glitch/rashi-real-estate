@@ -62,7 +62,7 @@ export default function SecurityCaptchaField({
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-[#6E542B] hover:text-[#1D1D1F] cursor-pointer"
+          className="min-h-[28px] px-2 py-1 inline-flex items-center gap-1 text-[0.75rem] font-medium text-[#6E542B] hover:text-[#1D1D1F] cursor-pointer"
         >
           <RefreshCw className="w-3 h-3" />
           <span>New Code</span>

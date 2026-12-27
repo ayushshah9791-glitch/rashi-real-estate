@@ -2,13 +2,14 @@ import React from "react";
 import Link from "next/link";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import { getCmsData } from "@/lib/cms";
+import { makeRouteMetadata } from "@/lib/seo-metadata";
 import { Cookie, Lock, ShieldCheck } from "lucide-react";
 
-export const metadata = {
-  title: "Cookie & Consent Notice",
-  description:
-    "Strictly necessary cookies, security tokens, and DPDP Act 2023 consent notice for Rashi Real Estate.",
-};
+export const metadata = makeRouteMetadata(
+  "Cookie & Consent Notice",
+  "Strictly necessary cookies, security tokens, and DPDP Act 2023 consent notice for Rashi Real Estate.",
+  "/cookies"
+);
 
 export default async function CookiesPage() {
   const cms = await getCmsData();

@@ -497,7 +497,7 @@ export default function TowerHeroInteractive({
                     setZoomed(false);
                     onSelectTarget(blk, activeFloor);
                   }}
-                  className={`py-[0.35em] px-[0.95em] rounded-full text-[0.6875rem] font-mono transition-colors cursor-pointer ${
+                  className={`min-h-[28px] py-[0.35em] px-[0.95em] rounded-full text-[0.6875rem] font-mono transition-colors cursor-pointer ${
                     activeBlock === blk
                       ? "bg-[#D4BE98] text-[#111214] font-bold shadow-sm"
                       : "text-[#F6F3EC]/80 hover:text-[#FFFFFF]"
@@ -567,7 +567,7 @@ export default function TowerHeroInteractive({
                     onClick={() => setTwilight(preset.val)}
                     aria-label={preset.label}
                     aria-pressed={on}
-                    className={`inline-flex items-center gap-1 py-[0.3em] px-[0.65em] rounded-full text-[0.625rem] font-mono transition-colors cursor-pointer ${
+                    className={`min-h-[28px] inline-flex items-center gap-1 py-[0.3em] px-[0.65em] rounded-full text-[0.625rem] font-mono transition-colors cursor-pointer ${
                       on ? "bg-[#D4BE98] text-[#111214] font-bold shadow-sm" : "text-[#F6F3EC]/80 hover:text-white"
                     }`}
                   >
@@ -615,12 +615,12 @@ export default function TowerHeroInteractive({
           </div>
         </div>
 
-        <div className="pr-14 sm:pr-0 flex items-center justify-between gap-2 text-[0.5625rem] sm:text-[0.625rem] font-mono uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#F6F3EC]/65">
+        <div className="pr-16 sm:pr-0 flex items-center justify-between gap-2 text-[0.5625rem] sm:text-[0.625rem] font-mono uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#F6F3EC]/65">
           <span className="sm:hidden">Block A (56) · Block B (36)</span>
           <span className="hidden sm:inline">Block A (56 Left) · Block B (36 Right)</span>
           <a
             href="#story"
-            className="inline-flex items-center gap-1 hover:text-[#FFFFFF] transition-colors shrink-0"
+            className="min-h-[28px] px-1.5 inline-flex items-center gap-1 hover:text-[#FFFFFF] transition-colors shrink-0"
           >
             <span>Explore</span>
             <ArrowDown className="w-3 h-3" />
