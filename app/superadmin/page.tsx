@@ -17,7 +17,7 @@ export default function SuperadminLoginPage() {
   const companyName = ctx?.cms.brand.company_name || "Rashi Real Estate";
   const logoUrl = ctx?.cms.brand.logo_url || "/assets/branding/logo.png";
 
-  const [email, setEmail] = useState("admin@rashirealestate.com");
+  const [email, setEmail] = useState("info@rashirealestate.com");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const submittingRef = useRef(false);

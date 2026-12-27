@@ -163,7 +163,7 @@ test("Superadmin CMS RBAC, /api/auth/captcha, and /api/privacy-rights round-trip
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: "admin@rashirealestate.com",
+      email: "info@rashirealestate.com",
       password: "wrong",
       captchaToken: captchaJson.captchaToken,
       captchaAnswer: "ZZZZZ",
@@ -293,7 +293,7 @@ test("Dynamic SSR routes and hybrid ?studioPreview=1 studio mode respond 200 wit
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: "admin@rashirealestate.com",
+      email: "info@rashirealestate.com",
       captchaToken: "tampered.token",
       captchaAnswer: "ZZZZZ",
     }),
@@ -305,7 +305,7 @@ test("Dynamic SSR routes and hybrid ?studioPreview=1 studio mode respond 200 wit
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       mode: "backup-code",
-      email: "admin@rashirealestate.com",
+      email: "info@rashirealestate.com",
       backupCode: "RSH-0000-0000",
       newPassword: "StrongPassword123",
       captchaToken: "tampered.token",
@@ -321,7 +321,7 @@ test("Dynamic SSR routes and hybrid ?studioPreview=1 studio mode respond 200 wit
       "Content-Type": "application/json",
       Origin: "https://evil-attacker.example",
     },
-    body: JSON.stringify({ email: "admin@rashirealestate.com", password: "x" }),
+    body: JSON.stringify({ email: "info@rashirealestate.com", password: "x" }),
   });
   assert.equal(crossSiteLogin.status, 403);
 

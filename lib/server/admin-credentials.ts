@@ -202,7 +202,7 @@ export async function verifySecretScrypt(candidate: string, encodedHash: string)
 
 function getDefaultCredentials(): StoredAdminCredentials {
   const configuredEmail = (
-    process.env.SUPERADMIN_EMAIL?.trim() || "admin@rashirealestate.com"
+    process.env.SUPERADMIN_EMAIL?.trim() || "info@rashirealestate.com"
   ).toLowerCase();
   const recoveryEmail = (
     process.env.ADMIN_RECOVERY_EMAIL?.trim() ||

@@ -19,7 +19,7 @@ type RecoveryMethod = "otp" | "backup-code";
 
 export default function SuperadminForgotPasswordPage() {
   const [method, setMethod] = useState<RecoveryMethod>("otp");
-  const [email, setEmail] = useState("admin@rashirealestate.com");
+  const [email, setEmail] = useState("info@rashirealestate.com");
   const [host, setHost] = useState("");
 
   const [challengeId, setChallengeId] = useState<string | null>(null);
