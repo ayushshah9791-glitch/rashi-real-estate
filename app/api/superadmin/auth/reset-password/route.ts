@@ -4,6 +4,7 @@ import {
   getClientIp,
   getOrCreateTraceparent,
   rateLimitResponse,
+  readSafeJsonBody,
 } from "@/lib/server/ops";
 import { verifyAuthCaptcha, verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    body = await readSafeJsonBody<Record<string, unknown>>(req, 16_384, 2000, "resetJson");
   } catch {
     return NextResponse.json(
       { ok: false, code: "bad_request", error: "Invalid password reset payload.", request_id: traceparent },
@@ -97,6 +98,7 @@ export async function POST(req: NextRequest) {
 
   await clearAuthFailures("reset", `${email}:${ip}`);
   await clearAuthFailures("login", `${email}:${ip}`);
+  await clearAuthFailures("login-account", email);
 
   return NextResponse.json(
     {

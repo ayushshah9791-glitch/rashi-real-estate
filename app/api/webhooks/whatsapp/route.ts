@@ -23,6 +23,7 @@ import {
   logStructured,
   rateLimitResponse,
   runWithCircuitBreaker,
+  safeJsonParseObject,
   safeTimingEqual,
 } from "@/lib/server/ops";
 import { claimRedisOnceKey } from "@/lib/server/redis";
@@ -203,7 +204,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const payload = JSON.parse(rawBuf.toString("utf8")) as { entry?: MetaWebhookEntry[] };
+    const payload = safeJsonParseObject<{ entry?: MetaWebhookEntry[] }>(rawBuf.toString("utf8"));
     const entries = Array.isArray(payload.entry) ? payload.entry : [];
     const cfg = await getAutomationConfig();
     const notifyTargetEmail = process.env.ADMIN_NOTIFY_EMAIL?.trim() || "info@rashirealestate.com";

@@ -574,9 +574,26 @@ export function getDefaultCmsState(): CmsState {
   };
 }
 
-export function mergeCmsState(partial: Partial<CmsState> | null | undefined): CmsState {
+const UNSAFE_JSON_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function sanitizeJsonStructure<T>(val: T, depth = 0): T {
+  if (depth > 16 || val === null || typeof val !== "object") return val;
+  if (Array.isArray(val)) {
+    return val.map((item) => sanitizeJsonStructure(item, depth + 1)) as unknown as T;
+  }
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+    if (!UNSAFE_JSON_KEYS.has(k)) {
+      clean[k] = sanitizeJsonStructure(v, depth + 1);
+    }
+  }
+  return clean as T;
+}
+
+export function mergeCmsState(rawPartial: Partial<CmsState> | null | undefined): CmsState {
   const base = getDefaultCmsState();
-  if (!partial || typeof partial !== "object") return base;
+  if (!rawPartial || typeof rawPartial !== "object") return base;
+  const partial = sanitizeJsonStructure(rawPartial);
 
   const sanitizeTagline = (s?: string) =>
     (s || "").replace(

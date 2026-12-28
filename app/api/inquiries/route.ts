@@ -11,8 +11,9 @@ import {
   logStructured,
   rateLimitResponse,
   readIdempotencyRecord,
+  readSafeJsonBody,
   recordApiLatency,
-  withTimeout,
+  stripControlChars,
   writeIdempotencyRecord,
 } from "@/lib/server/ops";
 import {
@@ -127,10 +128,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await withTimeout(req.json(), 2500, "parseJson");
-    const name = String(body.name || "").trim().slice(0, 80);
+    const body = await readSafeJsonBody<Record<string, unknown>>(req, 32_768, 2500, "parseJson");
+    const name = stripControlChars(String(body.name || "")).trim().slice(0, 80);
     const phone = String(body.phone || "").replace(/\D/g, "").slice(0, 15);
-    const email = String(body.email || "").trim().slice(0, 120);
+    const email = stripControlChars(String(body.email || "")).trim().slice(0, 120);
     if (body.consentAccepted !== true) {
       recordApiLatency(route, performance.now() - start, 400);
       return NextResponse.json(
@@ -152,11 +153,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
     }
 
-    const reqText = String(body.requirement || "Site Visit").trim().slice(0, 120);
-    const unitPreference = String(body.unitPreference || "Shree Tower 2/3 BHK").trim().slice(0, 100);
-    const preferredDate = String(body.preferredDate || "Flexible").trim().slice(0, 60);
-    const timeSlot = String(body.timeSlot || "Preferred Slot").trim().slice(0, 60);
-    const cleanNotes = String(body.message || body.notes || "").trim().slice(0, 800);
+    const reqText = stripControlChars(String(body.requirement || "Site Visit")).trim().slice(0, 120);
+    const unitPreference = stripControlChars(
+      String(body.unitPreference || "Shree Tower 2/3 BHK")
+    ).trim().slice(0, 100);
+    const preferredDate = stripControlChars(String(body.preferredDate || "Flexible"))
+      .trim()
+      .slice(0, 60);
+    const timeSlot = stripControlChars(String(body.timeSlot || "Preferred Slot"))
+      .trim()
+      .slice(0, 60);
+    const cleanNotes = stripControlChars(String(body.message || body.notes || ""), true)
+      .trim()
+      .slice(0, 800);
     const department: InquiryDepartment =
       body.department === "technical" || /technical|website|bug|support/i.test(reqText)
         ? "technical"
@@ -291,8 +300,8 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const body = await withTimeout(req.json(), 2000, "patchJson");
-    const id = String(body.id || "").trim();
+    const body = await readSafeJsonBody<Record<string, unknown>>(req, 16_384, 2000, "patchJson");
+    const id = stripControlChars(String(body.id || "")).trim().slice(0, 64);
     const status = body.status as InquiryStatus;
     if (!id || !["new", "contacted", "scheduled", "resolved"].includes(status)) {
       return NextResponse.json({ error: "Invalid inquiry id or status." }, { status: 400 });

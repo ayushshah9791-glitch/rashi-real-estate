@@ -12,6 +12,7 @@ import {
   getClientIp,
   getOrCreateTraceparent,
   rateLimitResponse,
+  readSafeJsonBody,
   safeTimingEqual,
 } from "@/lib/server/ops";
 
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body = await readSafeJsonBody<Record<string, unknown>>(req, 16_384, 2000, "adminSessionJson");
     const token = String(body?.token || "").trim();
     const matchedPlain = Boolean(expected) && safeTimingEqual(token, expected!);
     const matchedHash = Boolean(expectedHash) && (await verifySecretScrypt(token, expectedHash!));

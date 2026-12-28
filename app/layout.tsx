@@ -41,6 +41,8 @@ export async function generateMetadata(): Promise<Metadata> {
     cms.seo.meta_description ||
     "RERA Approved 2 & 3 BHK luxury residences across Block A & B at Shree Tower, Odalbakra, Guwahati (5 km from Dispur).";
 
+  const reraRegistration = cms.brand.rera_registration ? `RERA ${cms.brand.rera_registration}` : "";
+
   return {
     metadataBase: new URL(SITE_ORIGIN),
     alternates: {
@@ -53,9 +55,9 @@ export async function generateMetadata(): Promise<Metadata> {
       "2 BHK Apartment Guwahati",
       "3 BHK Apartment Odalbakra",
       "Assam RERA Approved Flats",
-      cms.brand.rera_registration,
+      reraRegistration,
       "Lokhra Road Real Estate",
-    ],
+    ].filter(Boolean) as string[],
     title: {
       default: title,
       template: `%s | ${cms.brand.company_name}`,

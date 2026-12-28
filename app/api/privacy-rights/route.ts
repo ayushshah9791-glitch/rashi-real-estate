@@ -11,8 +11,9 @@ import {
   logStructured,
   rateLimitResponse,
   readIdempotencyRecord,
+  readSafeJsonBody,
   recordApiLatency,
-  withTimeout,
+  stripControlChars,
   writeIdempotencyRecord,
 } from "@/lib/server/ops";
 import {
@@ -130,12 +131,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await withTimeout(req.json(), 2500, "parseDsr");
-    const name = String(body?.name || "").trim().slice(0, 80);
-    const email = String(body?.email || "").trim().slice(0, 120);
+    const body = await readSafeJsonBody<Record<string, unknown>>(req, 32_768, 2500, "parseDsr");
+    const name = stripControlChars(String(body?.name || "")).trim().slice(0, 80);
+    const email = stripControlChars(String(body?.email || "")).trim().slice(0, 120);
     const phone = String(body?.phone || "").replace(/\D/g, "").slice(0, 15);
     const requestType = body?.requestType as PrivacyRightType;
-    const details = String(body?.details || "").trim().slice(0, 1200);
+    const details = stripControlChars(String(body?.details || ""), true).trim().slice(0, 1200);
 
     if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
@@ -211,8 +212,8 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const body = await withTimeout(req.json(), 2500, "patchDsr");
-    const id = String(body?.id || "").trim();
+    const body = await readSafeJsonBody<Record<string, unknown>>(req, 16_384, 2500, "patchDsr");
+    const id = stripControlChars(String(body?.id || "")).trim().slice(0, 64);
     const status = body?.status as PrivacyRightStatus;
     if (!id || !["received", "in-review", "fulfilled", "closed"].includes(status)) {
       return NextResponse.json({ ok: false, error: "Invalid request id or status." }, { status: 400 });

@@ -52,6 +52,50 @@ const routeErrors = new Map<string, number>();
 
 const cacheStats = { hits: 0, misses: 0, redisConfigured: false };
 
+export function stripControlChars(input: string, preserveNewlines = false): string {
+  return String(input || "").replace(
+    preserveNewlines ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g : /[\u0000-\u001F\u007F]/g,
+    preserveNewlines ? "" : " "
+  );
+}
+
+const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+export class JsonBodyLimitError extends Error {
+  status: number;
+  constructor(message: string, status = 413) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function safeJsonParseObject<T extends Record<string, unknown>>(rawText: string): T {
+  const parsed = JSON.parse(rawText, (key, value) =>
+    UNSAFE_OBJECT_KEYS.has(key) ? undefined : value
+  ) as unknown;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new JsonBodyLimitError("Request body must be a JSON object.", 400);
+  }
+  return parsed as T;
+}
+
+export async function readSafeJsonBody<T extends Record<string, unknown>>(
+  req: { headers: { get(name: string): string | null }; text(): Promise<string> },
+  maxBytes = 65_536,
+  timeoutMs = 2500,
+  label = "parseJson"
+): Promise<T> {
+  const declaredLen = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(declaredLen) && declaredLen > maxBytes) {
+    throw new JsonBodyLimitError(`Request body exceeds ${maxBytes} byte limit.`, 413);
+  }
+  const rawText = await withTimeout(req.text(), timeoutMs, label);
+  if (Buffer.byteLength(rawText, "utf8") > maxBytes) {
+    throw new JsonBodyLimitError(`Request body exceeds ${maxBytes} byte limit.`, 413);
+  }
+  return safeJsonParseObject<T>(rawText);
+}
+
 export function safeTimingEqual(aStr: string, bStr: string): boolean {
   const aHash = createHash("sha256").update(String(aStr), "utf8").digest();
   const bHash = createHash("sha256").update(String(bStr), "utf8").digest();
@@ -275,7 +319,7 @@ export async function sendResendEmail(params: {
             process.env.RESEND_FROM_EMAIL?.trim() ||
             "Rashi Real Estate <noreply@rashirealestate.com>",
           to: params.to,
-          subject: params.subject,
+          subject: stripControlChars(params.subject).slice(0, 200),
           text: params.text,
         }),
       });
@@ -465,13 +509,14 @@ export function getClientIp(req: NextRequest): string {
   if (process.env.VERCEL === "1") {
     const vercelFirst = normalizeValidIp(req.headers.get("x-vercel-forwarded-for")?.split(",")[0]);
     if (vercelFirst) return vercelFirst;
+    const vercelRealIp = normalizeValidIp(req.headers.get("x-real-ip"));
+    if (vercelRealIp) return vercelRealIp;
   }
 
-  const realIp = normalizeValidIp(req.headers.get("x-real-ip"));
-  if (realIp) return realIp;
-
-  const cfIp = normalizeValidIp(req.headers.get("cf-connecting-ip"));
-  if (cfIp) return cfIp;
+  if (req.headers.get("cf-ray")) {
+    const cfIp = normalizeValidIp(req.headers.get("cf-connecting-ip"));
+    if (cfIp) return cfIp;
+  }
 
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {

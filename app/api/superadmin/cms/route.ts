@@ -13,6 +13,7 @@ import {
   getOrCreateTraceparent,
   logStructured,
   recordApiLatency,
+  safeJsonParseObject,
   withTimeout,
 } from "@/lib/server/ops";
 import { requireSuperadmin, verifySameOriginCsrf } from "@/lib/server/auth-guards";
@@ -133,10 +134,12 @@ async function handleSave(req: NextRequest) {
         { status: 413, headers: { traceparent } }
       );
     }
-    const body = JSON.parse(rawText) as {
-      action?: "rollback";
-      cms?: Partial<CmsState>;
-    } & Partial<CmsState>;
+    const body = safeJsonParseObject<
+      {
+        action?: "rollback";
+        cms?: Partial<CmsState>;
+      } & Partial<CmsState>
+    >(rawText);
 
     if (body?.action === "rollback") {
       const { cms, rolledBack, backend } = await rollbackCmsToPrevious();

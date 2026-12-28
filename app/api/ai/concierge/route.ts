@@ -21,8 +21,9 @@ import {
   logStructured,
   rateLimitResponse,
   readIdempotencyRecord,
+  readSafeJsonBody,
   recordApiLatency,
-  withTimeout,
+  stripControlChars,
   writeIdempotencyRecord,
 } from "@/lib/server/ops";
 import { buildSafeTelHref, sanitizeExternalHref } from "@/lib/url-safety";
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await withTimeout(req.json(), 2500, "aiConciergeJson");
+    const body = await readSafeJsonBody<Record<string, unknown>>(req, 65_536, 2500, "aiConciergeJson");
     const action = String(body.action || "chat").toLowerCase();
 
     if (action === "qualify-lead" || action === "request-callback") {
@@ -104,15 +105,21 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const name = String(body.name || "").trim().slice(0, 80);
+      const name = stripControlChars(String(body.name || "")).trim().slice(0, 80);
       const phone = String(body.phone || "").replace(/\D/g, "").slice(0, 15);
-      const email = String(body.email || "").trim().slice(0, 120);
-      const unitPreference = String(body.unitPreference || "Shree Tower 2/3 BHK")
+      const email = stripControlChars(String(body.email || "")).trim().slice(0, 120);
+      const unitPreference = stripControlChars(
+        String(body.unitPreference || "Shree Tower 2/3 BHK")
+      )
         .trim()
         .slice(0, 100);
-      const preferredDate = String(body.preferredDate || "Flexible").trim().slice(0, 60);
-      const timeSlot = String(body.timeSlot || "Preferred Slot").trim().slice(0, 60);
-      const message = String(body.message || "").trim().slice(0, 800);
+      const preferredDate = stripControlChars(String(body.preferredDate || "Flexible"))
+        .trim()
+        .slice(0, 60);
+      const timeSlot = stripControlChars(String(body.timeSlot || "Preferred Slot"))
+        .trim()
+        .slice(0, 60);
+      const message = stripControlChars(String(body.message || ""), true).trim().slice(0, 800);
 
       if (name.length < 2) {
         return NextResponse.json(

@@ -590,3 +590,55 @@ test("DPDP explicit opt-in, asset Cache-Control headers, Studio analytics, and m
     assert.ok(src.includes("z-[150]"), `${rel} must render modal/lightbox at z-[150] above Navbar`);
   }
 });
+
+test("HTTPS enforcement, HSTS preload, prototype-safe JSON parsing, and bounded API bodies hold", () => {
+  const mwSrc = fs.readFileSync(path.join(ROOT, "middleware.ts"), "utf8");
+  const nextCfg = fs.readFileSync(path.join(ROOT, "next.config.mjs"), "utf8");
+  const opsSrc = fs.readFileSync(path.join(ROOT, "lib/server/ops.ts"), "utf8");
+  const cmsSharedSrc = fs.readFileSync(path.join(ROOT, "lib/cms-shared.ts"), "utf8");
+
+  assert.ok(
+    mwSrc.includes("max-age=63072000; includeSubDomains; preload") &&
+      mwSrc.includes("resolveSafeRedirectBase") &&
+      mwSrc.includes("status: 426"),
+    "middleware.ts must enforce 2-year HSTS preload, safe 308 HTTP->HTTPS redirect, and 426 on plaintext prod API calls"
+  );
+  assert.ok(
+    nextCfg.includes("max-age=63072000; includeSubDomains; preload") &&
+      nextCfg.includes("upgrade-insecure-requests"),
+    "next.config.mjs must include 2-year HSTS preload and conditional upgrade-insecure-requests"
+  );
+  assert.ok(
+    opsSrc.includes("readSafeJsonBody") &&
+      opsSrc.includes("UNSAFE_OBJECT_KEYS") &&
+      opsSrc.includes("stripControlChars"),
+    "lib/server/ops.ts must provide byte-bounded prototype-safe JSON parsing and CRLF stripping"
+  );
+  assert.ok(
+    cmsSharedSrc.includes("sanitizeJsonStructure") && cmsSharedSrc.includes("UNSAFE_JSON_KEYS"),
+    "lib/cms-shared.ts mergeCmsState must recursively strip prototype-pollution keys"
+  );
+
+  // Verify no mutating API handler calls raw unbounded req.json()
+  const apiRoutesDir = path.join(ROOT, "app/api");
+  const stack = [apiRoutesDir];
+  const unboundedJsonCallers = [];
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) stack.push(full);
+      else if (entry.name.endsWith(".ts")) {
+        const src = fs.readFileSync(full, "utf8");
+        if (/\breq\.json\s*\(/.test(src)) {
+          unboundedJsonCallers.push(path.relative(ROOT, full));
+        }
+      }
+    }
+  }
+  assert.deepEqual(
+    unboundedJsonCallers,
+    [],
+    `Found API routes using unbounded req.json(): ${unboundedJsonCallers.join(", ")}`
+  );
+});

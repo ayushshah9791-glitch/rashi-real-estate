@@ -19,7 +19,7 @@ import {
   isSafePublicWebhookUrl,
   logStructured,
   rateLimitResponse,
-  withTimeout,
+  readSafeJsonBody,
 } from "@/lib/server/ops";
 
 export async function GET(req: NextRequest) {
@@ -43,7 +43,7 @@ export async function PATCH(req: NextRequest) {
   if (!guard.ok) return guard.response;
 
   try {
-    const body = await withTimeout(req.json(), 2500, "autoPatch");
+    const body = await readSafeJsonBody<Record<string, unknown>>(req, 32_768, 2500, "autoPatch");
     const nextUrl =
       typeof body.n8nWebhookUrl === "string" ? body.n8nWebhookUrl.trim() : undefined;
     if (nextUrl && !isSafePublicWebhookUrl(nextUrl)) {
@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
 
   const ip = getClientIp(req);
   try {
-    const body = await withTimeout(req.json(), 2500, "autoTest");
+    const body = await readSafeJsonBody<Record<string, unknown>>(req, 32_768, 2500, "autoTest");
     const action = String(body.action || "test-webhook");
 
     if (action === "run-ai-evals") {

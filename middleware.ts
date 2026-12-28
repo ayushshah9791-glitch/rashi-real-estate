@@ -20,7 +20,10 @@ function applySecurityHeaders(res: NextResponse, noIndex = false, isHttps = fals
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
   res.headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self)");
   if (isHttps) {
-    res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    res.headers.set(
+      "Strict-Transport-Security",
+      "max-age=63072000; includeSubDomains; preload"
+    );
   }
   if (noIndex) {
     res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
@@ -137,6 +140,39 @@ export async function middleware(req: NextRequest) {
   const isHttps =
     req.nextUrl.protocol === "https:" ||
     req.headers.get("x-forwarded-proto") === "https";
+
+  if (
+    process.env.NODE_ENV === "production" &&
+    !isHttps &&
+    !isLocalOrIpHost(hostHeader)
+  ) {
+    if (pathname.startsWith("/api/")) {
+      const upgradeRes = NextResponse.json(
+        {
+          ok: false,
+          code: "https_required",
+          error: "HTTPS transport is required for production endpoints.",
+        },
+        {
+          status: 426,
+          headers: { Upgrade: "TLS/1.3", "Cache-Control": "no-store" },
+        }
+      );
+      return applySecurityHeaders(upgradeRes, true, false);
+    }
+
+    const safeBase = resolveSafeRedirectBase(req, adminSubdomain);
+    const safeOrigin = new URL(safeBase).origin;
+    const normalizedPath = "/" + pathname.replace(/\\/g, "/").replace(/^\/+/, "");
+    const redirectTarget = new URL(`${normalizedPath}${search}`, safeOrigin);
+    if (redirectTarget.origin === safeOrigin) {
+      return applySecurityHeaders(
+        NextResponse.redirect(redirectTarget, 308),
+        normalizedPath.startsWith("/superadmin") || normalizedPath.startsWith("/admin"),
+        false
+      );
+    }
+  }
 
   if (pathname.startsWith("/api/")) {
     const isProtectedApi =

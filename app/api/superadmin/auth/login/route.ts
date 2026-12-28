@@ -12,6 +12,7 @@ import {
   getOrCreateTraceparent,
   logStructured,
   rateLimitResponse,
+  readSafeJsonBody,
 } from "@/lib/server/ops";
 import { verifyAuthCaptcha, verifySameOriginCsrf } from "@/lib/server/auth-guards";
 import {
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    body = await readSafeJsonBody<Record<string, unknown>>(req, 16_384, 2000, "loginJson");
   } catch {
     return NextResponse.json(
       { ok: false, code: "bad_request", error: "Invalid sign-in payload.", request_id: traceparent },

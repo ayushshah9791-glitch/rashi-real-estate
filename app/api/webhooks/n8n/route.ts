@@ -9,7 +9,8 @@ import {
   getClientIp,
   getOrCreateTraceparent,
   rateLimitResponse,
-  withTimeout,
+  readSafeJsonBody,
+  stripControlChars,
 } from "@/lib/server/ops";
 import {
   generateInquiryReferenceId,
@@ -41,20 +42,27 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await withTimeout(req.json(), 2500, "n8nInboundJson");
+    const body = await readSafeJsonBody<Record<string, unknown>>(req, 131_072, 2500, "n8nInboundJson");
     const channelRaw = String(body.channel || "n8n").toLowerCase();
     const channel =
       channelRaw === "whatsapp" || channelRaw === "instagram" ? channelRaw : "n8n";
 
-    const name = String(body.name || body.senderName || "Social Lead").trim().slice(0, 80);
+    const name = stripControlChars(String(body.name || body.senderName || "Social Lead"))
+      .trim()
+      .slice(0, 80);
     const phone = String(body.phone || body.waId || "").replace(/[^\d+]/g, "").slice(0, 20);
-    const emailRaw = typeof body.email === "string" ? body.email.trim().slice(0, 120) : "";
+    const emailRaw =
+      typeof body.email === "string" ? stripControlChars(body.email).trim().slice(0, 120) : "";
     const email = emailRaw && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw) ? emailRaw : undefined;
-    const message = String(body.message || body.text || "").trim().slice(0, 800);
-    const unitPreference = String(body.unitPreference || "Shree Tower 2/3 BHK")
+    const message = stripControlChars(String(body.message || body.text || ""), true)
+      .trim()
+      .slice(0, 800);
+    const unitPreference = stripControlChars(
+      String(body.unitPreference || "Shree Tower 2/3 BHK")
+    )
       .trim()
       .slice(0, 100);
-    const igHandle = String(body.instagramHandle || "").trim().slice(0, 48);
+    const igHandle = stripControlChars(String(body.instagramHandle || "")).trim().slice(0, 48);
 
     const phoneKey = normalizePhoneForDedupe(phone);
     if (phoneKey.length < 10 && !igHandle) {

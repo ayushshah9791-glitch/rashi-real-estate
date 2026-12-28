@@ -10,6 +10,7 @@ import {
   getClientIp,
   getOrCreateTraceparent,
   rateLimitResponse,
+  readSafeJsonBody,
   recordApiLatency,
 } from "@/lib/server/ops";
 import { requireSuperadmin, verifySameOriginCsrf } from "@/lib/server/auth-guards";
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    body = await readSafeJsonBody<Record<string, unknown>>(req, 16_384, 2000, "securityJson");
   } catch {
     return NextResponse.json(
       { ok: false, code: "bad_request", error: "Invalid security payload.", request_id: traceparent },
