@@ -92,6 +92,8 @@ export interface DpdpConsentState {
   functional3dAndOffline: boolean;
   buyerCommunications: boolean;
   withdrawn: boolean;
+  parentalConsentVerified?: boolean;
+  parentalContactEmail?: string;
 }
 
 export const DPDP_CMP_STORAGE_KEY = "rashi_dpdp_consent_v2";
@@ -140,6 +142,7 @@ export function saveDpdpConsent(prefs: {
   functional3dAndOffline: boolean;
   buyerCommunications: boolean;
   withdrawn?: boolean;
+  parentalContactEmail?: string;
 }): DpdpConsentState {
   const isMinor = prefs.ageGroup === "under-18";
   const next: DpdpConsentState = {
@@ -153,6 +156,7 @@ export function saveDpdpConsent(prefs: {
     functional3dAndOffline: isMinor ? false : prefs.functional3dAndOffline,
     buyerCommunications: isMinor ? false : prefs.buyerCommunications,
     withdrawn: Boolean(prefs.withdrawn),
+    parentalContactEmail: isMinor ? prefs.parentalContactEmail : undefined,
   };
   if (typeof window !== "undefined") {
     try {

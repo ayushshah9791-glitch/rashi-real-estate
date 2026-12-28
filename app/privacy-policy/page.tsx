@@ -194,6 +194,9 @@ export default function PrivacyPolicyPage() {
               <p>
                 <strong>Rule 6 &amp; Rule 7 (Security &amp; Breach Reporting):</strong> Protected via HTTPS/TLS 1.3 + HSTS Preload. Any personal data breach is notified promptly to affected individuals and reported to the <strong>Data Protection Board of India (DPBI)</strong> within <strong>72 hours</strong> of awareness alongside CERT-In coordination.
               </p>
+              <p className="p-3 rounded-[12px] bg-[#FEF3E2] border-[1px] border-[#D4A574]/40 text-[0.875rem] text-[#8B5A3C]">
+                <strong>Rule 3 — Right to File Complaint with Data Protection Board of India (DPBI):</strong> If your grievance regarding data processing is not resolved satisfactorily through our Data Protection Officer (DPO) or Grievance Officer within 30 days, you have the right to file a formal complaint with the <strong>Data Protection Board of India</strong> under the DPDP Act 2023. Contact: <strong>dpbi@dpdpa.gov.in</strong> or the official DPBI portal at <strong>https://www.dpdbi.gov.in</strong>.
+              </p>
               <h3 className="font-serif text-[1.25rem] font-normal text-[#1D1D1F] pt-2">
                 Data Protection Officer (DPO), Data Principal Rights &amp; Grievance Redressal
               </h3>

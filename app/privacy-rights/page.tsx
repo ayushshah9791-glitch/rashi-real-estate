@@ -285,6 +285,16 @@ export default function PrivacyRightsPage() {
                   </Link>
                 </li>
                 <li>
+                  <strong>File DPBI Complaint:</strong> If unresolved after 30 days, contact the Data Protection Board of India at{" "}
+                  <a href="mailto:dpbi@dpdpa.gov.in" className="text-[#6E542B] underline">
+                    dpbi@dpdpa.gov.in
+                  </a>{" "}
+                  or visit{" "}
+                  <a href="https://www.dpdbi.gov.in" className="text-[#6E542B] underline" target="_blank" rel="noopener noreferrer">
+                    https://www.dpdbi.gov.in
+                  </a>
+                </li>
+                <li>
                   <Link href="/rera-disclaimer" className="text-[#6E542B] underline">
                     Assam RERA Disclosure
                   </Link>

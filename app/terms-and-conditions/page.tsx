@@ -97,8 +97,20 @@ export default function TermsAndConditionsPage() {
 
             <section className="space-y-2.5 pt-4 border-t-[1px] border-[#1D1D1F]/10">
               <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                Office, Governing Jurisdiction &amp; Official Contact
+                Information Technology Rules 2021 (IT Rules 2021) — Notice &amp; Response Protocols
               </h2>
+              <p>
+                Pursuant to India's Information Technology Rules 2021 (Rules 3, 4 &amp; 5), {companyName} designates a Grievance Officer and maintains a transparent notice-and-response protocol. Website abuse reports, content removal requests, and technical grievances receive a formal acknowledgement within <strong>24 hours</strong>. Resolution timelines are communicated based on the nature of the issue (typically 7–30 days for verified content removals). Users may escalate unresolved IT Rules complaints to the Indian Government's Ministry of Electronics &amp; Information Technology (MeitY) portal.
+              </p>
+            </section>
+            <section className="space-y-2.5">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                Third-Party LLM Processors &amp; "Ask Shree AI" Disclosure (DPDP Section 6 &amp; Section 8)
+              </h2>
+              <p>
+                The "Ask Shree AI" Concierge feature leverages third-party Large Language Model (LLM) processors including publicly available generative AI APIs for property queries, EMI calculation, and lead qualification. User prompts, project data, and inquiry metadata may be transmitted to these LLM processors under strict contractual Data Processing Agreements (DPAs) aligned with DPDP Act 2023 Section 8(5). Users can opt out of LLM processing by selecting "18+" age verification and unchecking "Project Updates" in the Cookie Preferences banner, or by contacting the Data Protection Officer at {email}.
+              </p>
+            </section>
               <p>
                 Operated by {companyName} ({officeAddr}) under {reraReg}. Governed by the laws of India and the State of Assam, with the Assam Real Estate Regulatory Authority and competent courts in Guwahati having jurisdiction.
               </p>
@@ -107,7 +119,7 @@ export default function TermsAndConditionsPage() {
                 <strong>{officerName}</strong> at {email} or +91 {phone1}.
               </p>
               <p className="text-[0.8125rem] font-mono text-[#6E542B] pt-2 border-t-[1px] border-[#1D1D1F]/10">
-                Contact: +91 {phone1} / +91 {phone2} · {email}
+                Contact: +91 {phone1} / +91 {phone2} · {email} · Last Legal Review: April 2026
               </p>
             </section>
           </article>
