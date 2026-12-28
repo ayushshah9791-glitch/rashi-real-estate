@@ -160,6 +160,10 @@ export default async function RootLayout({
   return (
     <html lang="en" data-astryx-theme="neutral" data-theme="light">
       <head>
+        <meta
+          name="dpdp-consent-manager"
+          content="cookie-consent; first-party DPDP Act 2023 & Rules 2025 Rule 3 CMP"
+        />
         <link rel="preload" as="image" href="/assets/branding/logo.png" />
         <link rel="preload" as="image" href="/assets/reel/shree-tower-sides-day.webp" />
         <script

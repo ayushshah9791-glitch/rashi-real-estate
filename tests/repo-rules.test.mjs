@@ -730,12 +730,25 @@ test("DPDP Act 2023 & DPDP Rules 2025 SSR Consent Manager (CMP), 18+ age affirma
   const footerSrc = fs.readFileSync(path.join(ROOT, "components/Footer.tsx"), "utf8");
 
   assert.ok(
-    cmpSrc.includes("dpdp-consent-manager") &&
-      cmpSrc.includes("Accept All") &&
-      cmpSrc.includes("Reject Non-Essential") &&
+    cmpSrc.includes('id="cookie-consent"') &&
+      cmpSrc.includes("dpdp-consent-manager") &&
+      cmpSrc.includes("We use cookies") &&
+      cmpSrc.includes("Accept Cookies") &&
+      cmpSrc.includes("Reject Cookies") &&
+      cmpSrc.includes("Manage Cookies") &&
       cmpSrc.includes("Withdraw Consent") &&
       cmpSrc.includes("DPDP Rules 2025"),
-    "PrivacyConsentBanner.tsx must render SSR-visible DPDP 2023/2025 CMP with Accept All, Reject Non-Essential, and Withdraw Consent"
+    "PrivacyConsentBanner.tsx must render SSR-visible DPDP 2023/2025 CMP with Accept Cookies, Reject Cookies, Manage Cookies, and Withdraw Consent"
+  );
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
+  assert.ok(
+    Array.isArray(vercelCfg.regions) && vercelCfg.regions.includes("bom1"),
+    "vercel.json must pin bom1 (Mumbai) region for low-latency India TTFB"
+  );
+  const mwSrc = fs.readFileSync(path.join(ROOT, "middleware.ts"), "utf8");
+  assert.ok(
+    mwSrc.includes("Vercel-CDN-Cache-Control"),
+    "middleware.ts must attach Vercel-CDN-Cache-Control on public GET HTML routes"
   );
   assert.ok(
     policySrc.includes("72 hours") &&

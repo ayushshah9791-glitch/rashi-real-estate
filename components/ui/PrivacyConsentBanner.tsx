@@ -107,10 +107,11 @@ export default function PrivacyConsentBanner() {
   if (onTower3D && !preferencesOpen) {
     return (
       <section
-        id="dpdp-consent-manager"
+        id="cookie-consent"
+        data-cmp="dpdp-consent-manager"
         role="region"
-        aria-label="DPDP Cookie Consent Manager"
-        className="fixed bottom-4 left-4 z-[120]"
+        aria-label="Cookie Consent Manager"
+        className="cookie-consent cookie-banner consent-banner dpdp-consent-manager fixed bottom-4 left-4 z-[120]"
       >
         <button
           type="button"
@@ -126,23 +127,24 @@ export default function PrivacyConsentBanner() {
 
   return (
     <section
-      id="dpdp-consent-manager"
+      id="cookie-consent"
+      data-cmp="dpdp-consent-manager"
       role="region"
-      aria-label="DPDP Cookie Consent Manager"
-      className="fixed bottom-4 left-4 right-4 sm:right-auto sm:bottom-6 sm:left-6 sm:max-w-[26.5rem] z-[120] rounded-[20px] bg-[#0B0B0D]/95 backdrop-blur-md text-[#F6F3EC] border-[1px] border-[#D4BE98]/40 p-4 sm:p-5 shadow-[0_20px_56px_rgba(0,0,0,0.55)] space-y-3"
+      aria-label="Cookie Consent Manager"
+      className="cookie-consent cookie-banner consent-banner dpdp-consent-manager fixed bottom-4 left-4 right-4 sm:right-auto sm:bottom-6 sm:left-6 sm:max-w-[26.5rem] z-[120] rounded-[20px] bg-[#0B0B0D]/95 backdrop-blur-md text-[#F6F3EC] border-[1px] border-[#D4BE98]/40 p-4 sm:p-5 shadow-[0_20px_56px_rgba(0,0,0,0.55)] space-y-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 text-[#D4BE98]">
           <ShieldCheck className="w-4 h-4 shrink-0" />
           <span className="text-[0.6875rem] font-mono uppercase tracking-[0.14em] font-semibold">
-            DPDP Cookie &amp; Consent Manager
+            Cookie Consent &amp; DPDP Manager
           </span>
         </div>
         {hasStoredChoice && (
           <button
             type="button"
             onClick={() => setPreferencesOpen(false)}
-            aria-label="Close Cookie Consent Manager"
+            aria-label="Close Cookie Consent Banner"
             className="text-[#F6F3EC]/70 hover:text-[#FFFFFF] p-1 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
@@ -152,10 +154,9 @@ export default function PrivacyConsentBanner() {
 
       {/* DPDP Act 2023 S.6 & DPDP Rules 2025 Rule 3 Standalone Itemized Notice */}
       <p className="text-[0.75rem] text-[#F6F3EC]/90 leading-relaxed">
-        Per India&apos;s <strong>DPDP Act 2023 (S.6)</strong> &amp;{" "}
-        <strong>DPDP Rules 2025 (Rule 3)</strong>: we use essential security/session storage and zero third-party ad trackers. Explicit consent is required before saving preferences or processing Name, Phone &amp; Email on inquiry forms.{" "}
+        We use cookies &amp; essential session storage (zero third-party ad trackers) per India&apos;s <strong>DPDP Act 2023 (S.6)</strong> &amp; <strong>DPDP Rules 2025 (Rule 3)</strong>. Explicit consent is required before saving preferences or processing Name, Phone &amp; Email on inquiry forms.{" "}
         <Link href="/privacy-policy" className="text-[#D4BE98] underline underline-offset-2">
-          Privacy Notice
+          Privacy Policy
         </Link>{" "}
         ·{" "}
         <Link href="/cookies" className="text-[#D4BE98] underline underline-offset-2">
@@ -228,7 +229,7 @@ export default function PrivacyConsentBanner() {
         </div>
       )}
 
-      {/* Equal-prominence Accept / Reject / Manage Preferences / Withdraw Consent */}
+      {/* Equal-prominence Accept / Reject / Manage Cookies & Preferences */}
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
         <button
           type="button"
@@ -236,7 +237,7 @@ export default function PrivacyConsentBanner() {
           className="rounded-full bg-[#D4BE98] hover:bg-[#E2CEAA] text-[#111214] py-[0.42em] px-[1em] text-[0.6875rem] font-mono font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
         >
           <Check className="w-3 h-3" />
-          <span>Accept All</span>
+          <span>Accept Cookies</span>
         </button>
 
         <button
@@ -244,7 +245,7 @@ export default function PrivacyConsentBanner() {
           onClick={handleRejectNonEssential}
           className="rounded-full bg-[#1B1D21] hover:bg-[#272A30] text-[#F6F3EC] border-[1px] border-[#FFFFFF]/25 py-[0.42em] px-[1em] text-[0.6875rem] font-mono font-semibold cursor-pointer transition-colors"
         >
-          Reject Non-Essential
+          Reject Cookies
         </button>
 
         {preferencesOpen ? (
@@ -271,7 +272,7 @@ export default function PrivacyConsentBanner() {
             className="rounded-full border-[1px] border-[#FFFFFF]/20 text-[#D4BE98] hover:border-[#D4BE98] py-[0.42em] px-[0.9em] text-[0.6875rem] font-mono inline-flex items-center gap-1 cursor-pointer transition-colors"
           >
             <SlidersHorizontal className="w-3 h-3" />
-            <span>Preferences</span>
+            <span>Manage Cookies</span>
           </button>
         )}
       </div>

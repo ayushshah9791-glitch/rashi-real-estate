@@ -626,10 +626,21 @@ test("Security & Link-Redirect hardening: spoofed *.vercel.app CSRF, SSR prompt 
   assert.equal(adminEscJson.guardrailBlocked, true);
   assert.deepEqual(adminEscJson.clientTools, []);
 
-  // SSR HTML exposes DPDP 2023/2025 Consent Manager & keywords immediately before JS runs
-  assert.ok(homeHtml.includes("dpdp-consent-manager"), "SSR HTML must render dpdp-consent-manager container");
-  assert.ok(homeHtml.includes("Accept All") && homeHtml.includes("Reject Non-Essential"), "SSR HTML must expose Accept All & Reject Non-Essential controls");
+  // SSR HTML exposes DPDP 2023/2025 Consent Manager & keywords early (first 24 KB) before JS runs
+  const cmpPos = homeHtml.indexOf('id="cookie-consent"');
+  assert.ok(cmpPos > -1 && cmpPos < 24576, `Expected cookie-consent banner early in SSR HTML (<24KB), got offset ${cmpPos}`);
+  assert.ok(
+    homeHtml.includes("We use cookies") &&
+      homeHtml.includes("Accept Cookies") &&
+      homeHtml.includes("Reject Cookies") &&
+      homeHtml.includes("Manage Cookies"),
+    "SSR HTML must expose standard Cookie Consent & Accept/Reject/Manage controls"
+  );
   assert.ok(homeHtml.includes("DPDP Rules 2025"), "SSR HTML must cite DPDP Rules 2025");
+  assert.ok(
+    (homeRes.headers.get("vercel-cdn-cache-control") || "").includes("s-maxage=30"),
+    "Public GET / response must include Vercel-CDN-Cache-Control for edge CDN acceleration"
+  );
 
   // DPDP Section 9 / Rule 10 rejects minor submissions when adultConfirmed === false
   const minorRejectRes = await fetch(`${BASE_URL}/api/inquiries`, {

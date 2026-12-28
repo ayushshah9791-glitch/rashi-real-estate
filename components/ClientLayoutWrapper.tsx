@@ -56,6 +56,7 @@ export default function ClientLayoutWrapper({
         ) : (
           <>
             {!inStudioPreview && <ArchitecturalPreloader />}
+            <PrivacyConsentBanner />
             <LuxuryCursorSpotlight />
             <ScrollProgressRail />
             <EmeraldScrollBackground />
@@ -74,7 +75,6 @@ export default function ClientLayoutWrapper({
               {children}
             </main>
             <Footer />
-            <PrivacyConsentBanner />
             <OfflinePwaController />
             <ShortlistCompareDrawer onOpenScheduleModal={() => setScheduleModalOpen(true)} />
             <FloatingWidgets onOpenScheduleModal={() => setScheduleModalOpen(true)} />

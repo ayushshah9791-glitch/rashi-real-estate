@@ -238,7 +238,19 @@ export async function middleware(req: NextRequest) {
   }
 
   const shouldNoIndex = effectivePath.startsWith("/superadmin") || effectivePath.startsWith("/admin");
-  return applySecurityHeaders(NextResponse.next(), shouldNoIndex, isHttps);
+  const nextRes = NextResponse.next();
+  if (
+    !shouldNoIndex &&
+    !adminSubdomain &&
+    req.method === "GET" &&
+    !req.nextUrl.searchParams.has("studioPreview") &&
+    !req.cookies.get(SUPERADMIN_COOKIE_NAME)?.value
+  ) {
+    // Allow Vercel Edge CDN (bom1/global) to cache public HTML cleanly while browsers revalidate
+    nextRes.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=300");
+    nextRes.headers.set("CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=300");
+  }
+  return applySecurityHeaders(nextRes, shouldNoIndex, isHttps);
 }
 
 export const config = {
