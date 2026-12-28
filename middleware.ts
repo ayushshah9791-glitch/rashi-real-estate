@@ -11,6 +11,7 @@ import {
   isLocalOrIpHost,
   stripPort,
 } from "@/lib/superadmin-url";
+import { handleAdminRoute } from "@/lib/admin-router";
 
 function applySecurityHeaders(res: NextResponse, noIndex = false, isHttps = false) {
   res.headers.set("X-Content-Type-Options", "nosniff");
@@ -142,6 +143,19 @@ export async function middleware(req: NextRequest) {
   const isHttps =
     req.nextUrl.protocol === "https:" ||
     req.headers.get("x-forwarded-proto") === "https";
+
+  // ========== 9-Layer Admin Security Loop ==========
+  // Apply handleAdminRoute for secret hash routing, honeypots, WAF, brute-force
+  if (pathname.startsWith("/superadmin") || pathname.startsWith("/admin/")) {
+    try {
+      const { handleAdminRoute } = await import("@/lib/admin-router");
+      const adminResult = await handleAdminRoute(req);
+      if (adminResult) return adminResult;
+    } catch (err) {
+      console.error("Admin security check failed:", err);
+      // Fall through on error (don't block legitimate access due to config issues)
+    }
+  }
 
   if (
     process.env.NODE_ENV === "production" &&
