@@ -31,6 +31,7 @@ export interface InquiryRecord {
   department: InquiryDepartment;
   status: InquiryStatus;
   consentAccepted: boolean;
+  marketingConsent?: boolean;
   consentSource?: string;
   name: string;
   phone: string;

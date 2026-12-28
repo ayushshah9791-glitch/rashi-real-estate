@@ -265,7 +265,7 @@ export function getDefaultCmsState(): CmsState {
       logo_url: "/assets/branding/logo.png",
       favicon_url: "/assets/branding/favicon.png",
       share_banner_url: "/assets/og-shree-tower.jpg",
-      grievance_officer_name: "Subash Shah (MD & Compliance Officer)",
+      grievance_officer_name: "Subash Shah (MD, Data Protection Officer (DPO) & Grievance Officer)",
       grievance_officer_email: brand.contact.email,
       grievance_response_sla: "Within 48 business hours under DPDP Act 2023",
     },
@@ -351,20 +351,24 @@ export function getDefaultCmsState(): CmsState {
         "We collect personal contact details (Name, Mobile Number, Email, Unit Preference, and Visit Slot) strictly with your explicit consent under India's Digital Personal Data Protection Act, 2023 (DPDP Act) to coordinate requested site visits and price quotes.",
       privacySections: [
         {
-          heading: "1. Specific Lawful Purpose & Zero Data Sale",
-          body: "Your inquiry information is used solely by Rashi Real Estate Sales and Compliance Desks to answer pricing, floor availability, RERA documentation, or technical support queries. We never sell or syndicate buyer numbers to third-party brokers.",
+          heading: "1. Lawful Basis & Specific Purpose of Processing (DPDP Act S.4–6)",
+          body: "Your personal data (Name, Mobile Number, Email, Unit Preference, and Visit Slot) is processed strictly on the basis of your free, specific, informed, and unambiguous consent under Section 6 of the DPDP Act, 2023. The lawful purpose is limited solely to answering pricing, floor availability, RERA documentation, or technical support requests from Rashi Real Estate Sales and Compliance Desks. We never sell, rent, or syndicate buyer numbers to third-party brokers or ad networks.",
         },
         {
-          heading: "2. Protection of Minors (Section 9 & DPDP Rules 2025 Rule 10)",
-          body: "Real estate booking and inquiry submissions are strictly intended for individuals aged 18 years and above without verifiable parental or lawful guardian consent.",
+          heading: "2. Children's Data & Verifiable Parental Consent (DPDP Act S.9 & Rule 10)",
+          body: "Real estate booking, loan estimation, and inquiry submissions are strictly intended for individuals aged 18 years and above. Under Section 9 of the DPDP Act, 2023 and Rule 10 of DPDP Rules 2025, Rashi Real Estate does not knowingly process personal data of minors under 18 without verifiable parental or lawful guardian consent, and enforces zero behavioral tracking or targeted advertising on minors.",
         },
         {
-          heading: "3. Data Principal Rights & DPBI Appeal (Sections 11–14 & Rule 14)",
-          body: "Under DPDP Act Sections 11–14 and DPDP Rules 2025 Rules 3 & 14, you may inspect, correct, erase, or withdraw consent anytime via /privacy-rights or our Consent Manager (48-hour target SLA inside the 90-day statutory cap), with right to escalate to the Data Protection Board of India (DPBI).",
+          heading: "3. Data Retention Period & Erasure Schedule (Rule 8)",
+          body: "Prospective inquiry and site-visit scheduling records are retained for a maximum operational window of 12 months from last active communication unless an apartment allotment agreement or Assam RERA statutory accounting schedule requires longer preservation. Mandatory consent receipts and security audit logs are preserved for the statutory 1-year baseline under DPDP Rules 2025 Rule 8 before automated anonymization or deletion.",
         },
         {
-          heading: "4. Security Safeguards, 12-Month Retention & 72-Hour Breach Notice (Rules 6, 7 & 8)",
-          body: "Protected via HTTPS/TLS 1.3 with HSTS Preload, AES-256-GCM encrypted secrets, and PII-redacted logs (Rule 6). Inactive inquiry records are erased within 12 months once purpose is fulfilled subject to 1-year baseline audit retention (Rule 8). Any personal data breach is reported to affected Data Principals and the Data Protection Board of India (DPBI) within 72 hours alongside CERT-In protocols (Rule 7).",
+          heading: "4. Cross-Border Data Transfer & Processor Safeguards (DPDP Act S.16)",
+          body: "Buyer contact records and RERA documents are stored on encrypted HTTPS/TLS 1.3 infrastructure with zero third-party ad-tech or behavioral analytics processors. Where cloud hosting, transactional email delivery, or edge caching providers process encrypted payloads across jurisdictions not restricted by Central Government notification under Section 16 of the DPDP Act, 2023, equivalent encryption (TLS 1.3 + AES-256-GCM) and strict data-processing restrictions apply.",
+        },
+        {
+          heading: "5. Data Principal Rights, 72-Hour Breach Notice & DPBI Appeal (Rules 3, 6, 7 & 14)",
+          body: "Under DPDP Act Sections 11–14 and DPDP Rules 2025 Rules 3 & 14, you may access, correct, update, erase, or withdraw consent anytime via /privacy-rights, our Consent Manager, or Data Protection Officer (DPO) Subash Shah (info@rashirealestate.com) within a 48-hour target SLA (well inside the 90-day statutory cap), with right to escalate to the Data Protection Board of India (DPBI). Any personal data breach is reported to affected individuals and DPBI within 72 hours alongside CERT-In protocols (Rule 7).",
         },
       ],
       termsIntro:
@@ -609,6 +613,11 @@ export function mergeCmsState(rawPartial: Partial<CmsState> | null | undefined):
     ...base.brand,
     ...(partial.brand || {}),
     tagline: sanitizeTagline((partial.brand?.tagline) ?? base.brand.tagline),
+    grievance_officer_name:
+      partial.brand?.grievance_officer_name === "Subash Shah (MD & Compliance Officer)" ||
+      !partial.brand?.grievance_officer_name
+        ? base.brand.grievance_officer_name
+        : partial.brand.grievance_officer_name,
   };
 
   const rawHero = { ...base.hero, ...(partial.hero || {}) };

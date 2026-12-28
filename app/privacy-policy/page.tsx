@@ -17,7 +17,9 @@ export default function PrivacyPolicyPage() {
   const email = ctx?.cms.brand.grievance_officer_email || ctx?.cms.brand.email || brand.contact.email;
   const phone = ctx?.cms.brand.phone_primary || brand.contact.phone_primary;
   const officeAddr = ctx?.cms.brand.office_address || brand.contact.address.full_address;
-  const officerName = ctx?.cms.brand.grievance_officer_name || "Subash Shah — Managing Director & Compliance Officer";
+  const officerName =
+    ctx?.cms.brand.grievance_officer_name ||
+    "Subash Shah (MD, Data Protection Officer (DPO) & Grievance Officer)";
   const privacyIntro = ctx?.cms.pages?.privacyIntro;
   const extraSections = ctx?.cms.pages?.privacySections;
 
@@ -34,7 +36,7 @@ export default function PrivacyPolicyPage() {
           <div className="bg-[#0B0B0D] text-[#F6F3EC] border-[1px] border-[#D4BE98]/35 rounded-[24px] p-7 sm:p-9 space-y-4 shadow-[0_18px_46px_rgba(17,18,20,0.16)]">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#161618] border-[1px] border-[#D4BE98]/40 text-[0.75rem] font-mono text-[#D4BE98]">
               <UserCheck className="w-4 h-4" />
-              <span>Designated Grievance Officer (DPDP Act Section 8(9) &amp; IT Rules)</span>
+              <span>Designated Data Protection Officer (DPO) &amp; Grievance Officer (DPDP Act S.8(9))</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[0.875rem] text-[#F6F3EC]/85">
               <div>
@@ -151,29 +153,64 @@ export default function PrivacyPolicyPage() {
               </>
             )}
 
-            <section className="space-y-2.5 pt-4 border-t-[1px] border-[#1D1D1F]/10">
+            <section className="space-y-4 pt-4 border-t-[1px] border-[#1D1D1F]/10">
               <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                Mandatory DPDP Rules 2025 Statutory Disclosures (Rules 3, 6, 7, 8, 10 &amp; 14)
+                Mandatory DPDP Act 2023 &amp; Rules 2025 Statutory Disclosures
               </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[0.875rem]">
+                <div className="p-4 rounded-[14px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 space-y-1.5">
+                  <h3 className="font-serif text-[1.125rem] text-[#1D1D1F]">
+                    Lawful Basis &amp; Purpose of Processing
+                  </h3>
+                  <p>
+                    Processing relies exclusively on free, specific, informed consent (DPDP Act Section 6) for homebuyer site visits, RERA documentation sharing, and customer support. Zero third-party data brokerage or ad tracking.
+                  </p>
+                </div>
+                <div className="p-4 rounded-[14px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 space-y-1.5">
+                  <h3 className="font-serif text-[1.125rem] text-[#1D1D1F]">
+                    Data Retention Period &amp; Erasure Schedule
+                  </h3>
+                  <p>
+                    Prospective inquiries and visit bookings are retained for up to <strong>12 months</strong> after last active interaction (plus statutory 1-year consent/audit log retention under Rule 8), or longer only when an Assam RERA allotment contract executes.
+                  </p>
+                </div>
+                <div className="p-4 rounded-[14px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 space-y-1.5">
+                  <h3 className="font-serif text-[1.125rem] text-[#1D1D1F]">
+                    Cross-Border Data Transfer &amp; Processors (Section 16)
+                  </h3>
+                  <p>
+                    No third-party marketing pixels are loaded. Hosting, database, and transactional email processors operate exclusively under HTTPS/TLS 1.3 + AES-256-GCM encryption and only within jurisdictions permitted under DPDP Act Section 16.
+                  </p>
+                </div>
+                <div className="p-4 rounded-[14px] bg-[#FBFBFD] border-[1px] border-[#1D1D1F]/10 space-y-1.5">
+                  <h3 className="font-serif text-[1.125rem] text-[#1D1D1F]">
+                    Children&apos;s Data &amp; Verifiable Parental Consent (Section 9)
+                  </h3>
+                  <p>
+                    Booking and property inquiries are restricted to adults aged 18+ years. Under DPDP Act Section 9 &amp; Rule 10, minor submissions require verifiable parental/guardian consent, with zero behavioral profiling of children.
+                  </p>
+                </div>
+              </div>
               <p>
                 <strong>Rule 6 &amp; Rule 7 (Security &amp; Breach Reporting):</strong> Protected via HTTPS/TLS 1.3 + HSTS Preload. Any personal data breach is notified promptly to affected individuals and reported to the <strong>Data Protection Board of India (DPBI)</strong> within <strong>72 hours</strong> of awareness alongside CERT-In coordination.
               </p>
-              <p>
-                <strong>Rule 8 &amp; Rule 10 (Retention &amp; Minors):</strong> Non-contractual inquiry records inactive for 12 months are purged after the baseline 1-year statutory audit window; services require 18 years and above affirmation.
-              </p>
               <h3 className="font-serif text-[1.25rem] font-normal text-[#1D1D1F] pt-2">
-                Data Principal Rights &amp; Grievance Redressal
+                Data Protection Officer (DPO), Data Principal Rights &amp; Grievance Redressal
               </h3>
               <p>
-                To exercise access, correction, erasure, or consent withdrawal rights under Sections 11–14 of the DPDP Act, 2023, visit{" "}
-                <Link href="/privacy-rights" className="text-[#8D7147] underline underline-offset-4">
-                  DPDP Privacy Rights
-                </Link>
-                , write to{" "}
+                Contact Data Protection Officer (DPO) <strong>{officerName}</strong> at{" "}
                 <a href={`mailto:${email}`} className="text-[#8D7147] underline underline-offset-4">
                   {email}
                 </a>{" "}
-                or call +91 {phone}. Also review our{" "}
+                or +91 {phone}, or submit a request via{" "}
+                <Link href="/privacy-rights" className="text-[#8D7147] underline underline-offset-4">
+                  DPDP Privacy Rights
+                </Link>{" "}
+                to access, correct, erase, or withdraw consent under Sections 11–14. Also review our{" "}
+                <Link href="/cookies" className="text-[#8D7147] underline underline-offset-4">
+                  Cookie Policy
+                </Link>
+                ,{" "}
                 <Link href="/terms-and-conditions" className="text-[#8D7147] underline underline-offset-4">
                   Terms &amp; Conditions
                 </Link>{" "}

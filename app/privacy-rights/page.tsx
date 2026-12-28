@@ -26,7 +26,8 @@ export default function PrivacyRightsPage() {
   const brand = ctx?.cms.brand;
   const companyName = brand?.company_name || siteData.brand.company_name;
   const officerName =
-    brand?.grievance_officer_name || "Arindam Baruah (Compliance & Customer Desk)";
+    brand?.grievance_officer_name ||
+    "Subash Shah (MD, Data Protection Officer (DPO) & Grievance Officer)";
   const officerEmail = brand?.grievance_officer_email || siteData.brand.contact.email;
   const slaText =
     brand?.grievance_response_sla || "Within 48 business hours under DPDP Act 2023";
@@ -220,6 +221,14 @@ export default function PrivacyRightsPage() {
                   </p>
                 )}
 
+                <p className="rounded-[12px] bg-[#FAF8F5] border-[1px] border-[#111214]/10 p-3.5 text-[0.75rem] text-[#424245] leading-relaxed">
+                  <strong>Collection Purpose &amp; Retention:</strong> Your Name, Email, Mobile Number, and Reference Details are collected solely to verify and fulfill your DPDP Data Principal request. Records are retained for up to <strong>12 months</strong> (plus statutory 1-year Rule 8 audit log). See our{" "}
+                  <Link href="/privacy-policy" className="text-[#6E542B] font-semibold underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+
                 <button
                   type="submit"
                   disabled={submitting}
@@ -235,7 +244,7 @@ export default function PrivacyRightsPage() {
             <div className="rounded-[24px] bg-[#111214] text-[#F6F3EC] p-6 sm:p-7 space-y-4">
               <div className="inline-flex items-center gap-2 text-[0.6875rem] font-mono uppercase tracking-[0.2em] text-[#D4BE98]">
                 <UserCheck className="w-4 h-4" />
-                <span>Statutory Grievance Officer</span>
+                <span>Data Protection Officer (DPO) &amp; Grievance Officer</span>
               </div>
               <h2 className="font-serif text-[1.5rem]">{officerName}</h2>
               <p className="text-[0.875rem] text-[#F6F3EC]/75 leading-relaxed">

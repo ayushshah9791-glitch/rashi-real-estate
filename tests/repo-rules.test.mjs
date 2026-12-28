@@ -717,28 +717,52 @@ test("Vector RAG, public-only AI tools, DPDP AI logging, and Blinkit offline PWA
   );
 });
 
-test("DPDP Act 2023 & DPDP Rules 2025 SSR Consent Manager (CMP), 18+ age affirmation, and breach/retention disclosures hold", () => {
+test("DPDP Act 2023 & DPDP Rules 2025 SSR Consent Manager (CMP), 22 languages, Age Gate, DPO, Cookie Table, and granular form disclosures hold", () => {
   const cmpSrc = fs.readFileSync(
     path.join(ROOT, "components/ui/PrivacyConsentBanner.tsx"),
     "utf8"
   );
+  const dpdpLibSrc = fs.readFileSync(path.join(ROOT, "lib/dpdp-consent.ts"), "utf8");
   const policySrc = fs.readFileSync(
     path.join(ROOT, "app/privacy-policy/page.tsx"),
     "utf8"
   );
+  const rightsSrc = fs.readFileSync(
+    path.join(ROOT, "app/privacy-rights/page.tsx"),
+    "utf8"
+  );
   const cookiesSrc = fs.readFileSync(path.join(ROOT, "app/cookies/page.tsx"), "utf8");
   const footerSrc = fs.readFileSync(path.join(ROOT, "components/Footer.tsx"), "utf8");
+  const contactSrc = fs.readFileSync(path.join(ROOT, "app/contact/page.tsx"), "utf8");
+  const scheduleSrc = fs.readFileSync(
+    path.join(ROOT, "app/schedule-site-visit/page.tsx"),
+    "utf8"
+  );
+  const modalSrc = fs.readFileSync(
+    path.join(ROOT, "components/ScheduleVisitModal.tsx"),
+    "utf8"
+  );
+
+  const langCodes = [...dpdpLibSrc.matchAll(/code:\s*"([a-z]+)"/g)].map((m) => m[1]);
+  assert.ok(
+    langCodes.length >= 23,
+    `lib/dpdp-consent.ts must include English + all 22 Eighth Schedule Indian languages (found ${langCodes.length})`
+  );
 
   assert.ok(
     cmpSrc.includes('id="cookie-consent"') &&
       cmpSrc.includes("dpdp-consent-manager") &&
-      cmpSrc.includes("We use cookies") &&
-      cmpSrc.includes("Accept Cookies") &&
-      cmpSrc.includes("Reject Cookies") &&
-      cmpSrc.includes("Manage Cookies") &&
-      cmpSrc.includes("Withdraw Consent") &&
-      cmpSrc.includes("DPDP Rules 2025"),
-    "PrivacyConsentBanner.tsx must render SSR-visible DPDP 2023/2025 CMP with Accept Cookies, Reject Cookies, Manage Cookies, and Withdraw Consent"
+      cmpSrc.includes("INDIAN_SCHEDULED_LANGUAGES") &&
+      cmpSrc.includes("Age Gate (DPDP S.9)") &&
+      cmpSrc.includes("under-18") &&
+      cmpSrc.includes("18+ Adult") &&
+      dpdpLibSrc.includes("We use cookies") &&
+      dpdpLibSrc.includes("Accept Cookies") &&
+      dpdpLibSrc.includes("Reject Cookies") &&
+      dpdpLibSrc.includes("Manage Cookies") &&
+      dpdpLibSrc.includes("Withdraw Consent") &&
+      dpdpLibSrc.includes("DPDP Rules 2025"),
+    "PrivacyConsentBanner.tsx + lib/dpdp-consent.ts must render SSR-visible DPDP 2023/2025 CMP with 22 languages, Age Gate, Accept Cookies, Reject Cookies, Manage Cookies, and Withdraw Consent"
   );
   const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   assert.ok(
@@ -751,15 +775,36 @@ test("DPDP Act 2023 & DPDP Rules 2025 SSR Consent Manager (CMP), 18+ age affirma
     "middleware.ts must attach Vercel-CDN-Cache-Control on public GET HTML routes"
   );
   assert.ok(
-    policySrc.includes("72 hours") &&
+    policySrc.includes("Data Protection Officer (DPO)") &&
+      policySrc.includes("Lawful Basis") &&
+      policySrc.includes("Data Retention Period") &&
+      policySrc.includes("Cross-Border Data Transfer") &&
+      policySrc.includes("72 hours") &&
       policySrc.includes("Data Protection Board of India") &&
       policySrc.includes("Rule 8") &&
-      policySrc.includes("Rule 10"),
-    "app/privacy-policy/page.tsx must document 72-hour breach reporting, retention Rule 8, minor Rule 10, and DPBI appeal right"
+      policySrc.includes("Rule 10") &&
+      rightsSrc.includes("Data Protection Officer (DPO)"),
+    "app/privacy-policy/page.tsx and privacy-rights must document DPO, Lawful Basis, Retention, Cross-Border S.16, 72-hour breach reporting, minor Rule 10, and DPBI appeal right"
   );
   assert.ok(
     cookiesSrc.includes("DPDP Rules 2025") &&
-      footerSrc.includes("openDpdpConsentManager"),
-    "Cookies notice and Footer must expose DPDP Rules 2025 consent preference controls"
+      cookiesSrc.includes("<table") &&
+      cookiesSrc.includes("rashi_dpdp_consent_v2") &&
+      cookiesSrc.includes("Expiry / Duration") &&
+      footerSrc.includes("openDpdpConsentManager") &&
+      footerSrc.includes("Data Protection Officer (DPO)"),
+    "Cookies table inventory and Footer DPO / DPDP controls must be present"
   );
+  for (const [label, src] of [
+    ["contact", contactSrc],
+    ["schedule-site-visit", scheduleSrc],
+    ["ScheduleVisitModal", modalSrc],
+  ]) {
+    assert.ok(
+      src.includes("marketingConsent") &&
+        src.includes("12 months") &&
+        src.includes("/privacy-policy"),
+      `${label} must expose granular consent (marketingConsent), 12-month retention notice, and /privacy-policy link`
+    );
+  }
 });

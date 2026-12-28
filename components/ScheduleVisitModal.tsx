@@ -39,6 +39,7 @@ export default function ScheduleVisitModal({
   const [date, setDate] = useState("");
   const [timeSlot, setTimeSlot] = useState(timeSlots[0] || "Twilight (6 PM - 8 PM)");
   const [consentAccepted, setConsentAccepted] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -131,6 +132,7 @@ export default function ScheduleVisitModal({
       preferredDate: date,
       timeSlot,
       consentAccepted,
+      marketingConsent,
     };
 
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -403,21 +405,41 @@ export default function ScheduleVisitModal({
                 </p>
               )}
 
-              <label className="flex items-start gap-2.5 text-[0.75rem] text-[#424245] leading-relaxed cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={consentAccepted}
-                  onChange={(e) => setConsentAccepted(e.target.checked)}
-                  className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
-                />
-                <span>
-                  I confirm I am <strong>18+ years old</strong> and explicitly consent under{" "}
-                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] underline underline-offset-2">
-                    DPDP Act 2023 &amp; Rules 2025 (Rule 3)
+              <div className="space-y-2 rounded-[12px] bg-[#FAF8F5] border-[1px] border-[#111214]/10 p-3 text-[0.75rem] text-[#424245] leading-relaxed">
+                <p>
+                  <strong>Purpose &amp; Retention:</strong> Collected strictly for Shree Tower tour scheduling; inactive records expire within <strong>12 months</strong> under our{" "}
+                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] font-semibold underline underline-offset-2">
+                    Privacy Policy
                   </a>{" "}
-                  to Rashi Real Estate using my Name, Phone &amp; Email strictly for Shree Tower tour scheduling.
-                </span>
-              </label>
+                  (manage at{" "}
+                  <a href="/privacy-rights" className="text-[#6E542B] font-semibold underline underline-offset-2">
+                    Privacy Rights
+                  </a>
+                  ).
+                </p>
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={consentAccepted}
+                    onChange={(e) => setConsentAccepted(e.target.checked)}
+                    className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
+                  />
+                  <span>
+                    <strong>Required (Tour Consent):</strong> I confirm I am <strong>18+ years old</strong> and consent under DPDP Act 2023 (Rule 3) to schedule this site visit.
+                  </span>
+                </label>
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={marketingConsent}
+                    onChange={(e) => setMarketingConsent(e.target.checked)}
+                    className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
+                  />
+                  <span>
+                    <strong>Optional (Updates):</strong> Opt in to Shree Tower floor availability &amp; construction updates.
+                  </span>
+                </label>
+              </div>
 
               <div className="pt-2 space-y-2.5">
                 <button

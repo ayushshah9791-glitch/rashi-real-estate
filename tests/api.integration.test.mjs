@@ -331,9 +331,34 @@ test("Dynamic SSR routes and hybrid ?studioPreview=1 studio mode respond 200 wit
   const unsignedBody = await unsignedCookieInq.json();
   assert.equal(unsignedBody.role, "public");
 
-  const homeHeaders = (await fetch(`${BASE_URL}/`)).headers;
+  const homeRes = await fetch(`${BASE_URL}/`);
+  const homeHeaders = homeRes.headers;
+  const homeHtml = await homeRes.text();
   assert.ok(homeHeaders.get("content-security-policy"), "Missing Content-Security-Policy header");
   assert.ok(homeHeaders.get("strict-transport-security"), "Missing Strict-Transport-Security header");
+  assert.ok(
+    homeHtml.includes("Data Protection Officer (DPO)") &&
+      homeHtml.includes("Age Gate (DPDP S.9)") &&
+      homeHtml.includes("অসমীয়া") &&
+      homeHtml.includes("हिन्दी") &&
+      homeHtml.includes("বাংলা"),
+    "SSR homepage must include DPO designation, Age Gate, and 22 scheduled Indian languages"
+  );
+
+  const policyHtml = await (await fetch(`${BASE_URL}/privacy-policy`)).text();
+  assert.ok(
+    policyHtml.includes("Data Protection Officer (DPO)") &&
+      policyHtml.includes("Lawful Basis") &&
+      policyHtml.includes("Data Retention Period") &&
+      policyHtml.includes("Cross-Border Data Transfer"),
+    "/privacy-policy SSR HTML must expose DPO, Lawful Basis, Retention Period, and Cross-Border Transfer disclosures"
+  );
+
+  const cookiesHtml = await (await fetch(`${BASE_URL}/cookies`)).text();
+  assert.ok(
+    cookiesHtml.includes("<table") && cookiesHtml.includes("rashi_dpdp_consent_v2"),
+    "/cookies SSR HTML must include the structured cookie inventory table"
+  );
 });
 
 test("AI Concierge (/api/ai/concierge) & Meta WhatsApp Webhook (/api/webhooks/whatsapp) security and chat flow", async () => {

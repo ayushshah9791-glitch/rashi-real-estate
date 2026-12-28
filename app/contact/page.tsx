@@ -37,6 +37,7 @@ export default function ContactPage() {
     requirement: "Schedule Site Visit",
     message: "",
     consentAccepted: false,
+    marketingConsent: false,
   });
 
   const [submitted, setSubmitted] = useState(false);
@@ -96,6 +97,7 @@ export default function ContactPage() {
           requirement: formData.requirement,
           department: formData.requirement.includes("Technical") ? "technical" : "sales",
           consentAccepted: formData.consentAccepted,
+          marketingConsent: formData.marketingConsent,
           notes: `${formData.requirement}: ${formData.message}`.trim(),
         }),
       });
@@ -333,25 +335,41 @@ export default function ContactPage() {
                   </p>
                 )}
 
-                <label className="flex items-start gap-2.5 text-[0.75rem] text-[#424245] leading-relaxed cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.consentAccepted}
-                    onChange={(e) => setFormData({ ...formData, consentAccepted: e.target.checked })}
-                    className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
-                  />
-                  <span>
-                    I confirm I am <strong>18+ years old</strong> and explicitly consent under{" "}
-                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] underline underline-offset-2">
-                      DPDP Act 2023 &amp; Rules 2025 (Rule 3)
+                <div className="space-y-2.5 rounded-[14px] bg-[#FAF8F5] border-[1px] border-[#111214]/10 p-3.5 text-[0.75rem] text-[#424245] leading-relaxed">
+                  <p>
+                    <strong>Purpose &amp; Retention:</strong> Collected solely to coordinate your Rashi Real Estate inquiry or Shree Tower tour. Inactive records are erased within <strong>12 months</strong> under our{" "}
+                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] font-semibold underline underline-offset-2">
+                      Privacy Policy
                     </a>{" "}
-                    to Rashi Real Estate collecting my Name, Phone, Email, and Message solely to respond to my inquiry (erasable anytime via{" "}
-                    <a href="/privacy-rights" className="text-[#6E542B] underline underline-offset-2">
+                    (manage rights at{" "}
+                    <a href="/privacy-rights" className="text-[#6E542B] font-semibold underline underline-offset-2">
                       Privacy Rights
                     </a>
                     ).
-                  </span>
-                </label>
+                  </p>
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.consentAccepted}
+                      onChange={(e) => setFormData({ ...formData, consentAccepted: e.target.checked })}
+                      className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
+                    />
+                    <span>
+                      <strong>Required (Service Consent):</strong> I confirm I am <strong>18+ years old</strong> and explicitly consent under DPDP Act 2023 &amp; Rules 2025 (Rule 3) to Rashi Real Estate processing my Name, Mobile &amp; Email to answer this request.
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.marketingConsent}
+                      onChange={(e) => setFormData({ ...formData, marketingConsent: e.target.checked })}
+                      className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
+                    />
+                    <span>
+                      <strong>Optional (Project Updates):</strong> I opt in to receive Shree Tower construction milestones, floor availability alerts, and WhatsApp updates (withdraw anytime).
+                    </span>
+                  </label>
+                </div>
 
                 <div className="space-y-3 pt-1">
                   <MagneticButton

@@ -205,6 +205,7 @@ export async function POST(req: NextRequest) {
         department,
         status: "new",
         consentAccepted: true,
+        marketingConsent: body.marketingConsent === true,
         consentSource: source,
         name,
         phone,

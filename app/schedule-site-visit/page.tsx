@@ -30,6 +30,7 @@ export default function ScheduleSiteVisitPage() {
     date: "",
     timeSlot: timeSlots[0] || "Morning (10 AM - 12 PM)",
     consentAccepted: false,
+    marketingConsent: false,
   });
 
   const [submitted, setSubmitted] = useState(false);
@@ -92,6 +93,7 @@ export default function ScheduleSiteVisitPage() {
           preferredDate: formData.date,
           timeSlot: formData.timeSlot,
           consentAccepted: formData.consentAccepted,
+          marketingConsent: formData.marketingConsent,
         }),
       });
       const json = await res.json().catch(() => null);
@@ -269,25 +271,41 @@ export default function ScheduleSiteVisitPage() {
                   </p>
                 )}
 
-                <label className="flex items-start gap-2.5 text-[0.75rem] text-[#424245] leading-relaxed cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.consentAccepted}
-                    onChange={(e) => setFormData({ ...formData, consentAccepted: e.target.checked })}
-                    className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
-                  />
-                  <span>
-                    I confirm I am <strong>18+ years old</strong> and give free, specific consent under{" "}
-                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] underline underline-offset-2">
-                      DPDP Act 2023 &amp; Rules 2025 (Rule 3)
+                <div className="space-y-2.5 rounded-[14px] bg-[#FAF8F5] border-[1px] border-[#111214]/10 p-3.5 text-[0.75rem] text-[#424245] leading-relaxed">
+                  <p>
+                    <strong>Purpose &amp; Retention:</strong> Your Name, Mobile, and Preferred Slot are collected solely to arrange your guided Shree Tower visit. Inactive booking records are erased within <strong>12 months</strong> under our{" "}
+                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] font-semibold underline underline-offset-2">
+                      Privacy Policy
                     </a>{" "}
-                    for Rashi Real Estate to use my Name, Mobile &amp; Email to coordinate my Shree Tower visit (withdraw anytime via{" "}
-                    <a href="/privacy-rights" className="text-[#6E542B] underline underline-offset-2">
+                    (withdraw or erase anytime via{" "}
+                    <a href="/privacy-rights" className="text-[#6E542B] font-semibold underline underline-offset-2">
                       Privacy Rights
                     </a>
                     ).
-                  </span>
-                </label>
+                  </p>
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.consentAccepted}
+                      onChange={(e) => setFormData({ ...formData, consentAccepted: e.target.checked })}
+                      className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
+                    />
+                    <span>
+                      <strong>Required (Visit Consent):</strong> I confirm I am <strong>18+ years old</strong> and give explicit consent under DPDP Act 2023 &amp; Rules 2025 (Rule 3) to schedule my Odalbakra tour.
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.marketingConsent}
+                      onChange={(e) => setFormData({ ...formData, marketingConsent: e.target.checked })}
+                      className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
+                    />
+                    <span>
+                      <strong>Optional (Project Updates):</strong> Send me optional Shree Tower availability changes and pre-possession alerts on WhatsApp/call.
+                    </span>
+                  </label>
+                </div>
 
                 <div className="pt-2 space-y-3">
                   <MagneticButton

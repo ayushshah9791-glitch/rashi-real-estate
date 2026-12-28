@@ -166,6 +166,7 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
   const [leadUnit, setLeadUnit] = useState("Shree Tower 3 BHK");
   const [leadSlot, setLeadSlot] = useState(timeSlots[0] || "10:30 AM - 12:00 PM");
   const [consentAccepted, setConsentAccepted] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [submittingLead, setSubmittingLead] = useState(false);
   const [leadError, setLeadError] = useState("");
   const [bookingResult, setBookingResult] = useState<{
@@ -466,6 +467,7 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
             ? "Requested instant sales desk call via Shree AI"
             : "Requested site visit via Shree AI",
         consentAccepted: true,
+        marketingConsent,
       };
 
       if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -489,6 +491,7 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
         setLeadName("");
         setLeadPhone("");
         setConsentAccepted(false);
+        setMarketingConsent(false);
         return;
       }
 
@@ -523,6 +526,7 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
       setLeadName("");
       setLeadPhone("");
       setConsentAccepted(false);
+      setMarketingConsent(false);
     } catch (err) {
       if ((err as { name?: string })?.name === "AbortError") return;
       // Network drop fallback: queue offline safely
@@ -541,6 +545,7 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
             preferredDate: isCallback ? "Immediate Callback" : "Upcoming Week",
             message: lastUserPrompt || "Queued Shree AI inquiry",
             consentAccepted: true,
+            marketingConsent,
           },
           createdAt: new Date().toISOString(),
           label: leadUnit,
@@ -953,18 +958,41 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
                     )}
                   </div>
 
-                  <label className="flex items-start gap-2 text-[0.6875rem] text-[#D1D5DB] cursor-pointer leading-snug">
-                    <input
-                      type="checkbox"
-                      checked={consentAccepted}
-                      onChange={(e) => setConsentAccepted(e.target.checked)}
-                      className="mt-0.5 accent-[#D4BE98]"
-                    />
-                    <span>
-                      I confirm I am <strong>18+ years old</strong> and explicitly consent under{" "}
-                      <strong>DPDP Act 2023 &amp; Rules 2025 (Rule 3)</strong> for {brandName} to use my Name &amp; Phone to arrange my callback/visit (erasable anytime).
-                    </span>
-                  </label>
+                  <div className="space-y-1.5 rounded-[12px] bg-[#111214]/80 border-[1px] border-[#FFFFFF]/10 p-2.5 text-[0.6875rem] text-[#D1D5DB] leading-snug">
+                    <p className="text-[#9CA3AF]">
+                      <strong>Purpose &amp; Retention:</strong> Used solely for your requested Shree Tower tour/callback; stored max <strong>12 months</strong> under our{" "}
+                      <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#D4BE98] underline">
+                        Privacy Policy
+                      </a>
+                      .
+                    </p>
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={consentAccepted}
+                        onChange={(e) => setConsentAccepted(e.target.checked)}
+                        className="mt-0.5 accent-[#D4BE98]"
+                      />
+                      <span>
+                        <strong>Required:</strong> Confirm <strong>18+ years old</strong> &amp; DPDP Act 2023 (Rule 3) service consent (manage at{" "}
+                        <a href="/privacy-rights" className="text-[#D4BE98] underline">
+                          Privacy Rights
+                        </a>
+                        ).
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={marketingConsent}
+                        onChange={(e) => setMarketingConsent(e.target.checked)}
+                        className="mt-0.5 accent-[#D4BE98]"
+                      />
+                      <span>
+                        <strong>Optional:</strong> Receive Shree Tower inventory &amp; price-slab alerts.
+                      </span>
+                    </label>
+                  </div>
 
                   {leadError && <p className="text-[0.75rem] text-[#FCA5A5]">{leadError}</p>}
 

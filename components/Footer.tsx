@@ -234,7 +234,7 @@ export default function Footer() {
             </div>
           </div>
           <p className="text-[0.6875rem] text-[#484B52]">
-            DPDP Act 2023 &amp; DPDP Rules 2025 Grievance Officer: {grievanceOfficer} ·{" "}
+            DPDP Act 2023 &amp; DPDP Rules 2025 Data Protection Officer (DPO) &amp; Grievance Officer: {grievanceOfficer} ·{" "}
             <a href={`mailto:${grievanceEmail}`} className="underline underline-offset-2 hover:text-[#1D1D1F]">
               {grievanceEmail}
             </a>{" "}
