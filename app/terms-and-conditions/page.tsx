@@ -111,6 +111,11 @@ export default function TermsAndConditionsPage() {
                 The "Ask Shree AI" Concierge feature leverages third-party Large Language Model (LLM) processors including publicly available generative AI APIs for property queries, EMI calculation, and lead qualification. User prompts, project data, and inquiry metadata may be transmitted to these LLM processors under strict contractual Data Processing Agreements (DPAs) aligned with DPDP Act 2023 Section 8(5). Users can opt out of LLM processing by selecting "18+" age verification and unchecking "Project Updates" in the Cookie Preferences banner, or by contacting the Data Protection Officer at {email}.
               </p>
             </section>
+
+            <section className="space-y-2.5 pt-4 border-t-[1px] border-[#1D1D1F]/10">
+              <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                Office, Governing Jurisdiction &amp; Official Contact
+              </h2>
               <p>
                 Operated by {companyName} ({officeAddr}) under {reraReg}. Governed by the laws of India and the State of Assam, with the Assam Real Estate Regulatory Authority and competent courts in Guwahati having jurisdiction.
               </p>
