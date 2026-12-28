@@ -21,12 +21,12 @@ export async function POST(req: NextRequest) {
   const csrfErr = verifySameOriginCsrf(req, traceparent);
   if (csrfErr) return csrfErr;
 
-  const rl = await checkRateLimitAsync(`superadmin-reset:${ip}`, 6, 300_000);
+  const rl = await checkRateLimitAsync(`superadmin-reset:${ip}`, 3, 600_000); // Stricter: 3 per 10 min
   if (!rl.allowed) {
     return rateLimitResponse(
       rl,
       traceparent,
-      "Too many reset attempts. Retry in 5 minutes."
+      "Too many reset attempts. For security, retry in 10 minutes. Contact DPO at info@rashirealestate.com if urgent."
     );
   }
 
@@ -36,14 +36,14 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json(
       { ok: false, code: "bad_request", error: "Invalid password reset payload.", request_id: traceparent },
-      { status: 400, headers: { traceparent } }
+      { status: 400, headers: { traceparent, "Cache-Control": "no-store" } }
     );
   }
 
   if (body?.mode !== "otp" && body?.mode !== "backup-code") {
     return NextResponse.json(
       { ok: false, code: "invalid_mode", error: "Recovery mode must be otp or backup-code.", request_id: traceparent },
-      { status: 400, headers: { traceparent } }
+      { status: 400, headers: { traceparent, "Cache-Control": "no-store" } }
     );
   }
 
@@ -55,11 +55,16 @@ export async function POST(req: NextRequest) {
 
   const lock = await checkAuthLockout("reset", `${email}:${ip}`);
   if (lock.locked) {
+    // Audit security event
+    await logStructured(
+      "SUPERADMIN_LOCKOUT",
+      { email, ip, type: "reset_locked", traceparent }
+    );
     return NextResponse.json(
       {
         ok: false,
         code: "reset_locked_out",
-        error: `Too many failed reset attempts. Retry in ${Math.ceil(lock.retryAfterSec / 60)} minute(s).`,
+        error: `Too many failed reset attempts. Retry in ${Math.ceil(lock.retryAfterSec / 60)} minute(s). Contact DPO if unauthorized.`,
         request_id: traceparent,
       },
       {
@@ -75,16 +80,22 @@ export async function POST(req: NextRequest) {
           email,
           backupCode: String(body?.backupCode || ""),
           newPassword,
+          ip, // Add IP for audit log
         })
       : await completeOtpRecovery({
           email,
           challengeId: String(body?.challengeId || ""),
           otp: String(body?.otp || ""),
           newPassword,
+          ip, // Add IP for audit log
         });
 
   if (!result.ok) {
     await recordAuthFailure("reset", `${email}:${ip}`);
+    await logStructured(
+      "SUPERADMIN_RESET_FAILED",
+      { email, ip, method: body.mode, reason: result.error, traceparent }
+    );
     return NextResponse.json(
       {
         ok: false,
@@ -96,14 +107,36 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Audit success & send notification email
   await clearAuthFailures("reset", `${email}:${ip}`);
   await clearAuthFailures("login", `${email}:${ip}`);
   await clearAuthFailures("login-account", email);
 
+  await logStructured(
+    "SUPERADMIN_RESET_SUCCESS",
+    { email, ip, method: body.mode, traceparent }
+  );
+
+  // Send email notification of password reset
+  await sendResendEmail({
+    to: email,
+    subject: "Rashi Real Estate Superadmin Password Reset Successful",
+    html: `
+      <p>Your Rashi Real Estate Superadmin password was successfully reset.</p>
+      <p><strong>Time:</strong> ${new Date().toISOString()}</p>
+      <p><strong>Recovery Method:</strong> ${body.mode === "backup-code" ? "Backup Code" : "OTP"}</p>
+      <p><strong>IP Address:</strong> ${ip}</p>
+      <hr />
+      <p style="font-size: 0.9rem; color: #666;">
+        If you did not authorize this password reset, contact the Data Protection Officer immediately at info@rashirealestate.com.
+      </p>
+    `,
+  });
+
   return NextResponse.json(
     {
       ok: true,
-      message: "Password updated securely with scrypt and all prior admin sessions invalidated.",
+      message: "Password updated securely with scrypt. All prior admin sessions invalidated. Confirmation email sent.",
     },
     { status: 200, headers: { "Cache-Control": "no-store", traceparent } }
   );

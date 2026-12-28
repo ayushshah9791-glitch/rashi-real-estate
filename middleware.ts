@@ -18,7 +18,9 @@ function applySecurityHeaders(res: NextResponse, noIndex = false, isHttps = fals
   res.headers.set("X-Frame-Options", "SAMEORIGIN");
   res.headers.set("X-DNS-Prefetch-Control", "off");
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  res.headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self)");
+  res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  res.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https:; frame-ancestors 'self';");
   if (isHttps) {
     res.headers.set(
       "Strict-Transport-Security",

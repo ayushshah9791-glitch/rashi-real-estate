@@ -30,8 +30,18 @@ export interface StoredAdminCredentials {
   recoveryEmail: string;
   passwordHash: string | null;
   backupCodeHashes: string[];
+  backupCodesUsed: Set<string>; // Track one-time use
+  backupCodeRotatedAt: number; // Track rotation date
+  backupCodeExpiresAt: number; // Auto-rotate after 90 days
   sessionVersion: number;
   pendingOtp: PendingOtpChallenge | null;
+  passwordResetAuditLog: Array<{
+    timestamp: number;
+    ip: string;
+    method: "otp" | "backup-code";
+    success: boolean;
+  }>;
+  lastPasswordResetAt: number;
   updatedAt: string;
 }
 
