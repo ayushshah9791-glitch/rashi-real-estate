@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { siteData, getAssetUrl } from "@/lib/data";
+import { toUrlSlug } from "@/lib/informative-pages";
 import { useSiteData } from "@/components/SiteDataProvider";
 import SubPageMotionHeader from "@/components/motion/SubPageMotionHeader";
 import { ArrowRight, Compass, Target } from "lucide-react";
@@ -124,7 +125,7 @@ export default function AboutPage() {
           </div>
 
           <Link
-            href="/contact"
+            href="/team"
             className="btn-outline-editorial text-[0.75rem] inline-flex items-center gap-2 shrink-0"
           >
             <span>Meet Our Team</span>
@@ -134,9 +135,11 @@ export default function AboutPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           {leadershipMembers.map((member) => (
-            <div
+            <Link
               key={member.name}
-              className="bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 rounded-[24px] text-center space-y-4 hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 group shadow-[0_12px_32px_rgba(17,18,20,0.05)]"
+              href={`/team/${toUrlSlug(member.name)}`}
+              aria-label={`View ${member.name} (${member.role}) profile`}
+              className="block bg-[#FFFFFF] border-[1px] border-[#1D1D1F]/10 p-7 rounded-[24px] text-center space-y-4 hover:border-[#B59461] transition-all duration-300 hover:-translate-y-1 group shadow-[0_12px_32px_rgba(17,18,20,0.05)]"
             >
               <div className="relative w-32 h-32 mx-auto rounded-full overflow-hidden border-[2px] border-[#B59461]/55 p-1 bg-[#F5F5F7]">
                 <div className="relative w-[100%] h-[100%] rounded-full overflow-hidden">
@@ -156,8 +159,12 @@ export default function AboutPage() {
                 <span className="text-[0.75rem] font-mono uppercase tracking-[0.14em] text-[#8D7147] block mt-1">
                   {member.role}
                 </span>
+                <span className="inline-flex items-center gap-1 text-[0.6875rem] font-mono text-[#6E542B] mt-3 group-hover:underline">
+                  <span>View Governance Profile</span>
+                  <ArrowRight className="w-3 h-3" />
+                </span>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </section>

@@ -20,9 +20,45 @@ export default function OfflinePwaController() {
     setQueuedCount(readOfflineOutbox().length);
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
-        // Ignore registration error in restricted preview frames
-      });
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/" })
+        .then(() => {
+          // Background-warm RSC payloads after initial render so in-app <Link> clicks also work offline
+          window.setTimeout(() => {
+            if (!navigator.onLine) return;
+            const rscRoutes = [
+              "/",
+              "/about",
+              "/team",
+              "/team/hajari-shah",
+              "/team/subash-shah",
+              "/team/rajesh-saha",
+              "/shree-tower",
+              "/projects",
+              "/amenities",
+              "/gallery",
+              "/emi-calculator",
+              "/blog",
+              "/faqs",
+              "/contact",
+              "/schedule-site-visit",
+              "/privacy-policy",
+              "/privacy-rights",
+              "/terms-and-conditions",
+              "/cookies",
+              "/rera-disclaimer",
+            ];
+            rscRoutes.forEach((route, i) => {
+              window.setTimeout(() => {
+                if (!navigator.onLine) return;
+                fetch(route, { headers: { RSC: "1" }, credentials: "same-origin" }).catch(() => {});
+              }, i * 110);
+            });
+          }, 1500);
+        })
+        .catch(() => {
+          // Ignore registration error in restricted preview frames
+        });
     }
 
     const syncNow = async () => {

@@ -676,4 +676,42 @@ test("Vector RAG, public-only AI tools, DPDP AI logging, and Blinkit offline PWA
       fs.existsSync(path.join(ROOT, "lib/shortlist-store.ts")),
     "Missing offline PWA / shortlist conversion components"
   );
+
+  // Offline completeness & /about -> /team/<person> checks
+  const aboutSrc = fs.readFileSync(path.join(ROOT, "app/about/page.tsx"), "utf8");
+  assert.ok(
+    aboutSrc.includes("toUrlSlug(member.name)") && aboutSrc.includes("href={`/team/"),
+    "app/about/page.tsx Executive Board cards must link to /team/<person>"
+  );
+  for (const requiredOfflineRoute of [
+    '"/"',
+    '"/about"',
+    '"/team"',
+    '"/team/hajari-shah"',
+    '"/team/subash-shah"',
+    '"/team/rajesh-saha"',
+    '"/shree-tower"',
+    '"/projects"',
+    '"/amenities"',
+    '"/gallery"',
+    '"/emi-calculator"',
+    '"/blog"',
+    '"/faqs"',
+    '"/contact"',
+    '"/schedule-site-visit"',
+    '"/privacy-policy"',
+    '"/privacy-rights"',
+    '"/terms-and-conditions"',
+    '"/cookies"',
+    '"/rera-disclaimer"',
+  ]) {
+    assert.ok(
+      swSrc.includes(requiredOfflineRoute),
+      `public/sw.js must precache public route ${requiredOfflineRoute}`
+    );
+  }
+  assert.ok(
+    swSrc.includes("extractNextStaticAssets") && swSrc.includes("rashi-rsc-v2"),
+    "public/sw.js must precache per-route _next/static JS/CSS chunks and normalize RSC payloads"
+  );
 });

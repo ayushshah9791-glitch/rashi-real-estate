@@ -75,6 +75,10 @@ export const DIRECTOR_PROFILES: DirectorProfile[] = siteData.team.map((member) =
 export const directorProfileBySlug = new Map<string, DirectorProfile>(
   DIRECTOR_PROFILES.map((d) => [d.slug, d])
 );
+const subashAlias = directorProfileBySlug.get("subash-shah");
+if (subashAlias && !directorProfileBySlug.has("subhash-shah")) {
+  directorProfileBySlug.set("subhash-shah", subashAlias);
+}
 
 export interface HomeownerStory {
   slug: string;
