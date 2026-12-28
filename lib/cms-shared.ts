@@ -355,12 +355,16 @@ export function getDefaultCmsState(): CmsState {
           body: "Your inquiry information is used solely by Rashi Real Estate Sales and Compliance Desks to answer pricing, floor availability, RERA documentation, or technical support queries. We never sell or syndicate buyer numbers to third-party brokers.",
         },
         {
-          heading: "2. Protection of Minors (Section 9)",
-          body: "Real estate booking and inquiry submissions are strictly intended for individuals aged 18 years and above.",
+          heading: "2. Protection of Minors (Section 9 & DPDP Rules 2025 Rule 10)",
+          body: "Real estate booking and inquiry submissions are strictly intended for individuals aged 18 years and above without verifiable parental or lawful guardian consent.",
         },
         {
-          heading: "3. Data Principal Rights",
-          body: "Under DPDP Act Sections 11–13, you may request access, correction, erasure, or withdrawal of consent at any time via /privacy-rights or by contacting our Grievance Officer.",
+          heading: "3. Data Principal Rights & DPBI Appeal (Sections 11–14 & Rule 14)",
+          body: "Under DPDP Act Sections 11–14 and DPDP Rules 2025 Rules 3 & 14, you may inspect, correct, erase, or withdraw consent anytime via /privacy-rights or our Consent Manager (48-hour target SLA inside the 90-day statutory cap), with right to escalate to the Data Protection Board of India (DPBI).",
+        },
+        {
+          heading: "4. Security Safeguards, 12-Month Retention & 72-Hour Breach Notice (Rules 6, 7 & 8)",
+          body: "Protected via HTTPS/TLS 1.3 with HSTS Preload, AES-256-GCM encrypted secrets, and PII-redacted logs (Rule 6). Inactive inquiry records are erased within 12 months once purpose is fulfilled subject to 1-year baseline audit retention (Rule 8). Any personal data breach is reported to affected Data Principals and the Data Protection Board of India (DPBI) within 72 hours alongside CERT-In protocols (Rule 7).",
         },
       ],
       termsIntro:

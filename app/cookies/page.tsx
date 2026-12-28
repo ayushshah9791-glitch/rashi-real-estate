@@ -52,14 +52,16 @@ export default async function CookiesPage() {
           <section className="space-y-2">
             <h2 className="font-serif text-[1.375rem] text-[#111214] flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#8D7147]" />
-              <span>3. Managing Your Consent Rights</span>
+              <span>3. DPDP Rules 2025 Consent Manager &amp; Withdrawal Rights</span>
             </h2>
             <p>
-              You may withdraw inquiry communication consent or request data deletion anytime via our{" "}
+              In accordance with <strong>DPDP Act 2023 Section 6</strong> and{" "}
+              <strong>DPDP Rules 2025 Rules 3, 4 &amp; 8</strong>, you may accept all categories, reject non-essential storage, inspect your Consent Receipt ID, or withdraw consent at any time using the{" "}
+              <strong>Cookie &amp; Consent Preferences</strong> control in the site footer, our{" "}
               <Link href="/privacy-rights" className="text-[#6E542B] font-semibold underline">
                 DPDP Data Principal Rights Desk
-              </Link>{" "}
-              or by contacting {cms.brand.grievance_officer_email}.
+              </Link>
+              , or by contacting {cms.brand.grievance_officer_email}. Non-transactional browser preferences are automatically cleared or erasable on request without affecting your access to statutory RERA brochures.
             </p>
           </section>
         </div>

@@ -167,7 +167,7 @@ export async function middleware(req: NextRequest) {
     const redirectTarget = new URL(`${normalizedPath}${search}`, safeOrigin);
     if (redirectTarget.origin === safeOrigin) {
       return applySecurityHeaders(
-        NextResponse.redirect(redirectTarget, 308),
+        NextResponse.redirect(redirectTarget, 301),
         normalizedPath.startsWith("/superadmin") || normalizedPath.startsWith("/admin"),
         false
       );

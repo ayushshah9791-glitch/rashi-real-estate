@@ -961,7 +961,8 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
                       className="mt-0.5 accent-[#D4BE98]"
                     />
                     <span>
-                      I consent under India&apos;s DPDP Act 2023 for {brandName} to contact me via phone or WhatsApp about Shree Tower.
+                      I confirm I am <strong>18+ years old</strong> and explicitly consent under{" "}
+                      <strong>DPDP Act 2023 &amp; Rules 2025 (Rule 3)</strong> for {brandName} to use my Name &amp; Phone to arrange my callback/visit (erasable anytime).
                     </span>
                   </label>
 

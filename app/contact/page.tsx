@@ -341,11 +341,15 @@ export default function ContactPage() {
                     className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
                   />
                   <span>
-                    I consent to Rashi Real Estate processing my inquiry under the{" "}
+                    I confirm I am <strong>18+ years old</strong> and explicitly consent under{" "}
                     <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] underline underline-offset-2">
-                      DPDP Act 2023 Privacy Notice
+                      DPDP Act 2023 &amp; Rules 2025 (Rule 3)
+                    </a>{" "}
+                    to Rashi Real Estate collecting my Name, Phone, Email, and Message solely to respond to my inquiry (erasable anytime via{" "}
+                    <a href="/privacy-rights" className="text-[#6E542B] underline underline-offset-2">
+                      Privacy Rights
                     </a>
-                    .
+                    ).
                   </span>
                 </label>
 

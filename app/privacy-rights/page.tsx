@@ -92,7 +92,7 @@ export default function PrivacyRightsPage() {
     <div className="min-h-screen bg-[#FAF8F5] text-[#111214] pt-28 pb-20 px-4 sm:px-8">
       <div className="max-w-5xl mx-auto space-y-10">
         <SubPageMotionHeader
-          eyebrow="Digital Personal Data Protection Act, 2023"
+          eyebrow="DPDP Act, 2023 &amp; DPDP Rules, 2025"
           title="Data Principal Rights & Grievance Desk"
           subtitle={
             ctx?.cms.legalExtra?.privacyRightsIntro ||
@@ -239,7 +239,7 @@ export default function PrivacyRightsPage() {
               </div>
               <h2 className="font-serif text-[1.5rem]">{officerName}</h2>
               <p className="text-[0.875rem] text-[#F6F3EC]/75 leading-relaxed">
-                Designated Data Fiduciary contact under India&apos;s Digital Personal Data Protection Act, 2023 &amp; IT (Intermediary Guidelines) Rules.
+                Designated Data Fiduciary contact under India&apos;s DPDP Act, 2023 &amp; DPDP Rules, 2025 (Rules 3, 7, 8 &amp; 14; 90-day statutory cap, 48-hour target SLA). Unresolved complaints may be escalated to the Data Protection Board of India (DPBI).
               </p>
               <div className="space-y-2.5 pt-2 border-t-[1px] border-white/10 text-[0.8125rem]">
                 <div className="flex items-center gap-2.5 text-[#D4BE98]">

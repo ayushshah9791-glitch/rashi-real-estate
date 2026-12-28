@@ -24,7 +24,7 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="bg-[#FBFBFD] text-[#1D1D1F] min-h-screen pb-24">
       <SubPageMotionHeader
-        eyebrow="DPDP Act 2023 & IT Rules 2011 Compliant"
+        eyebrow="DPDP Act 2023, DPDP Rules 2025 & IT Rules 2011 Compliant"
         title="Privacy Policy & Data Protection Notice"
         subtitle={`${companyName} · Official Data Fiduciary Notice · ${reraReg}`}
         backHref="/"
@@ -118,19 +118,52 @@ export default function PrivacyPolicyPage() {
 
                 <section className="space-y-2.5">
                   <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                    4. Data Protection for Minors (Under 18 Years — India Law)
+                    4. Data Protection for Minors (Under 18 Years — Section 9 &amp; DPDP Rules 2025 Rule 10)
                   </h2>
                   <p>
-                    In compliance with Section 9 of the DPDP Act, 2023, real estate inquiries and property booking contracts on our platform are intended exclusively for adults aged <strong>18 years and above</strong>. {companyName} does not knowingly collect personal data from individuals under 18 without verifiable parental or lawful guardian consent.
+                    In compliance with Section 9 of the DPDP Act, 2023 and Rule 10 of the DPDP Rules, 2025, real estate inquiries and property booking contracts on our platform are intended exclusively for adults aged <strong>18 years and above</strong>. {companyName} does not knowingly collect personal data from minors or engage in behavioral monitoring or targeted advertising directed at children without verifiable parental or lawful guardian consent.
                   </p>
+                </section>
+
+                <section className="space-y-2.5">
+                  <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
+                    5. Retention Schedule, Erasure &amp; 72-Hour Breach Notification (DPDP Rules 2025 Rules 6, 7, 8 &amp; 14)
+                  </h2>
+                  <ul className="list-disc pl-5 space-y-1.5">
+                    <li>
+                      <strong>Security Safeguards (Rule 6):</strong> Strict HTTPS/TLS 1.3 transport with HSTS Preload, AES-256-GCM at-rest webhook encryption, scrypt admin hashing, SSRF/CSRF defenses, and automated PII redaction in AI security logs.
+                    </li>
+                    <li>
+                      <strong>Retention &amp; Erasure (Rule 8):</strong> Prospective inquiry records inactive after purpose completion are slated for erasure within <strong>12 months</strong> unless an allotment contract or Assam RERA statutory accounting schedule requires retention. Baseline consent &amp; audit logs are maintained for at least 1 year as mandated under DPDP Rules 2025 schedules.
+                    </li>
+                    <li>
+                      <strong>72-Hour Personal Data Breach Intimation (Rule 7 &amp; CERT-In):</strong> In the unlikely event of a personal data breach, {companyName} notifies affected individuals without undue delay and submits a technical report to the <strong>Data Protection Board of India (DPBI)</strong> within <strong>72 hours</strong> of awareness, alongside CERT-In reporting where applicable.
+                    </li>
+                    <li>
+                      <strong>Consent Withdrawal &amp; DPBI Appeal (Rules 3 &amp; 14):</strong> Withdraw consent or request access, correction, or erasure anytime via our Consent Manager or{" "}
+                      <Link href="/privacy-rights" className="text-[#8D7147] underline underline-offset-4">
+                        DPDP Privacy Rights
+                      </Link>{" "}
+                      (target resolution within <strong>48 business hours</strong>, well inside the 90-day statutory cap). Unresolved complaints may be escalated to the Data Protection Board of India (DPBI).
+                    </li>
+                  </ul>
                 </section>
               </>
             )}
 
             <section className="space-y-2.5 pt-4 border-t-[1px] border-[#1D1D1F]/10">
               <h2 className="font-serif text-[1.375rem] font-normal text-[#1D1D1F]">
-                Data Principal Rights &amp; Grievance Redressal
+                Mandatory DPDP Rules 2025 Statutory Disclosures (Rules 3, 6, 7, 8, 10 &amp; 14)
               </h2>
+              <p>
+                <strong>Rule 6 &amp; Rule 7 (Security &amp; Breach Reporting):</strong> Protected via HTTPS/TLS 1.3 + HSTS Preload. Any personal data breach is notified promptly to affected individuals and reported to the <strong>Data Protection Board of India (DPBI)</strong> within <strong>72 hours</strong> of awareness alongside CERT-In coordination.
+              </p>
+              <p>
+                <strong>Rule 8 &amp; Rule 10 (Retention &amp; Minors):</strong> Non-contractual inquiry records inactive for 12 months are purged after the baseline 1-year statutory audit window; services require 18 years and above affirmation.
+              </p>
+              <h3 className="font-serif text-[1.25rem] font-normal text-[#1D1D1F] pt-2">
+                Data Principal Rights &amp; Grievance Redressal
+              </h3>
               <p>
                 To exercise access, correction, erasure, or consent withdrawal rights under Sections 11–14 of the DPDP Act, 2023, visit{" "}
                 <Link href="/privacy-rights" className="text-[#8D7147] underline underline-offset-4">

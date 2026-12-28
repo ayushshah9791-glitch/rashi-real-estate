@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { siteData } from "@/lib/data";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { openDpdpConsentManager } from "@/lib/dpdp-consent";
 import { buildSafeTelHref, sanitizeExternalHref } from "@/lib/url-safety";
 import { ArrowUpRight, Phone, Mail, MapPin, ShieldCheck } from "lucide-react";
 
@@ -212,6 +213,13 @@ export default function Footer() {
               <Link href="/cookies" className="hover:text-[#1D1D1F] transition-colors">
                 Cookies
               </Link>
+              <button
+                type="button"
+                onClick={openDpdpConsentManager}
+                className="hover:text-[#1D1D1F] underline underline-offset-2 transition-colors cursor-pointer"
+              >
+                Cookie &amp; Consent Preferences
+              </button>
               <Link href="/terms-and-conditions" className="hover:text-[#1D1D1F] transition-colors">
                 Terms &amp; Conditions
               </Link>
@@ -226,7 +234,7 @@ export default function Footer() {
             </div>
           </div>
           <p className="text-[0.6875rem] text-[#484B52]">
-            DPDP Act 2023 Grievance Officer: {grievanceOfficer} ·{" "}
+            DPDP Act 2023 &amp; DPDP Rules 2025 Grievance Officer: {grievanceOfficer} ·{" "}
             <a href={`mailto:${grievanceEmail}`} className="underline underline-offset-2 hover:text-[#1D1D1F]">
               {grievanceEmail}
             </a>{" "}

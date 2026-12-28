@@ -411,11 +411,11 @@ export default function ScheduleVisitModal({
                   className="mt-1 rounded border-[#101E19]/25 accent-[#8D7147]"
                 />
                 <span>
-                  I consent to Rashi Real Estate contacting me via phone, WhatsApp, or email regarding Shree Tower in line with the{" "}
+                  I confirm I am <strong>18+ years old</strong> and explicitly consent under{" "}
                   <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#6E542B] underline underline-offset-2">
-                    DPDP Act 2023 Privacy Notice
-                  </a>
-                  .
+                    DPDP Act 2023 &amp; Rules 2025 (Rule 3)
+                  </a>{" "}
+                  to Rashi Real Estate using my Name, Phone &amp; Email strictly for Shree Tower tour scheduling.
                 </span>
               </label>
 

@@ -600,8 +600,9 @@ test("HTTPS enforcement, HSTS preload, prototype-safe JSON parsing, and bounded 
   assert.ok(
     mwSrc.includes("max-age=63072000; includeSubDomains; preload") &&
       mwSrc.includes("resolveSafeRedirectBase") &&
+      mwSrc.includes("NextResponse.redirect(redirectTarget, 301)") &&
       mwSrc.includes("status: 426"),
-    "middleware.ts must enforce 2-year HSTS preload, safe 308 HTTP->HTTPS redirect, and 426 on plaintext prod API calls"
+    "middleware.ts must enforce 2-year HSTS preload, safe 301 HTTP->HTTPS redirect, and 426 on plaintext prod API calls"
   );
   assert.ok(
     nextCfg.includes("max-age=63072000; includeSubDomains; preload") &&
@@ -713,5 +714,39 @@ test("Vector RAG, public-only AI tools, DPDP AI logging, and Blinkit offline PWA
   assert.ok(
     swSrc.includes("extractNextStaticAssets") && swSrc.includes("rashi-rsc-v2"),
     "public/sw.js must precache per-route _next/static JS/CSS chunks and normalize RSC payloads"
+  );
+});
+
+test("DPDP Act 2023 & DPDP Rules 2025 SSR Consent Manager (CMP), 18+ age affirmation, and breach/retention disclosures hold", () => {
+  const cmpSrc = fs.readFileSync(
+    path.join(ROOT, "components/ui/PrivacyConsentBanner.tsx"),
+    "utf8"
+  );
+  const policySrc = fs.readFileSync(
+    path.join(ROOT, "app/privacy-policy/page.tsx"),
+    "utf8"
+  );
+  const cookiesSrc = fs.readFileSync(path.join(ROOT, "app/cookies/page.tsx"), "utf8");
+  const footerSrc = fs.readFileSync(path.join(ROOT, "components/Footer.tsx"), "utf8");
+
+  assert.ok(
+    cmpSrc.includes("dpdp-consent-manager") &&
+      cmpSrc.includes("Accept All") &&
+      cmpSrc.includes("Reject Non-Essential") &&
+      cmpSrc.includes("Withdraw Consent") &&
+      cmpSrc.includes("DPDP Rules 2025"),
+    "PrivacyConsentBanner.tsx must render SSR-visible DPDP 2023/2025 CMP with Accept All, Reject Non-Essential, and Withdraw Consent"
+  );
+  assert.ok(
+    policySrc.includes("72 hours") &&
+      policySrc.includes("Data Protection Board of India") &&
+      policySrc.includes("Rule 8") &&
+      policySrc.includes("Rule 10"),
+    "app/privacy-policy/page.tsx must document 72-hour breach reporting, retention Rule 8, minor Rule 10, and DPBI appeal right"
+  );
+  assert.ok(
+    cookiesSrc.includes("DPDP Rules 2025") &&
+      footerSrc.includes("openDpdpConsentManager"),
+    "Cookies notice and Footer must expose DPDP Rules 2025 consent preference controls"
   );
 });

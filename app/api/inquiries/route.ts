@@ -135,7 +135,17 @@ export async function POST(req: NextRequest) {
     if (body.consentAccepted !== true) {
       recordApiLatency(route, performance.now() - start, 400);
       return NextResponse.json(
-        { error: "Consent under DPDP Act 2023 is required to process your inquiry." },
+        { error: "Consent under DPDP Act 2023 & Rules 2025 is required to process your inquiry." },
+        { status: 400 }
+      );
+    }
+    if (body.adultConfirmed === false) {
+      recordApiLatency(route, performance.now() - start, 400);
+      return NextResponse.json(
+        {
+          error:
+            "Per DPDP Act Section 9 & Rules 2025 Rule 10, applicants must be 18+ years old (or supply verifiable parental/guardian consent via our Grievance Desk).",
+        },
         { status: 400 }
       );
     }

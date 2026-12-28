@@ -625,4 +625,22 @@ test("Security & Link-Redirect hardening: spoofed *.vercel.app CSRF, SSR prompt 
   const adminEscJson = await adminEscRes.json();
   assert.equal(adminEscJson.guardrailBlocked, true);
   assert.deepEqual(adminEscJson.clientTools, []);
+
+  // SSR HTML exposes DPDP 2023/2025 Consent Manager & keywords immediately before JS runs
+  assert.ok(homeHtml.includes("dpdp-consent-manager"), "SSR HTML must render dpdp-consent-manager container");
+  assert.ok(homeHtml.includes("Accept All") && homeHtml.includes("Reject Non-Essential"), "SSR HTML must expose Accept All & Reject Non-Essential controls");
+  assert.ok(homeHtml.includes("DPDP Rules 2025"), "SSR HTML must cite DPDP Rules 2025");
+
+  // DPDP Section 9 / Rule 10 rejects minor submissions when adultConfirmed === false
+  const minorRejectRes = await fetch(`${BASE_URL}/api/inquiries`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "Underage Applicant",
+      phone: "9864011199",
+      consentAccepted: true,
+      adultConfirmed: false,
+    }),
+  });
+  assert.equal(minorRejectRes.status, 400);
 });

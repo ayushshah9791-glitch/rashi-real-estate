@@ -100,7 +100,16 @@ export async function POST(req: NextRequest) {
 
       if (body.consentAccepted !== true) {
         return NextResponse.json(
-          { error: "Consent under DPDP Act 2023 is required before submitting your request." },
+          { error: "Consent under DPDP Act 2023 & Rules 2025 is required before submitting your request." },
+          { status: 400, headers: { traceparent } }
+        );
+      }
+      if (body.adultConfirmed === false) {
+        return NextResponse.json(
+          {
+            error:
+              "Per DPDP Act Section 9 & Rules 2025 Rule 10, callers must be 18+ years old (or supply verifiable guardian consent).",
+          },
           { status: 400, headers: { traceparent } }
         );
       }
