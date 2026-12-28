@@ -12,6 +12,8 @@ import ArchitecturalPreloader from "@/components/ui/ArchitecturalPreloader";
 import LuxuryCursorSpotlight from "@/components/ui/LuxuryCursorSpotlight";
 import EmeraldScrollBackground from "@/components/EmeraldScrollBackground";
 import PrivacyConsentBanner from "@/components/ui/PrivacyConsentBanner";
+import OfflinePwaController from "@/components/OfflinePwaController";
+import ShortlistCompareDrawer from "@/components/ShortlistCompareDrawer";
 import { SiteDataProvider } from "@/components/SiteDataProvider";
 import type { CmsState } from "@/lib/cms";
 
@@ -73,6 +75,8 @@ export default function ClientLayoutWrapper({
             </main>
             <Footer />
             <PrivacyConsentBanner />
+            <OfflinePwaController />
+            <ShortlistCompareDrawer onOpenScheduleModal={() => setScheduleModalOpen(true)} />
             <FloatingWidgets onOpenScheduleModal={() => setScheduleModalOpen(true)} />
             <ScheduleVisitModal
               isOpen={scheduleModalOpen}

@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SHREE_TOWER_UNITS, BLOCK_CONFIG, BlockId } from "@/lib/shreeTower3DData";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { COMPARE_OPEN_EVENT, useUnitShortlist } from "@/lib/shortlist-store";
 import EditorialReveal from "@/components/ui/EditorialReveal";
 import MagneticButton from "@/components/ui/MagneticButton";
 import {
@@ -24,6 +25,8 @@ import {
   CheckCircle2,
   Clock,
   Lock,
+  BookmarkCheck,
+  Scale,
 } from "lucide-react";
 
 function getRoomIcon(roomName: string) {
@@ -70,6 +73,7 @@ export default function FloorUnitChoiceExplorer({
   }, [lightboxImage]);
 
   const ctx = useSiteData();
+  const { shortlistedIds, toggleUnit } = useUnitShortlist();
   const blockConfig = BLOCK_CONFIG[selectedBlock];
   const activePlanImg =
     planViewMode === "3d" ? blockConfig.plan3DSrc : blockConfig.plan2DSrc;
@@ -352,6 +356,20 @@ export default function FloorUnitChoiceExplorer({
                       <Eye className="w-3.5 h-3.5 text-[#A67C52]" />
                       <span>Inspect Layout</span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleUnit(unit.id)}
+                      aria-pressed={shortlistedIds.includes(unit.id)}
+                      className={`w-[100%] sm:w-auto py-[0.65em] px-[1em] rounded-full border-[1px] text-[0.75rem] uppercase tracking-[0.06em] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors shrink-0 ${
+                        shortlistedIds.includes(unit.id)
+                          ? "bg-[#111214] text-[#D4BE98] border-[#111214]"
+                          : "border-[#101E19]/20 text-[#101E19] hover:border-[#8D7147]"
+                      }`}
+                    >
+                      <BookmarkCheck className="w-3.5 h-3.5" />
+                      <span>{shortlistedIds.includes(unit.id) ? "Saved" : "Compare"}</span>
+                    </button>
                   </div>
                 </div>
               );
@@ -373,6 +391,14 @@ export default function FloorUnitChoiceExplorer({
             >
               <span>Estimate Home Loan EMI</span>
             </Link>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent(COMPARE_OPEN_EVENT))}
+              className="btn-outline-editorial text-[0.75rem] uppercase tracking-[0.08em] inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Scale className="w-3.5 h-3.5 text-[#A67C52]" />
+              <span>Compare Units</span>
+            </button>
           </div>
         ) : (
           <p className="text-[0.75rem] text-[#5A5D64] bg-[#FFFFFF] border-[1px] border-[#111214]/10 rounded-[14px] px-4 py-3 leading-relaxed">

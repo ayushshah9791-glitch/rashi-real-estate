@@ -87,6 +87,16 @@ interface AiEvalCheckItem {
   detail: string;
 }
 
+interface AiAuditLogItem {
+  id: string;
+  timestamp: string;
+  channel: string;
+  outcome: string;
+  engine: string;
+  vectorTopScore: number;
+  querySnippet: string;
+}
+
 interface AutomationLogItem {
   id: string;
   timestamp: string;
@@ -183,6 +193,7 @@ export default function StudioCrmAutomationsPanel({
   const [savingAuto, setSavingAuto] = useState(false);
   const [runningEvals, setRunningEvals] = useState(false);
   const [aiTelemetry, setAiTelemetry] = useState<AiTelemetrySummary | null>(null);
+  const [aiAuditLogs, setAiAuditLogs] = useState<AiAuditLogItem[]>([]);
   const [evalReport, setEvalReport] = useState<{
     passedCount: number;
     totalCount: number;
@@ -212,6 +223,7 @@ export default function StudioCrmAutomationsPanel({
         if (json.config) setAutoCfg(json.config);
         if (Array.isArray(json.logs)) setLogs(json.logs);
         if (json.aiTelemetry) setAiTelemetry(json.aiTelemetry);
+        if (Array.isArray(json.aiAuditLogs)) setAiAuditLogs(json.aiAuditLogs);
       })
       .catch(() => {});
     return () => {
@@ -1228,6 +1240,30 @@ export default function StudioCrmAutomationsPanel({
                   <p className="whitespace-pre-line leading-relaxed break-words">{aiConciergeSim.reply}</p>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* DPDP-Redacted AI Guardrail & Vector Audit Log */}
+          {aiAuditLogs.length > 0 && (
+            <div className="pt-2 border-t-[1px] border-[#1D1D1F]/10 space-y-1.5">
+              <span className="text-[0.6875rem] font-mono uppercase tracking-[0.08em] text-[#6E542B] block">
+                Recent AI Guardrail &amp; Vector Audit Logs ({aiAuditLogs.length} · PII Masked)
+              </span>
+              <div className="space-y-1 max-h-[140px] overflow-y-auto">
+                {aiAuditLogs.slice(0, 8).map((aud) => (
+                  <div
+                    key={aud.id}
+                    className="rounded-[8px] border-[1px] border-[#1D1D1F]/10 bg-[#FFFFFF] px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[0.6875rem]"
+                  >
+                    <span className="font-mono text-[#1D1D1F] truncate max-w-[65%]">
+                      [{aud.outcome}] {aud.querySnippet}
+                    </span>
+                    <span className="font-mono text-[#5A5D64]">
+                      {aud.engine} · vec={aud.vectorTopScore}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

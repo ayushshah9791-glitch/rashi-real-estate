@@ -32,6 +32,23 @@ export default function EmiCalculatorPage() {
     emiCfg?.defaultTenureYears,
   ]);
 
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const unitParam = sp.get("unit");
+    if (unitParam && SHREE_TOWER_UNITS.some((u) => u.id === unitParam)) {
+      setSelectedUnitId(unitParam);
+    }
+    const rateParam = Number(sp.get("rate"));
+    if (Number.isFinite(rateParam) && rateParam >= 5 && rateParam <= 18) {
+      setInterestRate(rateParam);
+    }
+    const tenureParam = Number(sp.get("tenure"));
+    if (Number.isFinite(tenureParam) && tenureParam >= 5 && tenureParam <= 30) {
+      setTenureYears(tenureParam);
+    }
+  }, []);
+
   const minRate = emiCfg?.minRatePerSqFt ?? 3800;
   const maxRate = emiCfg?.maxRatePerSqFt ?? 7500;
   const stampDutyPct = emiCfg?.stampDutyPct ?? 6;

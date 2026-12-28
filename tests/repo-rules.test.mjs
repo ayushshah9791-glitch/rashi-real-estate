@@ -642,3 +642,38 @@ test("HTTPS enforcement, HSTS preload, prototype-safe JSON parsing, and bounded 
     `Found API routes using unbounded req.json(): ${unboundedJsonCallers.join(", ")}`
   );
 });
+
+test("Vector RAG, public-only AI tools, DPDP AI logging, and Blinkit offline PWA contracts hold", () => {
+  const ragSrc = fs.readFileSync(path.join(ROOT, "lib/server/ai-rag.ts"), "utf8");
+  const kbSrc = fs.readFileSync(path.join(ROOT, "lib/ai-offline-kb.ts"), "utf8");
+  const swSrc = fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
+  const aiAgentSrc = fs.readFileSync(path.join(ROOT, "lib/server/ai-lead-agent.ts"), "utf8");
+
+  assert.ok(
+    ragSrc.includes("retrieveVectorContext") && ragSrc.includes("cosineSimilarity"),
+    "lib/server/ai-rag.ts must provide vector cosine similarity retrieval"
+  );
+  assert.ok(
+    kbSrc.includes("BLOCKED_ADMIN_PREFIXES") &&
+      kbSrc.includes('"/superadmin"') &&
+      kbSrc.includes("answerFromOfflineKb"),
+    "lib/ai-offline-kb.ts must provide offline Q&A fallback and block /superadmin tool routing"
+  );
+  assert.ok(
+    swSrc.includes('"/superadmin"') && swSrc.includes('"/admin"') && swSrc.includes('"/api/"'),
+    "public/sw.js must bypass caching for /superadmin, /admin, and /api/ routes"
+  );
+  assert.ok(
+    aiAgentSrc.includes("DPDP_AI_NOTICE") &&
+      aiAgentSrc.includes("appendAiAuditLog") &&
+      aiAgentSrc.includes("redactPiiForAuditLog"),
+    "lib/server/ai-lead-agent.ts must enforce DPDP notice and PII-redacted AI audit logging"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "components/OfflinePwaController.tsx")) &&
+      fs.existsSync(path.join(ROOT, "components/ShortlistCompareDrawer.tsx")) &&
+      fs.existsSync(path.join(ROOT, "lib/offline-outbox.ts")) &&
+      fs.existsSync(path.join(ROOT, "lib/shortlist-store.ts")),
+    "Missing offline PWA / shortlist conversion components"
+  );
+});

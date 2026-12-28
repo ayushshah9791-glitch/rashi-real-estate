@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { siteData } from "@/lib/data";
 import { SHREE_TOWER_UNITS } from "@/lib/shreeTower3DData";
 import { useSiteData } from "@/components/SiteDataProvider";
+import { enqueueOfflineSubmission } from "@/lib/offline-outbox";
 import { buildSafeTelHref, openSafeExternalUrl } from "@/lib/url-safety";
 import { X, Calendar, Phone, CheckCircle2, MessageCircle } from "lucide-react";
 
@@ -120,6 +121,36 @@ export default function ScheduleVisitModal({
     setSubmitting(true);
     setSyncPending(true);
     setReferenceId(null);
+
+    const reqBody = {
+      source: "modal",
+      name,
+      phone,
+      email,
+      unitPreference: unitType,
+      preferredDate: date,
+      timeSlot,
+      consentAccepted,
+    };
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueOfflineSubmission({
+        localId: idempotencyKey,
+        endpoint: "/api/inquiries",
+        idempotencyKey,
+        payload: reqBody,
+        createdAt: new Date().toISOString(),
+        label: `Modal Visit (${unitType})`,
+      });
+      setReferenceId("QUEUED-OFFLINE");
+      idemKeyRef.current = null;
+      setSubmitted(true);
+      submittingRef.current = false;
+      setSubmitting(false);
+      setSyncPending(false);
+      return;
+    }
+
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
@@ -127,16 +158,7 @@ export default function ScheduleVisitModal({
           "Content-Type": "application/json",
           "Idempotency-Key": idempotencyKey,
         },
-        body: JSON.stringify({
-          source: "modal",
-          name,
-          phone,
-          email,
-          unitPreference: unitType,
-          preferredDate: date,
-          timeSlot,
-          consentAccepted,
-        }),
+        body: JSON.stringify(reqBody),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok) {
@@ -150,10 +172,17 @@ export default function ScheduleVisitModal({
       idemKeyRef.current = null;
       setSubmitted(true);
     } catch {
-      setSubmitted(false);
-      setErrors({
-        server: `Network error saving visit request. Please retry or call +91 ${phonePrimary}.`,
+      enqueueOfflineSubmission({
+        localId: idempotencyKey,
+        endpoint: "/api/inquiries",
+        idempotencyKey,
+        payload: reqBody,
+        createdAt: new Date().toISOString(),
+        label: `Modal Visit (${unitType})`,
       });
+      setReferenceId("QUEUED-OFFLINE");
+      idemKeyRef.current = null;
+      setSubmitted(true);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   generateRealEstateReply,
+  getAiAuditLogs,
   getAiObservabilitySummary,
   runAiGroundingEvals,
 } from "@/lib/server/ai-lead-agent";
@@ -27,9 +28,13 @@ export async function GET(req: NextRequest) {
   const guard = await requireSuperadmin(req, traceparent);
   if (!guard.ok) return guard.response;
 
-  const [config, logs] = await Promise.all([getAutomationConfig(), getAutomationLogs()]);
+  const [config, logs, aiAuditLogs] = await Promise.all([
+    getAutomationConfig(),
+    getAutomationLogs(),
+    getAiAuditLogs(),
+  ]);
   return NextResponse.json(
-    { ok: true, config, logs, aiTelemetry: getAiObservabilitySummary() },
+    { ok: true, config, logs, aiTelemetry: getAiObservabilitySummary(), aiAuditLogs },
     { headers: { "Cache-Control": "no-store, must-revalidate", traceparent } }
   );
 }

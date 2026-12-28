@@ -3,10 +3,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
+  BookmarkCheck,
   Building2,
   Calculator,
   Calendar,
@@ -17,15 +18,27 @@ import {
   MicOff,
   Phone,
   PhoneCall,
+  Scale,
   Send,
   ShieldCheck,
   Sparkles,
   Volume2,
   VolumeX,
+  WifiOff,
   X,
 } from "lucide-react";
 import { siteData } from "@/lib/data";
 import { useSiteData } from "@/components/SiteDataProvider";
+import {
+  answerFromOfflineKb,
+  sanitizePublicToolHref,
+  type PublicAiToolCall,
+} from "@/lib/ai-offline-kb";
+import { enqueueOfflineSubmission } from "@/lib/offline-outbox";
+import {
+  COMPARE_OPEN_EVENT,
+  toggleShortlistUnitId,
+} from "@/lib/shortlist-store";
 import {
   buildSafeTelHref,
   sanitizeCmsAssetUrl,
@@ -73,6 +86,9 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   engine?: string;
+  guardrailBlocked?: boolean;
+  vectorScore?: number;
+  clientTools?: PublicAiToolCall[];
   propertyCards?: PropertyCardItem[];
   emiCard?: EmiCardItem;
   recommendedRoute?: { label: string; href: string };
@@ -101,6 +117,7 @@ const DEFAULT_PROMPTS = [
 
 export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgetsProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const ctx = useSiteData();
   const prefersReduced = useReducedMotion();
 
@@ -259,6 +276,28 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
     rec.start();
   };
 
+  const executePublicAiTool = (tool: PublicAiToolCall) => {
+    if (tool.name === "open_compare_drawer") {
+      setOpen(false);
+      window.dispatchEvent(new CustomEvent(COMPARE_OPEN_EVENT));
+      return;
+    }
+    if (tool.name === "open_visit_modal") {
+      setBookingResult(null);
+      setLeadError("");
+      setActionMode("visit");
+      return;
+    }
+    if (tool.name === "shortlist_unit" && tool.unitId) {
+      toggleShortlistUnitId(tool.unitId);
+      window.dispatchEvent(new CustomEvent(COMPARE_OPEN_EVENT));
+      return;
+    }
+    const target = sanitizePublicToolHref(tool.href, "/shree-tower");
+    setOpen(false);
+    router.push(target);
+  };
+
   const sendQuestion = async (textOverride?: string) => {
     const query = (textOverride ?? input).trim();
     if (!query || sending) return;
@@ -272,6 +311,27 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
     if (!textOverride) setInput("");
+
+    // Instant offline Blinkit-style response when network is offline
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      const offlineAns = answerFromOfflineKb(query, ctx?.cms);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `off-${Date.now()}`,
+          role: "assistant",
+          content: offlineAns.reply,
+          engine: offlineAns.engine,
+          clientTools: offlineAns.clientTools,
+          recommendedRoute: offlineAns.recommendedRoute,
+          offerBookingCard: !offlineAns.guardrailBlocked && /(visit|book|schedule|call)/i.test(query),
+          offerCallbackButton: !offlineAns.guardrailBlocked,
+        },
+      ]);
+      setQuickPrompts(offlineAns.suggestedPrompts.slice(0, 4));
+      return;
+    }
+
     setSending(true);
     abortCtrlRef.current?.abort();
     const ctrl = new AbortController();
@@ -285,10 +345,13 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
         body: JSON.stringify({
           action: "chat",
           message: query,
-          history: nextHistory.slice(-8).map((m) => ({
-            role: m.role,
-            content: m.content,
-          })),
+          history: nextHistory
+            .filter((m) => !m.guardrailBlocked && !m.content.startsWith("I am Shree AI Advisor for Rashi Real Estate"))
+            .slice(-6)
+            .map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
         }),
       });
       const json = await res.json();
@@ -297,38 +360,62 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
       }
 
       const replyContent = String(json.reply || "");
-      const replyMsg: ChatMessage = {
-        id: `a-${Date.now()}`,
-        role: "assistant",
-        content: replyContent,
-        engine: json.engine,
-        propertyCards: Array.isArray(json.propertyCards) ? json.propertyCards : undefined,
-        emiCard: json.emiCard || undefined,
-        recommendedRoute: json.recommendedRoute,
-        offerBookingCard: Boolean(json.offerBookingCard),
-        offerCallbackButton: json.offerCallbackButton !== false,
-      };
-
-      setMessages((prev) => [...prev, replyMsg]);
+      const blocked = Boolean(json.guardrailBlocked);
+      if (blocked) {
+        setMessages((prev) => [
+          ...prev.map((m) => (m.id === userMsg.id ? { ...m, guardrailBlocked: true } : m)),
+          {
+            id: `a-${Date.now()}`,
+            role: "assistant",
+            content: replyContent,
+            engine: json.engine,
+            guardrailBlocked: true,
+            vectorScore: typeof json.vectorScore === "number" ? json.vectorScore : undefined,
+            clientTools: Array.isArray(json.clientTools) ? json.clientTools : undefined,
+            propertyCards: Array.isArray(json.propertyCards) ? json.propertyCards : undefined,
+            emiCard: json.emiCard || undefined,
+            recommendedRoute: json.recommendedRoute,
+            offerBookingCard: Boolean(json.offerBookingCard),
+            offerCallbackButton: json.offerCallbackButton !== false,
+          },
+        ]);
+      } else {
+        const replyMsg: ChatMessage = {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          content: replyContent,
+          engine: json.engine,
+          vectorScore: typeof json.vectorScore === "number" ? json.vectorScore : undefined,
+          clientTools: Array.isArray(json.clientTools) ? json.clientTools : undefined,
+          propertyCards: Array.isArray(json.propertyCards) ? json.propertyCards : undefined,
+          emiCard: json.emiCard || undefined,
+          recommendedRoute: json.recommendedRoute,
+          offerBookingCard: Boolean(json.offerBookingCard),
+          offerCallbackButton: json.offerCallbackButton !== false,
+        };
+        setMessages((prev) => [...prev, replyMsg]);
+      }
       speakText(replyContent);
 
       if (Array.isArray(json.suggestedPrompts) && json.suggestedPrompts.length > 0) {
         setQuickPrompts(json.suggestedPrompts.slice(0, 4));
       }
-      if (/(visit|book|schedule|tour|appointment|call me|callback)/i.test(query) && !bookingResult) {
+      if (!json.guardrailBlocked && /(visit|book|schedule|tour|appointment|call me|callback)/i.test(query) && !bookingResult) {
         setActionMode(/(call me|callback)/i.test(query) ? "callback" : "visit");
       }
     } catch (err) {
       if ((err as { name?: string })?.name === "AbortError") return;
+      const offlineFallback = answerFromOfflineKb(query, ctx?.cms);
       setMessages((prev) => [
         ...prev,
         {
-          id: `err-${Date.now()}`,
+          id: `err-fb-${Date.now()}`,
           role: "assistant",
-          content:
-            err instanceof Error
-              ? err.message
-              : `Please call ${phonePrimary} or open WhatsApp for immediate assistance.`,
+          content: `${offlineFallback.reply}\n\n[Served via Built-in Offline Verified KB]`,
+          engine: offlineFallback.engine,
+          clientTools: offlineFallback.clientTools,
+          recommendedRoute: offlineFallback.recommendedRoute,
+          offerCallbackButton: !offlineFallback.guardrailBlocked,
         },
       ]);
     } finally {
@@ -366,26 +453,52 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
       }
       const idemKey = idemKeyRef.current;
       const lastUserPrompt = [...messages].reverse().find((m) => m.role === "user")?.content || "";
+      const leadBody = {
+        action: isCallback ? "request-callback" : "qualify-lead",
+        name: leadName.trim(),
+        phone: leadPhone.trim(),
+        unitPreference: leadUnit,
+        timeSlot: isCallback ? "Priority Call" : leadSlot,
+        preferredDate: isCallback ? "Immediate Callback" : "Upcoming Week",
+        message: lastUserPrompt
+          ? `Asked Shree AI: "${lastUserPrompt.slice(0, 220)}"`
+          : isCallback
+            ? "Requested instant sales desk call via Shree AI"
+            : "Requested site visit via Shree AI",
+        consentAccepted: true,
+      };
+
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        enqueueOfflineSubmission({
+          localId: idemKey,
+          endpoint: "/api/ai/concierge",
+          idempotencyKey: idemKey,
+          payload: leadBody,
+          createdAt: new Date().toISOString(),
+          label: `${leadUnit} (${leadSlot})`,
+        });
+        setBookingResult({
+          referenceId: "OFFLINE-QUEUED",
+          whatsappFollowUpUrl: whatsappUrl,
+          callHref: telHref,
+          message:
+            "Saved safely in your offline queue. It will auto-sync to Rashi Real Estate the moment internet returns.",
+        });
+        setActionMode("none");
+        idemKeyRef.current = null;
+        setLeadName("");
+        setLeadPhone("");
+        setConsentAccepted(false);
+        return;
+      }
+
       const res = await fetch("/api/ai/concierge", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Idempotency-Key": idemKey,
         },
-        body: JSON.stringify({
-          action: isCallback ? "request-callback" : "qualify-lead",
-          name: leadName.trim(),
-          phone: leadPhone.trim(),
-          unitPreference: leadUnit,
-          timeSlot: isCallback ? "Priority Call" : leadSlot,
-          preferredDate: isCallback ? "Immediate Callback" : "Upcoming Week",
-          message: lastUserPrompt
-            ? `Asked Shree AI: "${lastUserPrompt.slice(0, 220)}"`
-            : isCallback
-              ? "Requested instant sales desk call via Shree AI"
-              : "Requested site visit via Shree AI",
-          consentAccepted: true,
-        }),
+        body: JSON.stringify(leadBody),
       });
       const json = await res.json();
       if (!res.ok || !json?.ok) {
@@ -412,7 +525,38 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
       setConsentAccepted(false);
     } catch (err) {
       if ((err as { name?: string })?.name === "AbortError") return;
-      setLeadError(err instanceof Error ? err.message : "Could not submit your request.");
+      // Network drop fallback: queue offline safely
+      if (idemKeyRef.current) {
+        const lastUserPrompt = [...messages].reverse().find((m) => m.role === "user")?.content || "";
+        enqueueOfflineSubmission({
+          localId: idemKeyRef.current,
+          endpoint: "/api/ai/concierge",
+          idempotencyKey: idemKeyRef.current,
+          payload: {
+            action: isCallback ? "request-callback" : "qualify-lead",
+            name: leadName.trim(),
+            phone: leadPhone.trim(),
+            unitPreference: leadUnit,
+            timeSlot: isCallback ? "Priority Call" : leadSlot,
+            preferredDate: isCallback ? "Immediate Callback" : "Upcoming Week",
+            message: lastUserPrompt || "Queued Shree AI inquiry",
+            consentAccepted: true,
+          },
+          createdAt: new Date().toISOString(),
+          label: leadUnit,
+        });
+        setBookingResult({
+          referenceId: "OFFLINE-QUEUED",
+          whatsappFollowUpUrl: whatsappUrl,
+          callHref: telHref,
+          message:
+            "Connection interrupted—saved safely in offline queue to sync automatically when online.",
+        });
+        setActionMode("none");
+        idemKeyRef.current = null;
+      } else {
+        setLeadError(err instanceof Error ? err.message : "Could not submit your request.");
+      }
     } finally {
       submittingLeadRef.current = false;
       setSubmittingLead(false);
@@ -550,6 +694,21 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
               </div>
             </div>
 
+            {/* DPDP Privacy Notice Bar (Zero PII Q&A) */}
+            <div className="px-3.5 py-1.5 bg-[#101214] border-b-[1px] border-[#FFFFFF]/10 flex items-center justify-between gap-2 text-[0.6875rem] text-[#9CA3AF] shrink-0">
+              <span className="inline-flex items-center gap-1 truncate">
+                <ShieldCheck className="w-3 h-3 text-[#D4BE98] shrink-0" />
+                <span className="truncate">DPDP Compliant · Zero PII Q&amp;A · Offline Ready</span>
+              </span>
+              <Link
+                href="/privacy-rights"
+                onClick={() => setOpen(false)}
+                className="text-[#D4BE98] hover:underline shrink-0"
+              >
+                Privacy Rights
+              </Link>
+            </div>
+
             {/* Thread */}
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
               {messages.map((msg) => (
@@ -600,16 +759,57 @@ export default function FloatingWidgets({ onOpenScheduleModal }: FloatingWidgets
                                 {card.facing} · {card.balconiesCount} Balc · {card.statusLabel}
                               </p>
                             </div>
-                            <Link
-                              href={sanitizeInternalPath(card.href, "/shree-tower")}
-                              onClick={() => setOpen(false)}
-                              className="py-[0.35em] px-[0.75em] rounded-full bg-[#D4BE98] text-[#111214] text-[0.6875rem] font-semibold shrink-0 inline-flex items-center gap-1 hover:bg-[#E2CEAA]"
-                            >
-                              <span>3D</span>
-                              <ArrowUpRight className="w-3 h-3" />
-                            </Link>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => toggleShortlistUnitId(card.id)}
+                                title="Save to side-by-side compare"
+                                className="py-[0.35em] px-[0.65em] rounded-full border-[1px] border-[#D4BE98]/40 text-[#D4BE98] text-[0.6875rem] inline-flex items-center gap-1 hover:bg-[#D4BE98]/15 cursor-pointer"
+                              >
+                                <BookmarkCheck className="w-3 h-3" />
+                                <span>Save</span>
+                              </button>
+                              <Link
+                                href={sanitizePublicToolHref(card.href, "/shree-tower")}
+                                onClick={() => setOpen(false)}
+                                className="py-[0.35em] px-[0.75em] rounded-full bg-[#D4BE98] text-[#111214] text-[0.6875rem] font-semibold inline-flex items-center gap-1 hover:bg-[#E2CEAA]"
+                              >
+                                <span>3D</span>
+                                <ArrowUpRight className="w-3 h-3" />
+                              </Link>
+                            </div>
                           </div>
                         ))}
+                      </div>
+                    )}
+
+                    {/* Public Website Tool Actions (Strictly Public Routes Only) */}
+                    {msg.role === "assistant" && msg.clientTools && msg.clientTools.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {msg.clientTools.map((tool, tIdx) => (
+                          <button
+                            key={`${msg.id}-tool-${tIdx}`}
+                            type="button"
+                            onClick={() => executePublicAiTool(tool)}
+                            className="py-[0.32em] px-[0.75em] rounded-full bg-[#111214] border-[1px] border-[#D4BE98]/40 text-[#D4BE98] hover:bg-[#D4BE98] hover:text-[#111214] text-[0.6875rem] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          >
+                            {tool.name === "open_compare_drawer" ? (
+                              <Scale className="w-3 h-3" />
+                            ) : tool.name === "prefill_emi" ? (
+                              <Calculator className="w-3 h-3" />
+                            ) : (
+                              <ArrowUpRight className="w-3 h-3" />
+                            )}
+                            <span>{tool.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {msg.role === "assistant" && msg.engine === "offline-kb" && (
+                      <div className="mt-1.5 inline-flex items-center gap-1 text-[0.625rem] font-mono text-[#D4BE98]">
+                        <WifiOff className="w-2.5 h-2.5" />
+                        <span>Offline Verified Answer</span>
                       </div>
                     )}
 
