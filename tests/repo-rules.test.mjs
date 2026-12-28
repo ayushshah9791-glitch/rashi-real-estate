@@ -789,8 +789,10 @@ test("DPDP Act 2023 & DPDP Rules 2025 SSR Consent Manager (CMP), 22 languages, A
   assert.ok(
     cookiesSrc.includes("DPDP Rules 2025") &&
       cookiesSrc.includes("<table") &&
+      cookiesSrc.includes("Cookie Purposes Explained") &&
+      cookiesSrc.includes("Cookie Name") &&
       cookiesSrc.includes("rashi_dpdp_consent_v2") &&
-      cookiesSrc.includes("Expiry / Duration") &&
+      cookiesSrc.includes("Duration / Expiry") &&
       footerSrc.includes("openDpdpConsentManager") &&
       footerSrc.includes("Data Protection Officer (DPO)"),
     "Cookies table inventory and Footer DPO / DPDP controls must be present"

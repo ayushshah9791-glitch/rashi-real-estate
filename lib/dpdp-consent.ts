@@ -158,6 +158,13 @@ export function saveDpdpConsent(prefs: {
     try {
       window.localStorage.setItem(DPDP_CMP_STORAGE_KEY, JSON.stringify(next));
       window.localStorage.setItem(DPDP_LEGACY_STORAGE_KEY, next.withdrawn ? "withdrawn" : "1");
+      if (typeof document !== "undefined") {
+        const secureAttr = window.location.protocol === "https:" ? "; Secure" : "";
+        const cookieVal = encodeURIComponent(
+          `${next.receiptId}|${next.language}|${next.ageGroup}|${next.withdrawn ? "withdrawn" : "active"}`
+        );
+        document.cookie = `${DPDP_CMP_STORAGE_KEY}=${cookieVal}; Path=/; Max-Age=31536000; SameSite=Lax${secureAttr}`;
+      }
       window.dispatchEvent(new CustomEvent(DPDP_CMP_UPDATED_EVENT, { detail: next }));
     } catch {
       // ignore quota/private mode errors
