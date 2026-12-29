@@ -4,7 +4,7 @@ import { getCanonicalSiteOrigin } from "@/lib/site-origin";
 const SITE_ORIGIN = getCanonicalSiteOrigin();
 
 export default function robots(): MetadataRoute.Robots {
-  const disallowed = ["/api/inquiries", "/api/privacy-rights", "/api/superadmin", "/api/auth", "/admin", "/superadmin"];
+  const disallowed = ["/api/inquiries", "/api/privacy-rights", "/api/auth"];
   return {
     rules: [
       {

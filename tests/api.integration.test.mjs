@@ -516,17 +516,15 @@ test("Security & Link-Redirect hardening: spoofed *.vercel.app CSRF, SSR prompt 
   });
   assert.equal(spoofVercelCsrf.status, 403);
 
-  const adminRedirectRes = await fetch(`${BASE_URL}/admin`, { redirect: "manual" });
-  assert.ok(adminRedirectRes.status >= 300 && adminRedirectRes.status < 400);
-  const loc = adminRedirectRes.headers.get("location") || "";
-  assert.ok(loc === "/superadmin" || loc.endsWith("/superadmin"), `Unexpected redirect location: ${loc}`);
-  assert.ok(!/^https?:\/\/evil/i.test(loc) && !loc.startsWith("//"), "Redirect must stay safely bounded");
+  const adminTrapRes = await fetch(`${BASE_URL}/admin`, { redirect: "manual" });
+  assert.equal(adminTrapRes.status, 200);
+  const adminTrapHtml = await adminTrapRes.text();
+  assert.ok(adminTrapHtml.includes("System Console Sign-In"), "/admin must render Honey Trap decoy instead of redirecting to /superadmin");
 
   const spoofHostAdmin = await fetch(`${BASE_URL}/admin`, {
     redirect: "manual",
     headers: { Host: "evil-attacker.example" },
   });
-  assert.ok(spoofHostAdmin.status >= 300 && spoofHostAdmin.status < 400);
   const spoofLoc = spoofHostAdmin.headers.get("location") || "";
   assert.ok(!spoofLoc.includes("evil-attacker.example"), `Host header reflected into Location: ${spoofLoc}`);
 
@@ -541,7 +539,7 @@ test("Security & Link-Redirect hardening: spoofed *.vercel.app CSRF, SSR prompt 
       redirect: "manual",
       headers: { Host: trickyHost },
     });
-    assert.ok(res.status >= 300 && res.status < 400, `Expected redirect for Host=${trickyHost}, got ${res.status}`);
+    assert.equal(res.status, 200, `Expected Honey Trap 200 for Host=${trickyHost}, got ${res.status}`);
     const redirLoc = res.headers.get("location") || "";
     assert.ok(
       !redirLoc.includes("evil-attacker.example") && !redirLoc.includes("203.0.113.5"),
@@ -568,9 +566,9 @@ test("Security & Link-Redirect hardening: spoofed *.vercel.app CSRF, SSR prompt 
   assert.equal(missingMedia.status, 404);
 
   const portalUnauthRes = await fetch(`${BASE_URL}/superadmin/portal`, { redirect: "manual" });
-  assert.ok(portalUnauthRes.status >= 300 && portalUnauthRes.status < 400);
-  const portalLoc = portalUnauthRes.headers.get("location") || "";
-  assert.ok(portalLoc.includes("/superadmin"), `Portal redirect should target /superadmin, got ${portalLoc}`);
+  assert.equal(portalUnauthRes.status, 200);
+  const portalTrapHtml = await portalUnauthRes.text();
+  assert.ok(portalTrapHtml.includes("System Console Sign-In"), "Unauthenticated /superadmin/portal must render Honey Trap decoy");
 
   const homeRes = await fetch(`${BASE_URL}/`);
   assert.equal(homeRes.status, 200);
@@ -679,4 +677,68 @@ test("Security & Link-Redirect hardening: spoofed *.vercel.app CSRF, SSR prompt 
     }),
   });
   assert.equal(minorRejectRes.status, 400);
+});
+
+test("Pentest verification: Honey Trap blocks /superadmin & /admin, robots.txt hides admin paths, initialCms strips internal keys, and WAF blocks SQLi/XSS", async () => {
+  const homeHtml = await (await fetch(`${BASE_URL}/`)).text();
+  for (const leakedKey of [
+    "cookiesAdminNote",
+    "automationTemplates",
+    "aiQualificationPrompt",
+    "aiKnowledgeBaseNotes",
+  ]) {
+    assert.ok(
+      !homeHtml.includes(leakedKey),
+      `Public homepage HTML must NOT expose internal key ${leakedKey}`
+    );
+  }
+
+  const robotsTxt = await (await fetch(`${BASE_URL}/robots.txt`)).text();
+  assert.ok(!robotsTxt.includes("/superadmin") && !robotsTxt.includes("/admin"), "robots.txt must not advertise /superadmin or /admin");
+
+  // Direct probes to /superadmin, /admin, /wp-admin, and guessed /vault/05b8bd4a7f21941f must hit Honey Trap
+  for (const probe of ["/superadmin", "/admin", "/wp-admin", "/vault/05b8bd4a7f21941f"]) {
+    const res = await fetch(`${BASE_URL}${probe}`, { redirect: "manual" });
+    assert.equal(res.status, 200, `${probe} should serve decoy Honey Trap instead of leaking real portal or redirecting`);
+    const html = await res.text();
+    assert.ok(html.includes("System Console Sign-In"), `${probe} must render Honey Trap decoy UI`);
+    assert.ok(
+      !html.includes("forgot-password") &&
+        !html.includes("Superadmin Login") &&
+        !html.includes("/superadmin/portal"),
+      `${probe} must NEVER leak real superadmin UI`
+    );
+  }
+
+  // Edge WAF blocks SQLi & XSS probes on API/admin routes
+  const wafSqli = await fetch(`${BASE_URL}/api/inquiries?q=1%20UNION%20SELECT%20password`);
+  assert.equal(wafSqli.status, 400);
+  const wafXss = await fetch(`${BASE_URL}/superadmin?next=<script>alert(1)</script>`);
+  assert.equal(wafXss.status, 400);
+
+  // Honey Trap POST logs & rejects
+  const hpPost = await fetch(`${BASE_URL}/api/honeypot`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "hacker@evil.test", hasPassword: true }),
+  });
+  assert.ok([401, 403].includes(hpPost.status));
+
+  // Valid rotating /vault/<hash> computed from ADMIN_PORTAL_SEED opens real Superadmin Login & sets rashi_stealth_gate
+  const seed = process.env.ADMIN_PORTAL_SEED?.trim() || process.env.SUPERADMIN_SECRET?.trim() || "";
+  if (seed) {
+    const crypto = await import("node:crypto");
+    const daySlot = Math.floor(Date.now() / 86_400_000);
+    const slug = crypto
+      .createHash("sha256")
+      .update(`rashi-vault-v3:${seed}:${daySlot}`)
+      .digest("hex")
+      .slice(0, 24);
+    const vaultRes = await fetch(`${BASE_URL}/vault/${slug}`, { redirect: "manual" });
+    assert.equal(vaultRes.status, 200, "Valid rotating /vault/<hash> must serve real Superadmin login");
+    const setCookie = vaultRes.headers.get("set-cookie") || "";
+    assert.ok(setCookie.includes("rashi_stealth_gate="), "Valid /vault/<hash> must issue rashi_stealth_gate cookie");
+    const vaultHtml = await vaultRes.text();
+    assert.ok(vaultHtml.includes("Rashi Real Estate") || vaultHtml.includes("Superadmin"), "Real Superadmin login HTML expected");
+  }
 });

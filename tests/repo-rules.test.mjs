@@ -544,7 +544,10 @@ test("DPDP explicit opt-in, asset Cache-Control headers, Studio analytics, and m
   const layoutSrc = fs.readFileSync(path.join(ROOT, "app/layout.tsx"), "utf8");
   assert.ok(layoutSrc.includes("getCanonicalSiteOrigin"), "app/layout.tsx must use getCanonicalSiteOrigin()");
   assert.ok(!layoutSrc.includes("vercel.app"), "app/layout.tsx must not fall back to vercel.app");
-  assert.ok(layoutSrc.includes("aiQualificationPrompt: \"\""), "app/layout.tsx must strip internal AI instructions from public SSR HTML");
+  assert.ok(
+    layoutSrc.includes("_omitAutomationTemplates") && layoutSrc.includes("_omitCookiesAdminNote"),
+    "app/layout.tsx must strip automationTemplates and cookiesAdminNote from public SSR HTML"
+  );
 
   const cmsSrc = fs.readFileSync(path.join(ROOT, "lib/cms.ts"), "utf8");
   assert.ok(cmsSrc.includes("bypassL1Cache: true"), "lib/cms.ts write paths must bypass L1 cache inside lock");
@@ -809,4 +812,42 @@ test("DPDP Act 2023 & DPDP Rules 2025 SSR Consent Manager (CMP), 22 languages, A
       `${label} must expose granular consent (marketingConsent), 12-month retention notice, and /privacy-policy link`
     );
   }
+});
+
+test("Stealth Edge Admin Gate, Honey Trap, public HTML CMS redaction, and robots.txt privacy hold", () => {
+  const stealthSrc = fs.readFileSync(path.join(ROOT, "lib/edge-stealth.ts"), "utf8");
+  const mwSrc = fs.readFileSync(path.join(ROOT, "middleware.ts"), "utf8");
+  const layoutSrc = fs.readFileSync(path.join(ROOT, "app/layout.tsx"), "utf8");
+  const robotsSrc = fs.readFileSync(path.join(ROOT, "app/robots.ts"), "utf8");
+
+  assert.ok(
+    !stealthSrc.includes("05b8bd4a7f21941f") &&
+      !stealthSrc.includes('from "fs"') &&
+      !stealthSrc.includes("lib/server/redis"),
+    "lib/edge-stealth.ts must be pure Web Crypto Edge-safe with zero hardcoded fallback seeds"
+  );
+  assert.ok(
+    !fs.existsSync(path.join(ROOT, "lib/admin-router.ts")) &&
+      !fs.existsSync(path.join(ROOT, "lib/admin-security.ts")),
+    "Legacy Node-only admin-router.ts and admin-security.ts must remain removed"
+  );
+  assert.ok(
+    mwSrc.includes("verifyStealthSlug") &&
+      mwSrc.includes("/honeypot-trap") &&
+      mwSrc.includes("detectEdgeWafAttack"),
+    "middleware.ts must enforce Edge stealth hash verification, Honey Trap rewrites, and WAF checks"
+  );
+  assert.ok(
+    layoutSrc.includes("_omitAutomationTemplates") &&
+      layoutSrc.includes("_omitCookiesAdminNote"),
+    "app/layout.tsx must strip automationTemplates and cookiesAdminNote from public initialCms"
+  );
+  assert.ok(
+    !robotsSrc.includes('"/admin"') && !robotsSrc.includes('"/superadmin"'),
+    "app/robots.ts must not advertise /admin or /superadmin routes"
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, "scripts/admin-hash-calculator.mjs")),
+    "Standalone scripts/admin-hash-calculator.mjs must exist"
+  );
 });

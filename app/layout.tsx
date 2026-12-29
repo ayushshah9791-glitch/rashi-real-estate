@@ -157,6 +157,13 @@ export default async function RootLayout({
     ],
   };
 
+  const { automationTemplates: _omitAutomationTemplates, legalExtra: rawLegalExtra, ...publicCmsRest } = cms;
+  const { cookiesAdminNote: _omitCookiesAdminNote, ...publicLegalExtra } = rawLegalExtra || {};
+  const publicInitialCms = {
+    ...publicCmsRest,
+    legalExtra: publicLegalExtra,
+  } as typeof cms;
+
   return (
     <html lang="en" data-astryx-theme="neutral" data-theme="light">
       <head>
@@ -174,16 +181,7 @@ export default async function RootLayout({
       <body className="bg-[#FBFBFD] text-[#1D1D1F] font-sans min-h-screen antialiased selection:bg-[#D4BE98] selection:text-[#0B0B0D]">
         <ClientLayoutWrapper
           isAdminSubdomain={isAdminHostHeader}
-          initialCms={{
-            ...cms,
-            automationTemplates: {
-              whatsappReplyTemplate: "",
-              instagramAutoReply: "",
-              aiQualificationPrompt: "",
-              aiKnowledgeBaseNotes: "",
-              visitReminderHoursBefore: 4,
-            },
-          }}
+          initialCms={publicInitialCms}
         >
           {children}
         </ClientLayoutWrapper>

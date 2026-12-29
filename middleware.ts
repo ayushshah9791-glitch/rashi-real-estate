@@ -4,6 +4,14 @@ import {
   SUPERADMIN_COOKIE_NAME,
   verifySuperadminSessionToken,
 } from "@/lib/edge-session";
+import {
+  STEALTH_GATE_COOKIE_NAME,
+  createStealthGateToken,
+  detectEdgeWafAttack,
+  recordEdgeHoneypotHit,
+  verifyStealthGateToken,
+  verifyStealthSlug,
+} from "@/lib/edge-stealth";
 import { getCanonicalSiteOrigin } from "@/lib/site-origin";
 import {
   getBareHost,
@@ -11,7 +19,6 @@ import {
   isLocalOrIpHost,
   stripPort,
 } from "@/lib/superadmin-url";
-import { handleAdminRoute } from "@/lib/admin-router";
 
 function applySecurityHeaders(res: NextResponse, noIndex = false, isHttps = false) {
   res.headers.set("X-Content-Type-Options", "nosniff");
@@ -20,8 +27,7 @@ function applySecurityHeaders(res: NextResponse, noIndex = false, isHttps = fals
   res.headers.set("X-DNS-Prefetch-Control", "off");
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
   res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
-  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
-  res.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https:; frame-ancestors 'self';");
+  res.headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self), payment=()");
   if (isHttps) {
     res.headers.set(
       "Strict-Transport-Security",
@@ -65,7 +71,8 @@ async function hasValidAdminCookie(req: NextRequest): Promise<boolean> {
       return false;
     }
     const hasRedis = Boolean(
-      process.env.UPSTASH_REDIS_REST_URL?.trim() && process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
+      process.env.UPSTASH_REDIS_REST_URL?.trim() &&
+        process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
     );
     const edgeVer = await getEdgeSessionVersion();
     if (hasRedis && edgeVer === null) {
@@ -136,6 +143,24 @@ function resolveSafeRedirectBase(req: NextRequest, adminSubdomain: boolean): str
   return adminSubdomain ? `https://admin.${canonicalHost}` : canonicalOrigin;
 }
 
+function isHoneyTrapProbePath(pathname: string): boolean {
+  const p = pathname.toLowerCase();
+  return (
+    p === "/superadmin" ||
+    p.startsWith("/superadmin/") ||
+    p === "/admin" ||
+    p.startsWith("/admin/") ||
+    p === "/wp-admin" ||
+    p.startsWith("/wp-admin/") ||
+    p === "/wp-login.php" ||
+    p === "/administrator" ||
+    p.startsWith("/administrator/") ||
+    p === "/phpmyadmin" ||
+    p.startsWith("/phpmyadmin/") ||
+    p === "/cpanel"
+  );
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const hostHeader = req.headers.get("host") || req.nextUrl.host || "";
@@ -143,19 +168,11 @@ export async function middleware(req: NextRequest) {
   const isHttps =
     req.nextUrl.protocol === "https:" ||
     req.headers.get("x-forwarded-proto") === "https";
-
-  // ========== 9-Layer Admin Security Loop ==========
-  // Apply handleAdminRoute for secret hash routing, honeypots, WAF, brute-force
-  if (pathname.startsWith("/superadmin") || pathname.startsWith("/admin/")) {
-    try {
-      const { handleAdminRoute } = await import("@/lib/admin-router");
-      const adminResult = await handleAdminRoute(req);
-      if (adminResult) return adminResult;
-    } catch (err) {
-      console.error("Admin security check failed:", err);
-      // Fall through on error (don't block legitimate access due to config issues)
-    }
-  }
+  const userAgent = req.headers.get("user-agent") || "";
+  const clientIp =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    "unknown";
 
   if (
     process.env.NODE_ENV === "production" &&
@@ -190,36 +207,109 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // Edge WAF guard on API, vault, and admin probe routes
+  if (
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/vault/") ||
+    isHoneyTrapProbePath(pathname)
+  ) {
+    const wafHit = detectEdgeWafAttack(`${pathname}${search}`);
+    if (wafHit) {
+      await recordEdgeHoneypotHit(clientIp, pathname, userAgent, `waf:${wafHit}`);
+      const wafRes = NextResponse.json(
+        { ok: false, code: "waf_blocked", error: "Malformed or unsafe request rejected." },
+        { status: 400, headers: { "Cache-Control": "no-store" } }
+      );
+      return applySecurityHeaders(wafRes, true, isHttps);
+    }
+  }
+
   if (pathname.startsWith("/api/")) {
     const isProtectedApi =
-      pathname.startsWith("/api/superadmin") || pathname.startsWith("/api/admin");
+      pathname.startsWith("/api/superadmin") ||
+      pathname.startsWith("/api/admin") ||
+      pathname.startsWith("/api/honeypot");
     return applySecurityHeaders(NextResponse.next(), isProtectedApi, isHttps);
   }
 
-  if (!adminSubdomain && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
-    const safeBase = resolveSafeRedirectBase(req, false);
-    const res = NextResponse.redirect(new URL("/superadmin", safeBase), 307);
+  // Stealth Rotating Entry: /vault/<24-hex-slug>[/portal|/forgot-password]
+  if (pathname === "/vault" || pathname.startsWith("/vault/")) {
+    const segments = pathname.split("/").filter(Boolean);
+    const candidateSlug = segments[1] || "";
+    const subRoute = segments.slice(2).join("/");
+    const { valid, daySlot } = await verifyStealthSlug(candidateSlug);
+
+    if (!valid) {
+      await recordEdgeHoneypotHit(clientIp, pathname, userAgent, "invalid_vault_slug");
+      const trapUrl = req.nextUrl.clone();
+      trapUrl.pathname = "/honeypot-trap";
+      trapUrl.search = "";
+      const trapRes = NextResponse.rewrite(trapUrl);
+      trapRes.headers.set("Cache-Control", "no-store");
+      return applySecurityHeaders(trapRes, true, isHttps);
+    }
+
+    const mappedTarget =
+      subRoute === "portal"
+        ? "/superadmin/portal"
+        : subRoute === "forgot-password"
+          ? "/superadmin/forgot-password"
+          : "/superadmin";
+
+    if (mappedTarget === "/superadmin/portal") {
+      const authed = await hasValidAdminCookie(req);
+      if (!authed) {
+        const loginRewrite = req.nextUrl.clone();
+        loginRewrite.pathname = "/superadmin";
+        loginRewrite.search = "";
+        const gateToken = await createStealthGateToken(daySlot, userAgent);
+        const res = NextResponse.rewrite(loginRewrite);
+        if (gateToken) {
+          res.cookies.set(STEALTH_GATE_COOKIE_NAME, gateToken, {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: isHttps,
+            path: "/",
+            maxAge: 43200,
+          });
+        }
+        res.headers.set("Cache-Control", "no-store");
+        return applySecurityHeaders(res, true, isHttps);
+      }
+    }
+
+    const rewriteUrl = req.nextUrl.clone();
+    rewriteUrl.pathname = mappedTarget;
+    rewriteUrl.search = search;
+    const res = NextResponse.rewrite(rewriteUrl);
+    const gateToken = await createStealthGateToken(daySlot, userAgent);
+    if (gateToken) {
+      res.cookies.set(STEALTH_GATE_COOKIE_NAME, gateToken, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isHttps,
+        path: "/",
+        maxAge: 43200,
+      });
+    }
+    res.headers.set("Cache-Control", "no-store");
     return applySecurityHeaders(res, true, isHttps);
   }
 
-  // Allowlist canonical domain for production 308 subdomain redirect (prevents Host open redirect)
-  const canonicalUrl = new URL(getCanonicalSiteOrigin());
-  const canonicalHost = getBareHost(canonicalUrl.hostname);
-  const isCustomProdDomain =
-    !isLocalOrIpHost(hostHeader) &&
-    !stripPort(hostHeader).endsWith(".vercel.app") &&
-    canonicalHost === getBareHost(hostHeader);
-
-  if (!adminSubdomain && isCustomProdDomain && pathname.startsWith("/superadmin")) {
-    const rawSub = pathname.replace(/^\/superadmin/, "").replace(/\\/g, "/");
-    const subPath = rawSub ? "/" + rawSub.replace(/^\/+/, "") : "/";
-    try {
-      const redirectTarget = new URL(`https://admin.${canonicalHost}${subPath}${search}`);
-      if (redirectTarget.hostname === `admin.${canonicalHost}`) {
-        return applySecurityHeaders(NextResponse.redirect(redirectTarget, 308), true, isHttps);
-      }
-    } catch {
-      // Fall through if malformed search
+  // Honey Trap for direct /superadmin, /admin, /wp-admin, /wp-login.php, etc. without valid stealth gate
+  if (isHoneyTrapProbePath(pathname)) {
+    const hasStealthGate = await verifyStealthGateToken(
+      req.cookies.get(STEALTH_GATE_COOKIE_NAME)?.value,
+      userAgent
+    );
+    if (!hasStealthGate) {
+      await recordEdgeHoneypotHit(clientIp, pathname, userAgent, "direct_admin_probe");
+      const trapUrl = req.nextUrl.clone();
+      trapUrl.pathname = "/honeypot-trap";
+      trapUrl.search = "";
+      const trapRes = NextResponse.rewrite(trapUrl);
+      trapRes.headers.set("Cache-Control", "no-store");
+      return applySecurityHeaders(trapRes, true, isHttps);
     }
   }
 
@@ -232,7 +322,7 @@ export async function middleware(req: NextRequest) {
       : `/superadmin${normalizedAdminPath}`
     : pathname;
 
-  // Single canonical portal auth guard for both admin.<domain> and direct routes
+  // Single canonical portal auth guard for unlocked stealth / admin.<domain> sessions
   if (effectivePath.startsWith("/superadmin/portal")) {
     const authed = await hasValidAdminCookie(req);
     if (!authed) {
@@ -253,7 +343,10 @@ export async function middleware(req: NextRequest) {
     return applySecurityHeaders(NextResponse.rewrite(rewriteUrl), true, isHttps);
   }
 
-  const shouldNoIndex = effectivePath.startsWith("/superadmin") || effectivePath.startsWith("/admin");
+  const shouldNoIndex =
+    effectivePath.startsWith("/superadmin") ||
+    effectivePath.startsWith("/admin") ||
+    effectivePath.startsWith("/honeypot-trap");
   const nextRes = NextResponse.next();
   if (
     !shouldNoIndex &&
@@ -262,7 +355,6 @@ export async function middleware(req: NextRequest) {
     !req.nextUrl.searchParams.has("studioPreview") &&
     !req.cookies.get(SUPERADMIN_COOKIE_NAME)?.value
   ) {
-    // Allow Vercel Edge CDN (bom1/global) to cache public HTML cleanly while browsers revalidate
     nextRes.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=300");
     nextRes.headers.set("CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=300");
   }

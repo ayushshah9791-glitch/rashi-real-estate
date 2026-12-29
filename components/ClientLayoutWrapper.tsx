@@ -44,7 +44,9 @@ export default function ClientLayoutWrapper({
   const isConsoleRoute =
     isAdminSubdomain ||
     pathname.startsWith("/superadmin") ||
-    pathname.startsWith("/admin");
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/vault") ||
+    pathname.startsWith("/honeypot-trap");
 
   return (
     <SiteDataProvider initialCms={initialCms}>
